@@ -1,6 +1,7 @@
 import { Transaksi, AsetItem, NamaDana, DataHarga, PengaturanKeuangan, LaporanKegiatanFileContent } from "../types";
 import { adalahFileTimesheet } from "./timesheet";
 import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan } from "./storage";
+import { ambilIdAkunAktif } from "./multiAkun";
 import { lindungiProfil, profilKosong } from "./profilPelapor";
 import { gabungDaftarKegiatan } from "./kegiatanSama";
 
@@ -165,27 +166,39 @@ export async function periksaKeberadaanFolder(token: string): Promise<Keberadaan
   return { status: "tidak-ada" };
 }
 
-let pastikanFolderBerjalan: Promise<{ folder: GDriveFolder; baru: boolean }> | null = null;
-let folderBaruDibuat: { folder: GDriveFolder; waktu: number } | null = null;
+let pastikanFolderBerjalan: { kunci: string; promise: Promise<{ folder: GDriveFolder; baru: boolean }> } | null = null;
+let folderBaruDibuat: { kunci: string; folder: GDriveFolder; waktu: number } | null = null;
 const BATAS_INDEKS_DRIVE_MS = 2 * 60 * 1000;
+
+function kunciCacheDrive(token: string): string {
+  const akunId = ambilIdAkunAktif();
+  return akunId ? `akun:${akunId}` : `token:${token}`;
+}
 
 /**
  * Satu-satunya jalan membuat folder Keuangan. Memakai yang sudah ada; membuat HANYA bila pencarian berhasil dan memang
- * kosong. Pencarian yang gagal melempar galat (tidak membuat apa pun). Pemanggilan bersamaan berbagi satu proses, dan
- * folder yang baru dibuat diingat beberapa menit karena indeks pencarian Drive bisa tertinggal.
+ * kosong. Pencarian yang gagal melempar galat (tidak membuat apa pun). Pemanggilan bersamaan untuk akun/token yang sama
+ * berbagi satu proses, dan folder yang baru dibuat diingat beberapa menit karena indeks pencarian Drive bisa tertinggal.
  */
 export function pastikanFolderKeuangan(token: string): Promise<{ folder: GDriveFolder; baru: boolean }> {
-  if (!pastikanFolderBerjalan) {
-    pastikanFolderBerjalan = (async () => {
+  const kunci = kunciCacheDrive(token);
+  if (!pastikanFolderBerjalan || pastikanFolderBerjalan.kunci !== kunci) {
+    const promise = (async () => {
       const ada = await periksaKeberadaanFolder(token);
       if (ada.status === "galat") throw new Error(`Folder Keuangan belum bisa diperiksa: ${ada.pesan}`);
       if (ada.status === "ada") return { folder: ada.folder, baru: false };
-      if (folderBaruDibuat && Date.now() - folderBaruDibuat.waktu < BATAS_INDEKS_DRIVE_MS) {
-        // Indeks pencarian bisa tertinggal: pakai folder yang baru dibuat, asal memang masih ada dan tidak di Sampah.
+      if (
+        folderBaruDibuat &&
+        folderBaruDibuat.kunci === kunci &&
+        Date.now() - folderBaruDibuat.waktu < BATAS_INDEKS_DRIVE_MS
+      ) {
+        // Indeks pencarian bisa tertinggal: pakai folder yang baru dibuat oleh akun yang sama, asal masih ada dan tidak di Sampah.
         try {
-          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${folderBaruDibuat.folder.id}?fields=id,name,webViewLink,trashed`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          const { res } = await panggilApiGoogle(
+            `https://www.googleapis.com/drive/v3/files/${folderBaruDibuat.folder.id}?fields=id,name,webViewLink,trashed`,
+            {},
+            token
+          );
           if (res.ok && !(await res.json()).trashed) return { folder: folderBaruDibuat.folder, baru: false };
         } catch {
           // lanjut membuat bila tidak bisa diverifikasi
@@ -193,31 +206,37 @@ export function pastikanFolderKeuangan(token: string): Promise<{ folder: GDriveF
         folderBaruDibuat = null;
       }
       const folder = await buatFolderKeuangan(token);
-      folderBaruDibuat = { folder, waktu: Date.now() };
+      folderBaruDibuat = { kunci, folder, waktu: Date.now() };
       return { folder, baru: true };
     })().finally(() => {
-      pastikanFolderBerjalan = null;
+      if (pastikanFolderBerjalan?.promise === promise) {
+        pastikanFolderBerjalan = null;
+      }
     });
+    pastikanFolderBerjalan = { kunci, promise };
   }
-  return pastikanFolderBerjalan;
+  return pastikanFolderBerjalan.promise;
 }
 
 export async function buatFolderKeuangan(token: string): Promise<GDriveFolder> {
-  const res = await fetch("https://www.googleapis.com/drive/v3/files", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+  const { res } = await panggilApiGoogle(
+    "https://www.googleapis.com/drive/v3/files",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: "Keuangan",
+        mimeType: "application/vnd.google-apps.folder",
+      }),
     },
-    body: JSON.stringify({
-      name: "Keuangan",
-      mimeType: "application/vnd.google-apps.folder",
-    }),
-  });
+    token
+  );
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Gagal membuat folder Keuangan di Google Drive: ${err}`);
+    throw new Error(`Gagal membuat folder Keuangan di Google Drive (${res.status}): ${err}`);
   }
 
   return (await res.json()) as GDriveFolder;
@@ -230,18 +249,19 @@ export async function ambilIsiFolderKeuangan(
   const query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
   const files: GDriveFileInfo[] = [];
   let pageToken: string | undefined;
+  let tokenAktif = token;
 
   for (let halaman = 0; halaman < 20; halaman++) {
     const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
     const url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)&pageSize=200${tokenParam}`;
 
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const panggil = await panggilApiGoogle(url, {}, tokenAktif);
+    tokenAktif = panggil.tokenAktif;
+    const res = panggil.res;
 
     if (!res.ok) {
       const err = await res.text();
-      throw new Error(`Gagal membaca isi folder Keuangan: ${err}`);
+      throw new Error(`Gagal membaca isi folder Keuangan (${res.status}): ${err}`);
     }
 
     const data = await res.json();
@@ -307,9 +327,11 @@ export async function bacaSinkronMeta(
   fileId: string
 ): Promise<SinkronMeta | null> {
   try {
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const { res } = await panggilApiGoogle(
+      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+      {},
+      token
+    );
     if (!res.ok) return null;
     return (await res.json()) as SinkronMeta;
   } catch (e) {
@@ -375,18 +397,18 @@ export async function simpanSinkronMeta(
   const konten = JSON.stringify(meta, null, 2);
 
   if (fileId) {
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: konten,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal memperbarui file Sinkron.json di Drive");
+    if (!res.ok) throw new Error(`Gagal memperbarui file Sinkron.json di Drive (${res.status})`);
     return fileId;
   } else {
     const metadata = {
@@ -401,15 +423,15 @@ export async function simpanSinkronMeta(
     );
     form.append("file", new Blob([konten], { type: "application/json" }));
 
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: form,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal membuat file Sinkron.json di Drive");
+    if (!res.ok) throw new Error(`Gagal membuat file Sinkron.json di Drive (${res.status})`);
     const json = await res.json();
     return json.id;
   }
@@ -464,11 +486,12 @@ export async function pastikanHeaderK6(
 ): Promise<void> {
   try {
     const range = `'${sheetTitle}'!K6:L6`;
-    const checkRes = await fetch(
+    const { res: checkRes, tokenAktif } = await panggilApiGoogle(
       `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(
         range
       )}?valueRenderOption=FORMATTED_VALUE`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      {},
+      token
     );
     let butuhUpdate = true;
     if (checkRes.ok) {
@@ -487,14 +510,13 @@ export async function pastikanHeaderK6(
 
     if (butuhUpdate) {
       // Tulis "Metode Bayar" dan "Bukti" ke K6:L6
-      await fetch(
+      await panggilApiGoogle(
         `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(
           range
         )}?valueInputOption=USER_ENTERED`,
         {
           method: "PUT",
           headers: {
-            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -502,7 +524,8 @@ export async function pastikanHeaderK6(
             majorDimension: "ROWS",
             values: [["Metode Bayar", "Bukti"]],
           }),
-        }
+        },
+        tokenAktif
       );
     }
   } catch (e) {
@@ -522,17 +545,20 @@ export async function kosongkanRentangData(
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(
     range
   )}:clear`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+  const { res } = await panggilApiGoogle(
+    url,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
     },
-    body: JSON.stringify({}),
-  });
+    token
+  );
   if (!res.ok) {
     const err = await res.text();
-    console.warn(`Gagal mengosongkan rentang data (${sheetTitle}):`, err);
+    console.warn(`Gagal mengosongkan rentang data (${sheetTitle}, ${res.status}):`, err);
   }
 }
 
@@ -551,8 +577,11 @@ export async function temukanAtauBuatSubfolder(
 
   // Pencarian yang gagal TIDAK boleh berujung pembuatan: folder yang sebenarnya sudah ada akan terbuat kembar.
   let res: Response;
+  let tokenAktif = token;
   try {
-    res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const panggil = await panggilApiGoogle(url, {}, token);
+    res = panggil.res;
+    tokenAktif = panggil.tokenAktif;
   } catch (e: any) {
     throw new Error(`Pencarian folder '${namaFolder}' gagal: ${e?.message ?? e}`);
   }
@@ -566,22 +595,25 @@ export async function temukanAtauBuatSubfolder(
   }
 
   // Buat folder jika belum ada
-  const createRes = await fetch("https://www.googleapis.com/drive/v3/files", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+  const { res: createRes } = await panggilApiGoogle(
+    "https://www.googleapis.com/drive/v3/files",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: namaFolder,
+        parents: [parentFolderId],
+        mimeType: "application/vnd.google-apps.folder",
+      }),
     },
-    body: JSON.stringify({
-      name: namaFolder,
-      parents: [parentFolderId],
-      mimeType: "application/vnd.google-apps.folder",
-    }),
-  });
+    tokenAktif
+  );
 
   if (!createRes.ok) {
     const err = await createRes.text();
-    throw new Error(`Gagal membuat folder '${namaFolder}': ${err}`);
+    throw new Error(`Gagal membuat folder '${namaFolder}' (${createRes.status}): ${err}`);
   }
 
   return (await createRes.json()) as GDriveFolder;
@@ -632,18 +664,18 @@ export async function unggahBuktiKeDrive(
   );
   form.append("file", blob);
 
-  const res = await fetch(
+  const { res } = await panggilApiGoogle(
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",
     {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
       body: form,
-    }
+    },
+    token
   );
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Gagal mengunggah bukti ke Google Drive: ${err}`);
+    throw new Error(`Gagal mengunggah bukti ke Google Drive (${res.status}): ${err}`);
   }
 
   const json = await res.json();
@@ -662,9 +694,10 @@ async function cariJudulTabSheet(
   spreadsheetId: string,
   targetDana: NamaDana
 ): Promise<string> {
-  const metaRes = await fetch(
+  const { res: metaRes } = await panggilApiGoogle(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets(properties(title,sheetId))`,
-    { headers: { Authorization: `Bearer ${token}` } }
+    {},
+    token
   );
   if (!metaRes.ok) {
     return "Sheet1";
@@ -725,16 +758,17 @@ export async function bacaTransaksiDariSpreadsheet(
   // Baca rentang B6:L: baris 6 adalah judul kolom, data mulai baris 7
   // (B=Tanggal, C=Uraian, D=Kategori, E=Pemasukan, F=Pengeluaran, G=Saldo, H=Kaitan, I=Catatan, J=ID, K=Metode Bayar, L=Bukti)
   const range = `'${sheetTitle}'!B6:L`;
-  const valRes = await fetch(
+  const { res: valRes } = await panggilApiGoogle(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(
       range
     )}?valueRenderOption=UNFORMATTED_VALUE`,
-    { headers: { Authorization: `Bearer ${token}` } }
+    {},
+    token
   );
 
   if (!valRes.ok) {
     const err = await valRes.text();
-    throw new Error(`Gagal membaca data sheet (${sheetTitle}): ${err}`);
+    throw new Error(`Gagal membaca data sheet (${sheetTitle}, ${valRes.status}): ${err}`);
   }
 
   const valData = await valRes.json();
@@ -1035,13 +1069,15 @@ export function gabungAset(lokal: AsetItem[], remote: AsetItem[]): AsetItem[] {
 }
 
 export async function bacaAsetDariDrive(token: string, fileId: string): Promise<AsetItem[]> {
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const { res } = await panggilApiGoogle(
+    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+    {},
+    token
+  );
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Gagal membaca file Aset.json: ${err}`);
+    throw new Error(`Gagal membaca file Aset.json (${res.status}): ${err}`);
   }
 
   const data = await res.json();
@@ -1050,9 +1086,11 @@ export async function bacaAsetDariDrive(token: string, fileId: string): Promise<
 
 export async function bacaHargaDariDrive(token: string, fileId: string): Promise<DataHarga | null> {
   try {
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const { res } = await panggilApiGoogle(
+      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+      {},
+      token
+    );
     if (!res.ok) return null;
     return (await res.json()) as DataHarga;
   } catch {
@@ -1069,18 +1107,18 @@ export async function simpanAsetKeDrive(
   const konten = JSON.stringify(aset, null, 2);
 
   if (fileId) {
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: konten,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal memperbarui file Aset.json di Drive");
+    if (!res.ok) throw new Error(`Gagal memperbarui file Aset.json di Drive (${res.status})`);
     return fileId;
   } else {
     const metadata = {
@@ -1095,15 +1133,15 @@ export async function simpanAsetKeDrive(
     );
     form.append("file", new Blob([konten], { type: "application/json" }));
 
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: form,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal membuat file Aset.json di Drive");
+    if (!res.ok) throw new Error(`Gagal membuat file Aset.json di Drive (${res.status})`);
     const json = await res.json();
     return json.id;
   }
@@ -1113,14 +1151,19 @@ export async function bacaPengaturanDariDrive(
   token: string,
   fileId: string
 ): Promise<import("../types").PengaturanKeuangan | null> {
+  const { res } = await panggilApiGoogle(
+    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+    {},
+    token
+  );
+  if (res.status === 401) {
+    throw new Error("Sesi akses Google Drive telah kedaluwarsa (401) saat membaca Pengaturan.json.");
+  }
+  if (!res.ok) return null;
   try {
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return null;
     return (await res.json()) as import("../types").PengaturanKeuangan;
   } catch (e) {
-    console.warn("Gagal membaca Pengaturan.json dari Drive:", e);
+    console.warn("Gagal mengurai Pengaturan.json dari Drive:", e);
     return null;
   }
 }
@@ -1134,18 +1177,18 @@ export async function simpanPengaturanKeDrive(
   const konten = JSON.stringify(pengaturan, null, 2);
 
   if (fileId) {
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: konten,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal memperbarui file Pengaturan.json di Drive");
+    if (!res.ok) throw new Error(`Gagal memperbarui file Pengaturan.json di Drive (${res.status})`);
     return fileId;
   } else {
     const metadata = {
@@ -1160,15 +1203,15 @@ export async function simpanPengaturanKeDrive(
     );
     form.append("file", new Blob([konten], { type: "application/json" }));
 
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: form,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal membuat file Pengaturan.json di Drive");
+    if (!res.ok) throw new Error(`Gagal membuat file Pengaturan.json di Drive (${res.status})`);
     const json = await res.json();
     return json.id;
   }
@@ -1178,14 +1221,19 @@ export async function bacaLaporanKegiatanDariDrive(
   token: string,
   fileId: string
 ): Promise<LaporanKegiatanFileContent | null> {
+  const { res } = await panggilApiGoogle(
+    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+    {},
+    token
+  );
+  if (res.status === 401) {
+    throw new Error("Sesi akses Google Drive telah kedaluwarsa (401) saat membaca Laporan Kegiatan.json.");
+  }
+  if (!res.ok) return null;
   try {
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return null;
     return (await res.json()) as LaporanKegiatanFileContent;
   } catch (e) {
-    console.warn("Gagal membaca Laporan Kegiatan.json dari Drive:", e);
+    console.warn("Gagal mengurai Laporan Kegiatan.json dari Drive:", e);
     return null;
   }
 }
@@ -1217,18 +1265,18 @@ export async function simpanLaporanKegiatanKeDrive(
   const konten = JSON.stringify(data, null, 2);
 
   if (fileId) {
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: konten,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal memperbarui file Laporan Kegiatan.json di Drive");
+    if (!res.ok) throw new Error(`Gagal memperbarui file Laporan Kegiatan.json di Drive (${res.status})`);
     return fileId;
   } else {
     const metadata = {
@@ -1243,15 +1291,15 @@ export async function simpanLaporanKegiatanKeDrive(
     );
     form.append("file", new Blob([konten], { type: "application/json" }));
 
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: form,
-      }
+      },
+      token
     );
-    if (!res.ok) throw new Error("Gagal membuat file Laporan Kegiatan.json di Drive");
+    if (!res.ok) throw new Error(`Gagal membuat file Laporan Kegiatan.json di Drive (${res.status})`);
     const json = await res.json();
     return json.id;
   }
@@ -1304,24 +1352,24 @@ export async function temukanAtauBuatSpreadsheetTahun(
 
   if (templateFile) {
     // Buat salinan spreadsheet via Drive API v3 files/{id}/copy
-    const copyRes = await fetch(
+    const { res: copyRes, tokenAktif } = await panggilApiGoogle(
       `https://www.googleapis.com/drive/v3/files/${templateFile.id}/copy?fields=id,name,mimeType,webViewLink`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           name: namaTargetBaku,
           parents: [folderId],
         }),
-      }
+      },
+      token
     );
 
     if (!copyRes.ok) {
       const err = await copyRes.text();
-      throw new Error(`Gagal menyalin template spreadsheet untuk tahun ${tahun}: ${err}`);
+      throw new Error(`Gagal menyalin template spreadsheet untuk tahun ${tahun} (${copyRes.status}): ${err}`);
     }
 
     const fileBaru = (await copyRes.json()) as GDriveFileInfo;
@@ -1329,49 +1377,52 @@ export async function temukanAtauBuatSpreadsheetTahun(
     contents.allFiles.push(fileBaru);
 
     // Kosongkan baris data mulai baris 7 pada salinan baru
-    const sheetTitle = await cariJudulTabSheet(token, fileBaru.id, dana);
-    await kosongkanRentangData(token, fileBaru.id, sheetTitle);
-    await pastikanHeaderK6(token, fileBaru.id, sheetTitle);
+    const sheetTitle = await cariJudulTabSheet(tokenAktif, fileBaru.id, dana);
+    await kosongkanRentangData(tokenAktif, fileBaru.id, sheetTitle);
+    await pastikanHeaderK6(tokenAktif, fileBaru.id, sheetTitle);
 
     return fileBaru;
   }
 
   // 3. Jika folder benar-benar kosong dari spreadsheet, buat spreadsheet baru via Sheets API
-  const createRes = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      properties: {
-        title: namaTargetBaku,
+  const { res: createRes, tokenAktif } = await panggilApiGoogle(
+    "https://sheets.googleapis.com/v4/spreadsheets",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-      sheets: [
-        {
-          properties: {
-            title: `Keuangan ${dana === "Dana Pribadi" ? "Pribadi" : "Kegiatan"}`,
-          },
+      body: JSON.stringify({
+        properties: {
+          title: namaTargetBaku,
         },
-      ],
-    }),
-  });
+        sheets: [
+          {
+            properties: {
+              title: `Keuangan ${dana === "Dana Pribadi" ? "Pribadi" : "Kegiatan"}`,
+            },
+          },
+        ],
+      }),
+    },
+    token
+  );
 
   if (!createRes.ok) {
     const err = await createRes.text();
-    throw new Error(`Gagal membuat spreadsheet baru untuk tahun ${tahun}: ${err}`);
+    throw new Error(`Gagal membuat spreadsheet baru untuk tahun ${tahun} (${createRes.status}): ${err}`);
   }
 
   const createdData = await createRes.json();
   const fileId = createdData.spreadsheetId;
 
   // Pindahkan ke folder Keuangan
-  await fetch(
+  await panggilApiGoogle(
     `https://www.googleapis.com/drive/v3/files/${fileId}?addParents=${folderId}&removeParents=root&fields=id,name,mimeType,webViewLink`,
     {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${token}` },
-    }
+    },
+    tokenAktif
   );
 
   // Tulis Header di baris 6 (A6:L6)
@@ -1391,14 +1442,13 @@ export async function temukanAtauBuatSpreadsheetTahun(
   ];
 
   const tabTitle = createdData.sheets?.[0]?.properties?.title || "Sheet1";
-  await fetch(
+  await panggilApiGoogle(
     `https://sheets.googleapis.com/v4/spreadsheets/${fileId}/values/${encodeURIComponent(
       `'${tabTitle}'!A6:L6`
     )}?valueInputOption=USER_ENTERED`,
     {
       method: "PUT",
       headers: {
-        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -1406,7 +1456,8 @@ export async function temukanAtauBuatSpreadsheetTahun(
         majorDimension: "ROWS",
         values: [headerCols],
       }),
-    }
+    },
+    tokenAktif
   );
 
   const fileBaru: GDriveFileInfo = {
@@ -1437,9 +1488,11 @@ export class GalatBelumTarik extends Error {
 }
 
 export const sudahTarikLengkap = (): boolean => tarikLengkapSesi;
-/** Dipanggil saat keluar atau ganti akun: data lokal tidak boleh dikirim ke Drive akun lain sebelum ditarik. */
+/** Dipanggil saat keluar atau ganti akun: data lokal tidak boleh dikirim ke Drive akun lain sebelum ditarik, dan cache folder dibersihkan. */
 export const resetStatusTarik = (): void => {
   tarikLengkapSesi = false;
+  folderBaruDibuat = null;
+  pastikanFolderBerjalan = null;
 };
 
 /**
@@ -1562,14 +1615,13 @@ export async function kirimSemuaKeDrive(
 
       if (rows.length > 0) {
         const range = `'${sheetTitle}'!B7:L${6 + rows.length}`;
-        const resWrite = await fetch(
+        const { res: resWrite } = await panggilApiGoogle(
           `https://sheets.googleapis.com/v4/spreadsheets/${targetFile.id}/values/${encodeURIComponent(
             range
           )}?valueInputOption=USER_ENTERED`,
           {
             method: "PUT",
             headers: {
-              Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1577,11 +1629,12 @@ export async function kirimSemuaKeDrive(
               majorDimension: "ROWS",
               values: rows,
             }),
-          }
+          },
+          token
         );
         if (!resWrite.ok) {
           const err = await resWrite.text();
-          console.warn(`Gagal menulis baris data ke ${targetFile.name}:`, err);
+          throw new Error(`Gagal menulis baris data ke ${targetFile.name} (${resWrite.status}): ${err}`);
         }
       }
     }
@@ -1835,15 +1888,18 @@ export async function simpanDocxLaporanKeDrive(
   let fileId = fileIdTerdahulu;
 
   // Jika belum ada ID, cari apakah sudah ada file dengan nama sama di folder Laporan Kegiatan
+  let tokenAktif = token;
   if (!fileId) {
     const q = `'${folderLaporanId}' in parents and name = '${namaFileDocx.replace(/'/g, "\\'")}' and trashed = false`;
     try {
-      const searchRes = await fetch(
+      const panggil = await panggilApiGoogle(
         `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,webViewLink)`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        {},
+        tokenAktif
       );
-      if (searchRes.ok) {
-        const data = await searchRes.json();
+      tokenAktif = panggil.tokenAktif;
+      if (panggil.res.ok) {
+        const data = await panggil.res.json();
         if (data.files && data.files.length > 0) {
           fileId = data.files[0].id;
         }
@@ -1857,20 +1913,20 @@ export async function simpanDocxLaporanKeDrive(
 
   if (fileId) {
     // Timpa file yang sama (PATCH)
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": mimeTypeDocx,
         },
         body: fileDocxBlob,
-      }
+      },
+      tokenAktif
     );
     if (!res.ok) {
       const err = await res.text();
-      throw new Error(`Gagal memperbarui file Laporan Word di Google Drive: ${err}`);
+      throw new Error(`Gagal memperbarui file Laporan Word di Google Drive (${res.status}): ${err}`);
     }
     const data = await res.json();
     return { id: fileId, webViewLink: data.webViewLink };
@@ -1888,17 +1944,17 @@ export async function simpanDocxLaporanKeDrive(
     );
     form.append("file", fileDocxBlob);
 
-    const res = await fetch(
+    const { res } = await panggilApiGoogle(
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: form,
-      }
+      },
+      tokenAktif
     );
     if (!res.ok) {
       const err = await res.text();
-      throw new Error(`Gagal membuat file Laporan Word di Google Drive: ${err}`);
+      throw new Error(`Gagal membuat file Laporan Word di Google Drive (${res.status}): ${err}`);
     }
     const data = await res.json();
     return { id: data.id, webViewLink: data.webViewLink };

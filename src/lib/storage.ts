@@ -38,14 +38,6 @@ export function bacaStorage(kunci: string, cadangan: string = ""): string {
     const k = kunciPenyimpanan(kunci);
     const val = localStorage.getItem(k);
     if (val !== null) return val;
-    // Cek kunci global lama jika partisi belum memiliki nilai
-    if (k !== kunci) {
-      const oldVal = localStorage.getItem(kunci);
-      if (oldVal !== null) {
-        localStorage.setItem(k, oldVal);
-        return oldVal;
-      }
-    }
     return cadangan;
   } catch {
     return cadangan;
@@ -69,14 +61,7 @@ export function tulisStorage(kunci: string, nilai: string | null | undefined): b
 export function bacaJsonStorage<T>(kunci: string, cadangan: T): T {
   try {
     const k = kunciPenyimpanan(kunci);
-    let raw = localStorage.getItem(k);
-    if (!raw && k !== kunci) {
-      const oldRaw = localStorage.getItem(kunci);
-      if (oldRaw) {
-        localStorage.setItem(k, oldRaw);
-        raw = oldRaw;
-      }
-    }
+    const raw = localStorage.getItem(k);
     if (!raw) return cadangan;
     return JSON.parse(raw) as T;
   } catch {
@@ -226,52 +211,36 @@ export async function muatAsetDariIndexedDB(): Promise<AsetItem[]> {
 }
 
 export const ASET_BACKUP_KEY = "keuangan-aset-cadangan-global";
+export const ASET_AKUN_BACKUP_KEY = "keuangan-aset-cadangan";
 
 export function muatAset(): AsetItem[] {
-  // 1. Coba muat dari partisi akun saat ini
+  const akunAktif = ambilAkunAktif();
+
+  // 1. Muat dari partisi akun saat ini (atau kunci lokal bila mode tamu tanpa akun)
   const data = bacaJsonStorage<AsetItem[]>(ASET_KEY, []);
   if (Array.isArray(data) && data.length > 0) {
     return data;
   }
 
-  // 2. Jika partisi kosong, periksa kunci cadangan global
+  // Jika sedang masuk dengan akun tertentu, HANYA boleh memeriksa cadangan di dalam partisi akun itu sendiri.
+  // Dilarang membaca cadangan global atau partisi milik akun lain agar aset antar-akun tidak pernah tercampur.
+  if (akunAktif) {
+    const cadanganAkun = bacaJsonStorage<AsetItem[]>(ASET_AKUN_BACKUP_KEY, []);
+    if (Array.isArray(cadanganAkun) && cadanganAkun.length > 0) {
+      tulisStorage(ASET_KEY, JSON.stringify(cadanganAkun));
+      return cadanganAkun;
+    }
+    return [];
+  }
+
+  // 2. Mode tamu tanpa akun Google: cek kunci cadangan lokal
   try {
     const rawBackup = localStorage.getItem(ASET_BACKUP_KEY);
     if (rawBackup) {
       const parsed = JSON.parse(rawBackup);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Pulihkan ke partisi aktif
         tulisStorage(ASET_KEY, rawBackup);
         return parsed as AsetItem[];
-      }
-    }
-  } catch {}
-
-  // 3. Periksa apakah ada data di kunci lama tanpa partisi
-  try {
-    const rawGlobal = localStorage.getItem(ASET_KEY);
-    if (rawGlobal) {
-      const parsed = JSON.parse(rawGlobal);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        tulisStorage(ASET_KEY, rawGlobal);
-        return parsed as AsetItem[];
-      }
-    }
-  } catch {}
-
-  // 4. Periksa partisi akun manapun yang ada di localStorage
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("keuangan_u_") && k.endsWith("_keuangan-aset")) {
-        const raw = localStorage.getItem(k);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            tulisStorage(ASET_KEY, raw);
-            return parsed as AsetItem[];
-          }
-        }
       }
     }
   } catch {}
@@ -280,18 +249,23 @@ export function muatAset(): AsetItem[] {
 }
 
 export function simpanAset(data: AsetItem[]): void {
-  // 1. Simpan ke partisi aktif
-  tulisStorage(ASET_KEY, JSON.stringify(data));
+  const akunAktif = ambilAkunAktif();
+  const serial = JSON.stringify(data);
 
-  // 2. Jika ada isinya, perbarui juga salinan cadangan global & IndexedDB
+  // 1. Simpan ke partisi aktif
+  tulisStorage(ASET_KEY, serial);
+
+  // 2. Simpan cadangan sesuai isolasi akun
   try {
+    if (akunAktif) {
+      tulisStorage(ASET_AKUN_BACKUP_KEY, serial);
+      return;
+    }
     if (Array.isArray(data) && data.length > 0) {
-      localStorage.setItem(ASET_BACKUP_KEY, JSON.stringify(data));
-      // Juga perbarui kunci lama tanpa partisi untuk kompatibilitas
-      localStorage.setItem(ASET_KEY, JSON.stringify(data));
+      localStorage.setItem(ASET_BACKUP_KEY, serial);
       void simpanAsetKeIndexedDB(data);
     } else if (Array.isArray(data) && data.length === 0) {
-      // Jika memang sengaja dihapus semua
+      localStorage.removeItem(ASET_BACKUP_KEY);
       void simpanAsetKeIndexedDB([]);
     }
   } catch {}
@@ -323,6 +297,16 @@ export const PENGATURAN_KEY = "keuangan-pengaturan";
 export const UTANG_PIUTANG_KEY = "keuangan-utang-piutang";
 export const TARGET_TABUNGAN_KEY = "keuangan-target-tabungan";
 export const APP_LOCK_KEY = "keuangan-app-lock";
+export const FOTO_PROFIL_KEY = "keuangan-foto-profil";
+
+export function muatFotoProfil(): string | null {
+  const val = bacaStorage(FOTO_PROFIL_KEY, "").trim();
+  return val ? val : null;
+}
+
+export function simpanFotoProfil(dataUrl: string | null): void {
+  tulisStorage(FOTO_PROFIL_KEY, dataUrl && dataUrl.trim() ? dataUrl.trim() : null);
+}
 
 export function muatUtangPiutang(): import("../types").ItemHutangPiutang[] {
   const data = bacaJsonStorage<import("../types").ItemHutangPiutang[]>(UTANG_PIUTANG_KEY, []);
@@ -366,6 +350,7 @@ export function simpanAppLock(data: import("../types").AppLockConfig): void {
 
 export function muatPengaturan(): import("../types").PengaturanKeuangan {
   const bawaanHarian = Number(bacaStorage(BUDGET_KEY, "0")) || 0;
+  const fotoLokal = muatFotoProfil() || undefined;
   const bawaan: import("../types").PengaturanKeuangan = {
     anggaranHarian: bawaanHarian,
     anggaranKategori: {
@@ -375,6 +360,7 @@ export function muatPengaturan(): import("../types").PengaturanKeuangan {
     utangPiutang: muatUtangPiutang(),
     targetTabungan: muatTargetTabungan(),
     appLock: muatAppLock(),
+    fotoProfil: fotoLokal,
   };
   const data = bacaJsonStorage<import("../types").PengaturanKeuangan>(PENGATURAN_KEY, bawaan);
   return {
@@ -387,6 +373,7 @@ export function muatPengaturan(): import("../types").PengaturanKeuangan {
     targetTabungan: Array.isArray(data?.targetTabungan) ? data.targetTabungan : muatTargetTabungan(),
     penyusutan: Array.isArray(data?.penyusutan) ? data.penyusutan : [],
     appLock: data?.appLock || muatAppLock(),
+    fotoProfil: typeof data?.fotoProfil === "string" && data.fotoProfil.trim() ? data.fotoProfil : fotoLokal,
     terakhirDiubah: data?.terakhirDiubah,
     diubah: data?.diubah,
   };
@@ -405,6 +392,9 @@ export function simpanPengaturan(data: import("../types").PengaturanKeuangan): v
   }
   if (data.appLock) {
     simpanAppLock(data.appLock);
+  }
+  if ("fotoProfil" in data) {
+    simpanFotoProfil(data.fotoProfil ?? null);
   }
 }
 

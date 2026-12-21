@@ -76,26 +76,67 @@ export function apakahTokenKedaluwarsa(waktu?: number | null): boolean {
   return Date.now() - waktu >= DURASI_TOKEN_AKSES_MS;
 }
 
-// Pulihkan token tersimpan saat inisialisasi jika masih dalam batas 3 bulan
+/**
+ * Periksa status ringkas token dan sesi 3 bulan milik satu akun tersimpan tertentu.
+ */
+export function cekStatusTokenAkun(akun: AkunGoogleTersimpan): {
+  sesiAktif: boolean;
+  tokenAktif: boolean;
+} {
+  const sekarang = Date.now();
+  const waktuAkun = Number(akun.terakhirAktif || akun.tokenTime || 0);
+  const sesiAktif = Boolean(waktuAkun) && sekarang - waktuAkun < DURASI_SESI_AKUN_MS;
+  const tokenAktif = Boolean(akun.token) && !apakahTokenKedaluwarsa(akun.tokenTime);
+  return { sesiAktif, tokenAktif };
+}
+
+let cachedAccessTokenAkunId: string | null = null;
+
+// Pulihkan token tersimpan saat inisialisasi hanya untuk akun aktif yang benar dan masih berlaku
 function pulihkanTokenAwal(): string | null {
   try {
     const aktif = ambilAkunAktif();
-    const token = aktif?.token || localStorage.getItem(KEY_TOKEN);
-    const waktuStr = aktif?.tokenTime ? String(aktif.tokenTime) : localStorage.getItem(KEY_TOKEN_TIME);
-    if (!token || !waktuStr) return null;
+    if (aktif) {
+      const idAktif = buatIdAkun(aktif.email || aktif.uid);
+      const waktuAkun = Number(aktif.terakhirAktif || aktif.tokenTime || 0);
+      if (!waktuAkun || Date.now() - waktuAkun >= DURASI_SESI_AKUN_MS) {
+        cachedAccessTokenAkunId = null;
+        return null;
+      }
+      if (!aktif.token || apakahTokenKedaluwarsa(aktif.tokenTime)) {
+        cachedAccessTokenAkunId = idAktif;
+        return null;
+      }
+      cachedAccessTokenAkunId = idAktif;
+      return aktif.token;
+    }
+
+    // Mode warisan sebelum multi-akun aktif
+    const token = localStorage.getItem(KEY_TOKEN);
+    const waktuStr = localStorage.getItem(KEY_TOKEN_TIME);
+    if (!token || !waktuStr) {
+      cachedAccessTokenAkunId = null;
+      return null;
+    }
 
     const waktu = Number(waktuStr);
     const sekarang = Date.now();
     if (isNaN(waktu) || sekarang - waktu >= DURASI_SESI_AKUN_MS) {
-      // Sesi akun telah melewati 3 bulan, bersihkan
       localStorage.removeItem(KEY_TOKEN);
       localStorage.removeItem(KEY_TOKEN_TIME);
       localStorage.removeItem(KEY_USER_PROFILE);
+      cachedAccessTokenAkunId = null;
+      return null;
+    }
+    if (apakahTokenKedaluwarsa(waktu)) {
+      cachedAccessTokenAkunId = null;
       return null;
     }
 
+    cachedAccessTokenAkunId = null;
     return token;
   } catch {
+    cachedAccessTokenAkunId = null;
     return null;
   }
 }
@@ -104,6 +145,7 @@ let cachedAccessToken: string | null = pulihkanTokenAwal();
 
 /**
  * Cek status sesi akun (3 bulan) dan masa berlaku token akses Google Drive (1 jam)
+ * secara terisolasi untuk akun yang sedang aktif.
  */
 export function cekStatusSesiGoogle(waktuSpesifik?: number | null): {
   aktif: boolean;
@@ -116,9 +158,23 @@ export function cekStatusSesiGoogle(waktuSpesifik?: number | null): {
 } {
   try {
     const aktif = ambilAkunAktif();
-    const token = cachedAccessToken || aktif?.token || localStorage.getItem(KEY_TOKEN);
-    const waktuAkun = waktuSpesifik || (aktif?.terakhirAktif ? Number(aktif.terakhirAktif) : Number(localStorage.getItem(KEY_TOKEN_TIME)));
-    const waktuToken = aktif?.tokenTime ? Number(aktif.tokenTime) : Number(localStorage.getItem(KEY_TOKEN_TIME));
+    let token: string | null = null;
+    let waktuAkun = 0;
+    let waktuToken = 0;
+
+    if (aktif) {
+      const idAktif = buatIdAkun(aktif.email || aktif.uid);
+      token =
+        aktif.token ||
+        (cachedAccessToken && cachedAccessTokenAkunId === idAktif ? cachedAccessToken : null);
+      waktuAkun = waktuSpesifik || Number(aktif.terakhirAktif || aktif.tokenTime || 0);
+      waktuToken = Number(aktif.tokenTime || 0);
+    } else {
+      token = cachedAccessToken || localStorage.getItem(KEY_TOKEN);
+      const waktuGlobal = Number(localStorage.getItem(KEY_TOKEN_TIME) || 0);
+      waktuAkun = waktuSpesifik || waktuGlobal;
+      waktuToken = waktuGlobal;
+    }
 
     if (!aktif && !token) {
       return {
@@ -243,6 +299,8 @@ export const perbaruiTokenDrive = async (options?: {
       }
       if (emailHint) {
         dynamicProvider.setCustomParameters({ login_hint: emailHint });
+      } else {
+        dynamicProvider.setCustomParameters({ prompt: "select_account" });
       }
 
       const result = await signInWithPopup(auth, dynamicProvider);
@@ -252,12 +310,14 @@ export const perbaruiTokenDrive = async (options?: {
       }
 
       const tokenBaru = credential.accessToken;
-      setCachedAccessToken(tokenBaru);
-
       const sekarang = Date.now();
+      const emailHasil = result.user.email || emailHint || "";
+      const idHasil = buatIdAkun(emailHasil || result.user.uid);
+      migrasiDataLokalKeAkun(idHasil);
+
       const akunUpdate: AkunGoogleTersimpan = {
         uid: result.user.uid,
-        email: result.user.email || emailHint || "",
+        email: emailHasil,
         displayName: result.user.displayName || aktif?.displayName || null,
         photoURL: result.user.photoURL || aktif?.photoURL || null,
         terakhirAktif: sekarang,
@@ -265,6 +325,14 @@ export const perbaruiTokenDrive = async (options?: {
         tokenTime: sekarang,
       };
       tambahAtauPerbaruiAkun(akunUpdate);
+      cachedAccessToken = tokenBaru;
+      cachedAccessTokenAkunId = idHasil;
+
+      try {
+        localStorage.setItem(KEY_TOKEN, tokenBaru);
+        localStorage.setItem(KEY_TOKEN_TIME, String(sekarang));
+        localStorage.setItem(KEY_USER_PROFILE, JSON.stringify(akunUpdate));
+      } catch {}
 
       return tokenBaru;
     } finally {
@@ -272,60 +340,88 @@ export const perbaruiTokenDrive = async (options?: {
     }
   }
 
-  // Jika bukan interaktif (background auto-sync), jangan picu popup yang akan diblokir browser.
-  return cachedAccessToken || pulihkanTokenAwal();
+  // Jika bukan interaktif (background auto-sync), jangan picu popup dan jangan kembalikan token kedaluwarsa.
+  return pulihkanTokenAwal();
 };
 
 export const initAuth = (
   onAuthSuccess?: (user: User, token: string) => void,
   onAuthFailure?: (pesanAlasan?: string) => void
 ) => {
-  // Cek apakah token masih tersimpan dalam batas 3 bulan
+  // Cek apakah token masih tersimpan dan masih berlaku untuk akun aktif
   cachedAccessToken = pulihkanTokenAwal();
 
   return onAuthStateChanged(auth, async (user: User | null) => {
+    // Prioritaskan akun aktif yang dipilih di perangkat agar user Firebase dari akun A
+    // tidak pernah bercampur dengan partisi lokal atau token milik akun B.
+    const akunAktif = ambilAkunAktif();
+    if (akunAktif) {
+      const idAktif = buatIdAkun(akunAktif.email || akunAktif.uid);
+      migrasiDataLokalKeAkun(idAktif);
+      const status = cekStatusSesiGoogle();
+
+      if (status.aktif) {
+        const tokenValid = pulihkanTokenAwal() || "";
+        cachedAccessToken = tokenValid || null;
+        const userCocok =
+          user && buatIdAkun(user.email || user.uid) === idAktif;
+        const userAktif: User = userCocok
+          ? user
+          : ({
+              uid: akunAktif.uid,
+              email: akunAktif.email,
+              displayName: akunAktif.displayName,
+              photoURL: akunAktif.photoURL,
+            } as User);
+        if (onAuthSuccess) onAuthSuccess(userAktif, tokenValid);
+      } else if (status.kedaluwarsa) {
+        cachedAccessToken = null;
+        cachedAccessTokenAkunId = null;
+        if (onAuthFailure) onAuthFailure(status.pesan);
+      } else if (!isSigningIn) {
+        cachedAccessToken = null;
+        cachedAccessTokenAkunId = null;
+        if (onAuthFailure) onAuthFailure("Silakan hubungkan akun Google untuk akses Drive.");
+      }
+      return;
+    }
+
+    // Tidak ada akun multi-akun yang sedang aktif; periksa user Firebase warisan jika ada
     if (user) {
       const idAkun = buatIdAkun(user.email || user.uid);
       migrasiDataLokalKeAkun(idAkun);
 
       const status = cekStatusSesiGoogle();
       if (status.aktif) {
-        const tokenAda = cachedAccessToken || ambilAkunAktif()?.token || "";
-        if (tokenAda) {
-          cachedAccessToken = tokenAda;
-          if (onAuthSuccess) onAuthSuccess(user, tokenAda);
-        }
+        const tokenValid = pulihkanTokenAwal() || "";
+        cachedAccessToken = tokenValid || null;
+        if (onAuthSuccess) onAuthSuccess(user, tokenValid);
       } else if (status.kedaluwarsa) {
-        // Sesi 3 bulan di perangkat habis
         await logoutGoogle();
         if (onAuthFailure) onAuthFailure(status.pesan);
       } else if (!isSigningIn) {
         if (onAuthFailure) onAuthFailure("Silakan hubungkan akun Google untuk akses Drive.");
       }
-    } else {
-      // Tidak ada user Firebase aktif saat ini
-      const akunAktif = ambilAkunAktif();
-      const profilTersimpan = muatProfilPenggunaTersimpan();
-      const aktif = akunAktif || profilTersimpan;
-      const status = cekStatusSesiGoogle();
+      return;
+    }
 
-      if (aktif && status.aktif) {
-        // Ada profil akun tersimpan di perangkat dalam batas 3 bulan
-        const tokenAda = cachedAccessToken || akunAktif?.token || localStorage.getItem(KEY_TOKEN) || "";
-        if (tokenAda) {
-          cachedAccessToken = tokenAda;
-          const fakeUser = {
-            uid: aktif.uid,
-            email: aktif.email,
-            displayName: aktif.displayName,
-            photoURL: aktif.photoURL,
-          } as User;
-          if (onAuthSuccess) onAuthSuccess(fakeUser, tokenAda);
-        }
-      } else if (!status.aktif && !isSigningIn) {
-        cachedAccessToken = null;
-        if (onAuthFailure) onAuthFailure(status.kedaluwarsa ? status.pesan : undefined);
-      }
+    // Tidak ada akun aktif maupun user Firebase
+    const profilTersimpan = muatProfilPenggunaTersimpan();
+    const status = cekStatusSesiGoogle();
+    if (profilTersimpan && status.aktif) {
+      const tokenValid = pulihkanTokenAwal() || "";
+      cachedAccessToken = tokenValid || null;
+      const fakeUser = {
+        uid: profilTersimpan.uid,
+        email: profilTersimpan.email,
+        displayName: profilTersimpan.displayName,
+        photoURL: profilTersimpan.photoURL,
+      } as User;
+      if (onAuthSuccess) onAuthSuccess(fakeUser, tokenValid);
+    } else if (!status.aktif && !isSigningIn) {
+      cachedAccessToken = null;
+      cachedAccessTokenAkunId = null;
+      if (onAuthFailure) onAuthFailure(status.kedaluwarsa ? status.pesan : undefined);
     }
   });
 };
@@ -354,6 +450,7 @@ export const googleSignIn = async (options?: {
     cachedAccessToken = credential.accessToken;
     const sekarang = Date.now();
     const idAkun = buatIdAkun(result.user.email || result.user.uid);
+    cachedAccessTokenAkunId = idAkun;
 
     // Migrasi data lama ke partisi akun ini jika belum pernah
     migrasiDataLokalKeAkun(idAkun);
@@ -395,17 +492,23 @@ export const beralihAkunGoogle = (emailOrUid: string): AkunGoogleTersimpan | nul
   if (!target) return null;
 
   setAkunAktif(target);
-  cachedAccessToken = target.token || null;
-  if (target.token) {
+
+  const tokenMasihBerlaku = Boolean(target.token) && !apakahTokenKedaluwarsa(target.tokenTime);
+  if (tokenMasihBerlaku && target.token) {
+    cachedAccessToken = target.token;
+    cachedAccessTokenAkunId = idTarget;
     try {
       localStorage.setItem(KEY_TOKEN, target.token);
       localStorage.setItem(KEY_TOKEN_TIME, String(target.tokenTime || Date.now()));
       localStorage.setItem(KEY_USER_PROFILE, JSON.stringify(target));
     } catch {}
   } else {
+    cachedAccessToken = null;
+    cachedAccessTokenAkunId = idTarget;
     try {
       localStorage.removeItem(KEY_TOKEN);
       localStorage.removeItem(KEY_TOKEN_TIME);
+      localStorage.setItem(KEY_USER_PROFILE, JSON.stringify(target));
     } catch {}
   }
   return target;
@@ -415,13 +518,20 @@ export const getAccessToken = async (options?: {
   forceRefresh?: boolean;
   interactive?: boolean;
 }): Promise<string | null> => {
+  const aktif = ambilAkunAktif();
+  const idAktif = aktif ? buatIdAkun(aktif.email || aktif.uid) : null;
+
+  // Pastikan token di memori benar-benar milik akun aktif saat ini
+  if (cachedAccessTokenAkunId !== idAktif) {
+    cachedAccessToken = pulihkanTokenAwal();
+  }
   if (!cachedAccessToken) {
     cachedAccessToken = pulihkanTokenAwal();
   }
 
-  const aktif = ambilAkunAktif();
-  const waktuStr = aktif?.tokenTime ? String(aktif.tokenTime) : localStorage.getItem(KEY_TOKEN_TIME);
-  const waktuToken = waktuStr ? Number(waktuStr) : 0;
+  const waktuToken = aktif
+    ? Number(aktif.tokenTime || 0)
+    : Number(localStorage.getItem(KEY_TOKEN_TIME) || 0);
   const expired = !cachedAccessToken || options?.forceRefresh || apakahTokenKedaluwarsa(waktuToken);
 
   // Hanya picu pembaruan popup jika diminta secara interaktif lewat klik pengguna langsung
@@ -433,8 +543,13 @@ export const getAccessToken = async (options?: {
         return refreshed;
       }
     } catch {
-      // Lanjut memakai cached token bila ada
+      return null;
     }
+  }
+
+  // Jangan kembalikan token yang sudah kedaluwarsa pada mode non-interaktif
+  if (expired) {
+    return null;
   }
 
   return cachedAccessToken;
@@ -443,6 +558,8 @@ export const getAccessToken = async (options?: {
 export const setCachedAccessToken = (token: string | null) => {
   cachedAccessToken = token;
   const aktif = ambilAkunAktif();
+  const idAktif = aktif ? buatIdAkun(aktif.email || aktif.uid) : null;
+  cachedAccessTokenAkunId = token ? idAktif : null;
   const sekarang = Date.now();
   if (token) {
     try {
@@ -480,6 +597,7 @@ export const logoutGoogle = async (hapusDariPerangkat: boolean = false) => {
     console.warn("Sign out auth warning:", e);
   }
   cachedAccessToken = null;
+  cachedAccessTokenAkunId = null;
   try {
     localStorage.removeItem(KEY_TOKEN);
     localStorage.removeItem(KEY_TOKEN_TIME);

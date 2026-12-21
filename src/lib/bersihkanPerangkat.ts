@@ -10,8 +10,12 @@ const AWALAN_KUNCI = ["keuangan", "pengeluaran-harian"];
 /** Hanya selera tampilan (tema, karakter, tata letak) yang tetap, bukan data milik seseorang. */
 export const KUNCI_DIPERTAHANKAN: readonly string[] = ["keuangan-tema", "keuangan-karakter", "keuangan-isi-bertahap", "app-layout"];
 
-/** IndexedDB berisi foto bukti yang menunggu diunggah dan salinan bukti dari Drive. */
-export const NAMA_DB_DATA: readonly string[] = ["keuangan_bukti_offline", "keuangan_drive_bukti_cache"];
+/** IndexedDB berisi foto bukti yang menunggu diunggah, salinan bukti dari Drive, dan cadangan aset lokal. */
+export const NAMA_DB_DATA: readonly string[] = [
+  "keuangan_bukti_offline",
+  "keuangan_drive_bukti_cache",
+  "keuangan_aset_store_db",
+];
 
 type PenyimpananMini = Pick<Storage, "length" | "key" | "removeItem">;
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Simbol } from "./Simbol";
-import { ArrowDown, ArrowLeftRight, Folder, Store, Wallet } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, Camera, CheckCircle2, Clock, Folder, Handshake, Image as ImageIcon, Store, Wallet } from "lucide-react";
 import {
   Transaksi,
   JenisTransaksi,
@@ -31,7 +31,6 @@ import {
   ambilPengaturanGemini,
 } from "../lib/geminiStruk";
 import { prosesStrukLokal, HasilOcrLokal } from "../lib/ocrStruk";
-import { KameraStrukModal } from "./KameraStrukModal";
 import { ModalLatihanOcr } from "./ModalLatihanOcr";
 import { BagianFormKegiatan, DanaKegiatanFormFields } from "./DanaKegiatanFormFields";
 import {
@@ -200,7 +199,6 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const [previewFoto, setPreviewFoto] = useState<string | null>(null);
   const [hasilScan, setHasilScan] = useState<HasilOcrLokal | null>(null);
   const [errorScan, setErrorScan] = useState<string | null>(null);
-  const [kameraPanduanBuka, setKameraPanduanBuka] = useState(false);
   const [modalLatihanBuka, setModalLatihanBuka] = useState(false);
 
   // Sync state when editing
@@ -390,8 +388,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const handleProsesFileStruk = async (file: File) => {
     if (!file) return;
     try {
+      setModeTransaksi("pengeluaran");
+      setJenis("pengeluaran");
       setMemuatScan(true);
-      setStatusProgressScan("Menyiapkan OCR lokal...");
+      setStatusProgressScan("Menyiapkan analisis struk...");
       setErrorScan(null);
       setHasilScan(null);
 
@@ -422,7 +422,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       // Jalankan OCR lokal di browser (Web Worker Tesseract.js)
       const hasil = await prosesStrukLokal(file, {
         dana,
-        jenisTransaksi: jenis,
+        jenisTransaksi: "pengeluaran",
         onProgress: (pInfo) => {
           setStatusProgressScan(pInfo.status);
         },
@@ -431,6 +431,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       if (hasil.sukses) {
         setHasilScan(hasil);
         // Otomatis isi data pengeluaran dari hasil pembacaan OCR lokal
+        setModeTransaksi("pengeluaran");
         setJenis("pengeluaran");
         if (hasil.deskripsi) setDeskripsi(hasil.deskripsi);
 
@@ -491,7 +492,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       } else {
         setErrorScan(
           hasil.pesan ||
-            "Struk belanja tidak terbaca dengan jelas oleh OCR lokal. Silakan coba dengan foto lebih terang atau isi manual."
+            "Struk belanja tidak terbaca dengan jelas. Foto struk sudah dilampirkan sebagai bukti; silakan isi nominal secara manual atau foto ulang."
         );
       }
     } catch (err: any) {
@@ -557,24 +558,23 @@ export const TambahView: React.FC<TambahViewProps> = ({
     setBukti((prev) => prev.filter((b) => b.id !== idBukti));
   };
 
-  // Otomatis jalankan jika ada initialScanFile dari navigasi luar
+  // Otomatis jalankan jika ada initialScanFile dari kamera bawaan HP / galeri lewat menu Tambah
   useEffect(() => {
     if (initialScanFile) {
-      void handleProsesFileStruk(initialScanFile);
+      const berkas = initialScanFile;
+      onResetInitialScan?.();
+      void handleProsesFileStruk(berkas);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialScanFile]);
 
-  // Otomatis picu kamera, galeri, atau modal latihan jika pengguna memilih lewat tombol plus di Navbar
+  // Otomatis picu kamera bawaan HP, galeri, atau modal latihan jika diminta lewat initialScanMode
   useEffect(() => {
     if (initialScanMode === "kamera") {
-      setTimeout(() => {
-        setKameraPanduanBuka(true);
-      }, 150);
+      kameraInputRef.current?.click();
       if (onResetInitialScanMode) onResetInitialScanMode();
     } else if (initialScanMode === "galeri") {
-      setTimeout(() => {
-        galeriInputRef.current?.click();
-      }, 150);
+      galeriInputRef.current?.click();
       if (onResetInitialScanMode) onResetInitialScanMode();
     } else if (initialScanMode === "latihan") {
       setTimeout(() => {
@@ -582,6 +582,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       }, 150);
       if (onResetInitialScanMode) onResetInitialScanMode();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialScanMode]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1361,103 +1362,76 @@ export const TambahView: React.FC<TambahViewProps> = ({
   );
   const blokTalangan = penerimaanKegiatan ? null : (
     <>
-      {/* Talangan (perlu diganti) (Requirement 2) */}
-      <div
-        className="field wide"
-        style={{
-          padding: "12px 14px",
-          background: isTalangan
-            ? "color-mix(in srgb, var(--accent) 10%, var(--surface))"
-            : "color-mix(in srgb, var(--surface) 90%, var(--border))",
-          border: isTalangan ? "1.5px solid var(--accent)" : "1px solid var(--border)",
-          borderRadius: "12px",
-          transition: "all 0.2s ease",
-        }}
-      >
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            cursor: "pointer",
-            fontWeight: 700,
-            margin: 0,
-            fontSize: "0.92rem",
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={isTalangan}
-            onChange={(e) => setIsTalangan(e.target.checked)}
-            style={{ width: "19px", height: "19px", accentColor: "var(--accent)", cursor: "pointer" }}
-          />
-          <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span><Simbol e="🤝" /></span> Talangan (perlu diganti)
+      {/* Talangan (perlu diganti) */}
+      <div className={`field wide tf-talangan${isTalangan ? " tf-talangan--aktif" : ""}`}>
+        <label htmlFor="talangan-aktif" className="tf-talangan__kepala">
+          <div className="tf-talangan__kiri">
+            <span className="tf-talangan__ikon" aria-hidden="true">
+              <Handshake size={18} strokeWidth={2.1} />
+            </span>
+            <span className="tf-talangan__teks">
+              <span className="tf-talangan__judul">Talangan (perlu diganti)</span>
+              <span className="tf-talangan__sub">
+                {isTalangan
+                  ? statusTalangan === "sudah_diganti"
+                    ? "Sudah ditandai sebagai talangan yang telah diganti"
+                    : "Menunggu penggantian dana dari pihak terkait"
+                  : "Tandai jika dibayar dulu dan menunggu penggantian"}
+              </span>
+            </span>
+          </div>
+          <span className="tf-switch">
+            <input
+              id="talangan-aktif"
+              type="checkbox"
+              role="switch"
+              className="tf-switch__input"
+              checked={isTalangan}
+              onChange={(e) => setIsTalangan(e.target.checked)}
+            />
+            <span className="tf-switch__track" aria-hidden="true">
+              <span className="tf-switch__thumb" />
+            </span>
           </span>
         </label>
         {isTalangan && (
-          <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--text-muted)" }}>
-                Status Penggantian:
-              </span>
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "0.86rem",
-                  cursor: "pointer",
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  background: statusTalangan === "belum_diganti" ? "rgba(239,68,68,0.15)" : "transparent",
-                  border: statusTalangan === "belum_diganti" ? "1px solid var(--keluar)" : "1px solid transparent",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="statusTalangan"
-                  value="belum_diganti"
-                  checked={statusTalangan === "belum_diganti"}
-                  onChange={() => setStatusTalangan("belum_diganti")}
-                />
-                <span style={{ color: "var(--keluar)", fontWeight: 700 }}>⏳ Belum diganti</span>
-              </label>
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "0.86rem",
-                  cursor: "pointer",
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  background: statusTalangan === "sudah_diganti" ? "rgba(34,197,94,0.15)" : "transparent",
-                  border: statusTalangan === "sudah_diganti" ? "1px solid var(--masuk)" : "1px solid transparent",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="statusTalangan"
-                  value="sudah_diganti"
-                  checked={statusTalangan === "sudah_diganti"}
-                  onChange={() => setStatusTalangan("sudah_diganti")}
-                />
-                <span style={{ color: "var(--masuk)", fontWeight: 700 }}><Simbol e="✓" /> Sudah diganti</span>
-              </label>
+          <div className="tf-talangan__isi">
+            <div className="tf-talangan__status-blok">
+              <span className="tf-talangan__label">Status penggantian</span>
+              <div className="tf-talangan__status" role="radiogroup" aria-label="Status penggantian talangan">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={statusTalangan === "belum_diganti"}
+                  className={`tf-talangan__pill tf-talangan__pill--belum${statusTalangan === "belum_diganti" ? " is-active" : ""}`}
+                  onClick={() => setStatusTalangan("belum_diganti")}
+                >
+                  <Clock size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Belum diganti</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={statusTalangan === "sudah_diganti"}
+                  className={`tf-talangan__pill tf-talangan__pill--sudah${statusTalangan === "sudah_diganti" ? " is-active" : ""}`}
+                  onClick={() => setStatusTalangan("sudah_diganti")}
+                >
+                  <CheckCircle2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Sudah diganti</span>
+                </button>
+              </div>
             </div>
-            <div>
-              <label htmlFor="talangan-untuk" style={{ fontSize: "0.78rem", marginBottom: "4px", display: "block" }}>
-                Keterangan Talangan / Ditujukan ke:
+            <div className="tf-talangan__ket">
+              <label htmlFor="talangan-untuk" className="tf-talangan__label">
+                Keterangan talangan / ditujukan ke
               </label>
               <input
                 id="talangan-untuk"
                 type="text"
-                placeholder="Contoh: Ditalangi dulu untuk transport tim Pak Joko / Panitia"
+                placeholder="Contoh: Transport tim lapangan / Panitia kegiatan"
                 value={talanganUntuk}
                 onChange={(e) => setTalanganUntuk(e.target.value)}
                 maxLength={150}
-                style={{ fontSize: "0.85rem" }}
               />
             </div>
           </div>
@@ -1821,6 +1795,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
         style={{ display: "none" }}
         onChange={(e) => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (file) void handleProsesFileStruk(file);
         }}
       />
@@ -1831,6 +1806,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
         style={{ display: "none" }}
         onChange={(e) => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (file) void handleProsesFileStruk(file);
         }}
       />
@@ -1922,13 +1898,11 @@ export const TambahView: React.FC<TambahViewProps> = ({
               <span>Struk Terbaca (OCR)</span>
             </div>
 
-            {/* Tombol Simbol Ganti Foto (Ringkas, Berisi Simbol, Bebas Teks Menggantung) */}
+            {/* Tombol Simbol Ganti Foto (Langsung membuka kamera bawaan HP) */}
             <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-              <button
-                type="button"
-                onClick={() => setKameraPanduanBuka(true)}
-                title="Ambil foto ulang"
-                aria-label="Ambil foto ulang"
+              <label
+                title="Ambil foto ulang dengan kamera HP"
+                aria-label="Ambil foto ulang dengan kamera HP"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -1943,11 +1917,23 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   border: "1px solid rgba(255, 255, 255, 0.22)",
                   cursor: "pointer",
                   lineHeight: 1.2,
+                  margin: 0,
                 }}
               >
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void handleProsesFileStruk(file);
+                  }}
+                />
                 <span aria-hidden="true"><Simbol e="🔄" /></span>
                 <span>Ganti</span>
-              </button>
+              </label>
               <button
                 type="button"
                 onClick={handleResetScan}
@@ -2350,6 +2336,50 @@ export const TambahView: React.FC<TambahViewProps> = ({
             )}
           </div>
 
+          {!editTransaksi && modeTransaksi === "pengeluaran" && (
+            <div className="tf-scan-strip" aria-label="Isi cepat pengeluaran dari foto struk">
+              <div className="tf-scan-strip__info">
+                <span className="tf-scan-strip__judul">Isi cepat dari struk</span>
+                <span className="tf-scan-strip__sub">
+                  Foto langsung lewat kamera bawaan HP atau pilih hasil scan dari galeri
+                </span>
+              </div>
+              <div className="tf-scan-strip__aksi">
+                <label className="tf-scan-strip__btn tf-scan-strip__btn--utama">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    style={{ display: "none" }}
+                    disabled={memuatScan}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void handleProsesFileStruk(file);
+                    }}
+                  />
+                  <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Kamera HP</span>
+                </label>
+                <label className="tf-scan-strip__btn">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    disabled={memuatScan}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void handleProsesFileStruk(file);
+                    }}
+                  />
+                  <ImageIcon size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Galeri</span>
+                </label>
+              </div>
+            </div>
+          )}
+
           {pakaiBertahap ? (
             renderPengisianBertahap()
           ) : (
@@ -2461,16 +2491,6 @@ export const TambahView: React.FC<TambahViewProps> = ({
         </form>
       </section>
       </div>
-
-      {/* Modal Kamera dengan Kotak Panduan */}
-      {kameraPanduanBuka && (
-        <KameraStrukModal
-          onTutup={() => setKameraPanduanBuka(false)}
-          onFotoTerambil={(file) => {
-            void handleProsesFileStruk(file);
-          }}
-        />
-      )}
 
       {/* Modal Latihan Scan OCR (20 Struk Dummy) */}
       {modalLatihanBuka && (

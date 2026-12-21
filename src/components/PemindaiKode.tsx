@@ -135,10 +135,16 @@ export const PemindaiKode: React.FC<PemindaiKodeProps> = ({ onKode, onTutup }) =
         <p className="pemindai-pesan" role="status">
           {pesan}
         </p>
-        <label className="btn-secondary pemindai-foto">
-          <Simbol e="📷" /> Pilih foto kode
-          <input type="file" accept="image/*" onChange={dariFoto} hidden />
-        </label>
+        <div className="pemindai-foto-aksi">
+          <label className="btn-primary pemindai-foto">
+            <Simbol e="📷" /> Foto Kamera HP
+            <input type="file" accept="image/*" capture="environment" onChange={dariFoto} hidden />
+          </label>
+          <label className="btn-secondary pemindai-foto">
+            <Simbol e="🖼" /> Pilih dari Galeri
+            <input type="file" accept="image/*" onChange={dariFoto} hidden />
+          </label>
+        </div>
         <div className="pemindai-tempel">
           <label htmlFor="pemindai-tempel-isi">Atau tempel teks kodenya</label>
           <textarea id="pemindai-tempel-isi" rows={2} value={tempel} onChange={(e) => setTempel(e.target.value)} placeholder="CKH1:…" />

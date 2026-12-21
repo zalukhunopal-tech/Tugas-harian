@@ -79,11 +79,16 @@ interface SayaViewProps {
   bukaDepresiasi?: boolean;
   onDepresiasiDibuka?: () => void;
 
-  // Akun Titik Tapak dan reset data
+  // Akun Titik Tapak, foto profil, dan reset data
   akunTitikTapak?: AkunTitikTapak | null;
   masukTitikTapakAktif?: boolean;
   onKeluarTitikTapak?: () => void;
   onResetData?: () => Promise<void>;
+  fotoProfil?: string | null;
+  onUbahFotoProfil?: (dataUrl: string | null) => void;
+  /** True bila layar Akun diminta terbuka dari luar (mis. ketuk profil di Topbar); dibalas lewat onAkunDibuka. */
+  bukaAkun?: boolean;
+  onAkunDibuka?: () => void;
   /** Buka tampilan aplikasi milik anggota keluarga yang terhubung (baca saja). */
   onLihatAplikasiKeluarga?: (data: { salinan: SalinanBerbagi; transaksi: Transaksi[] }) => void;
 }
@@ -150,6 +155,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
   masukTitikTapakAktif = false,
   onKeluarTitikTapak,
   onResetData,
+  fotoProfil = null,
+  onUbahFotoProfil,
+  bukaAkun = false,
+  onAkunDibuka,
   onLihatAplikasiKeluarga,
 }) => {
   const [appAktif, setAppAktif] = useState<IdAplikasi | null>(null);
@@ -159,6 +168,12 @@ export const SayaView: React.FC<SayaViewProps> = ({
     window.scrollTo({ top: 0 });
     onDepresiasiDibuka?.();
   }, [bukaDepresiasi, onDepresiasiDibuka]);
+  useEffect(() => {
+    if (!bukaAkun) return;
+    setAppAktif("akun");
+    window.scrollTo({ top: 0 });
+    onAkunDibuka?.();
+  }, [bukaAkun, onAkunDibuka]);
   const [modalAppLockBuka, setModalAppLockBuka] = useState(false);
   const [modalTotpBuka, setModalTotpBuka] = useState(false);
   const [modalKeluarBuka, setModalKeluarBuka] = useState(false);
@@ -507,10 +522,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
     {
       id: "akun",
       nama: "Akun",
-      status: akunTitikTapak ? akunTitikTapak.nama : "profil, pembaruan & instal",
+      status: akunTitikTapak?.nama || googleUser?.displayName || "foto profil, pembaruan & instal",
       ikon: UserRound,
       warna: ["#0ea5e9", "#2563eb"],
-      titik: akunTitikTapak ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
+      titik: akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
     },
     {
       id: "drive",
@@ -756,6 +771,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     onHapusAkun={onHapusAkun}
                     syncStatusPesan={syncStatusPesan}
                     transaksi={transaksi}
+                    fotoProfil={fotoProfil}
                   />
                 )}
                 {aplikasiAktif.id === "keluarga" && (
@@ -774,6 +790,11 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     akun={akunTitikTapak}
                     masukAktif={masukTitikTapakAktif}
                     emailGoogle={googleUser?.email ?? null}
+                    namaGoogle={googleUser?.displayName ?? null}
+                    fotoGoogle={googleUser?.photoURL ?? null}
+                    fotoProfil={fotoProfil}
+                    namaPelapor={profilPelapor?.nama ?? null}
+                    onUbahFotoProfil={onUbahFotoProfil}
                     jumlahTransaksi={transaksi.length}
                     jumlahAset={aset.length}
                     onKeluarAkun={() => onKeluarTitikTapak?.()}

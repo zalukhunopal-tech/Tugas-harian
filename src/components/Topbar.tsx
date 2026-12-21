@@ -1,8 +1,16 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { KarakterId, Transaksi } from "../types";
 import { formatRupiah, namaBulanPendek } from "../lib/constants";
+import { ambilInisialNama } from "../lib/fotoProfil";
 import { Simbol } from "./Simbol";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, UserRound } from "lucide-react";
+
+export interface ProfilTopbar {
+  nama: string;
+  email: string;
+  foto?: string | null;
+  driveTerhubung?: boolean;
+}
 
 interface TopbarProps {
   karakter: KarakterId;
@@ -11,6 +19,8 @@ interface TopbarProps {
   transaksi: Transaksi[];
   onTarikDrive?: () => void;
   memuatDrive?: boolean;
+  profilPengguna?: ProfilTopbar;
+  onBukaAkun?: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -18,7 +28,14 @@ export const Topbar: React.FC<TopbarProps> = ({
   bulanTerpilih,
   onPilihBulan,
   transaksi,
+  profilPengguna,
+  onBukaAkun,
 }) => {
+  const [fotoGagal, setFotoGagal] = useState(false);
+
+  useEffect(() => {
+    setFotoGagal(false);
+  }, [profilPengguna?.foto]);
 
   const geserBulan = (delta: number) => {
     const [th, bl] = bulanTerpilih.split("-").map(Number);
@@ -45,8 +62,54 @@ export const Topbar: React.FC<TopbarProps> = ({
     .reduce((s, t) => s + t.jumlah, 0);
   const saldoBulan = totalMasuk - totalKeluar;
 
+  const fotoValid = Boolean(profilPengguna?.foto && !fotoGagal);
+
   return (
     <header className="topbar">
+      {profilPengguna && (
+        <div className="topbar-row topbar-profil-row">
+          <button
+            type="button"
+            className="topbar-profil-btn"
+            onClick={() => onBukaAkun?.()}
+            aria-label={`Buka menu akun ${profilPengguna.nama}`}
+            title="Buka menu Akun & ganti foto profil"
+          >
+            <span className="topbar-profil-avatar" aria-hidden="true">
+              {fotoValid && profilPengguna.foto ? (
+                <img
+                  src={profilPengguna.foto}
+                  alt=""
+                  width={36}
+                  height={36}
+                  decoding="async"
+                  onError={() => setFotoGagal(true)}
+                />
+              ) : profilPengguna.nama ? (
+                <span className="topbar-profil-inisial">{ambilInisialNama(profilPengguna.nama)}</span>
+              ) : (
+                <UserRound size={17} strokeWidth={2.1} />
+              )}
+            </span>
+            <span className="topbar-profil-info">
+              <span className="topbar-profil-nama">{profilPengguna.nama}</span>
+              <span className="topbar-profil-email">{profilPengguna.email}</span>
+            </span>
+            <span className={`topbar-profil-status${profilPengguna.driveTerhubung ? " is-terhubung" : ""}`}>
+              {profilPengguna.driveTerhubung ? (
+                <>
+                  <span className="topbar-profil-titik" aria-hidden="true" />
+                  <span>Drive</span>
+                </>
+              ) : (
+                <span>Akun</span>
+              )}
+              <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+      )}
+
       <div className="topbar-row topbar-row-utama topbar-tanpa-judul">
         <div className="pilih-bulan">
           <button

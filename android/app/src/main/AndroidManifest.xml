@@ -35,11 +35,22 @@
         </provider>
     </application>
 
+    <!-- Izin visibilitas paket Android 11+ agar Capacitor WebView dapat membuka aplikasi kamera bawaan HP -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Memeriksa Wi-Fi atau data seluler sebelum mengunduh pembaruan -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Membuka kamera bawaan HP untuk foto/scan struk, bukti transaksi, foto profil, dan pemindai kode -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- Membuka pemasang Android untuk APK baru dari menu Akun (selalu dengan konfirmasi pengguna) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

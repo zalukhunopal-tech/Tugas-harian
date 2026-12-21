@@ -126,6 +126,8 @@ export interface PengaturanKeuangan {
   targetTabungan?: TargetTabunganItem[];
   penyusutan?: ItemPenyusutan[];
   appLock?: AppLockConfig;
+  /** Foto profil kustom per akun (dataUrl JPEG ringkas) yang ikut tersinkron ke Drive. */
+  fotoProfil?: string;
   terakhirDiubah?: string;
   diubah?: string;
 }

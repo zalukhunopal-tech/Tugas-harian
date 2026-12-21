@@ -133,30 +133,47 @@ export function hapusAkunDariDaftar(emailOrUid: string): void {
 }
 
 /**
+ * Ambil ID partisi akun aktif saat ini, atau null jika belum ada akun Google aktif.
+ */
+export function ambilIdAkunAktif(): string | null {
+  const aktif = ambilAkunAktif();
+  if (!aktif) return null;
+  return buatIdAkun(aktif.email || aktif.uid);
+}
+
+/**
  * Kunci-kunci data lokal yang dipartisi per akun
  */
-const KUNCI_DATA_TERPARTISI = [
+export const KUNCI_DATA_TERPARTISI = [
   "pengeluaran-harian",
   "pengeluaran-harian-anggaran",
   "keuangan-aset",
+  "keuangan-aset-cadangan",
   "keuangan-harga",
   "keuangan-transaksi-berulang",
   "keuangan-pengaturan",
   "keuangan-utang-piutang",
   "keuangan-target-tabungan",
+  "keuangan-app-lock",
+  "keuangan-totp",
+  "keuangan-foto-profil",
   "keuangan_profil_pelapor_v1",
   "keuangan_daftar_kegiatan_v1",
   "keuangan-laporan-agenda",
   "keuangan_terhapus_ids",
   "keuangan-sync-antrean",
   "keuangan-timesheet-indeks",
+  "keuangan-jejak-timesheet",
+  "keuangan-mencurigakan-diabaikan",
+  "keuangan-ganda-diabaikan",
   "keuangan-sync-url",
   "keuangan-sync-kunci",
   "keuangan-sync-terakhir",
 ];
 
 /**
- * Migrasikan data lama (sebelum ada fitur multi-akun) ke partisi akun pertama yang login
+ * Migrasikan data lama (sebelum ada fitur multi-akun) ke partisi akun pertama yang login,
+ * lalu bersihkan kunci global lama agar akun kedua dan seterusnya selalu dimulai bersih.
  */
 export function migrasiDataLokalKeAkun(akunKey: string): void {
   try {
@@ -167,14 +184,29 @@ export function migrasiDataLokalKeAkun(akunKey: string): void {
     for (const kunci of KUNCI_DATA_TERPARTISI) {
       const dataLama = localStorage.getItem(kunci);
       const kunciBaru = `keuangan_u_${akunKey}_${kunci}`;
-      if (dataLama && !localStorage.getItem(kunciBaru)) {
-        localStorage.setItem(kunciBaru, dataLama);
-        adaDataDipindahkan = true;
+      if (dataLama !== null) {
+        if (!localStorage.getItem(kunciBaru)) {
+          localStorage.setItem(kunciBaru, dataLama);
+          adaDataDipindahkan = true;
+        }
+        // Bersihkan kunci tanpa partisi agar tidak bocor ke akun lain yang ditambahkan kemudian
+        localStorage.removeItem(kunci);
       }
     }
 
+    // Bersihkan juga kunci cadangan aset global lawas bila masih ada
+    const cadanganAsetLama = localStorage.getItem("keuangan-aset-cadangan-global");
+    if (cadanganAsetLama !== null) {
+      const kunciAsetBaru = `keuangan_u_${akunKey}_keuangan-aset`;
+      if (!localStorage.getItem(kunciAsetBaru)) {
+        localStorage.setItem(kunciAsetBaru, cadanganAsetLama);
+        adaDataDipindahkan = true;
+      }
+      localStorage.removeItem("keuangan-aset-cadangan-global");
+    }
+
+    localStorage.setItem(KEY_MIGRASI_AWAL, akunKey);
     if (adaDataDipindahkan) {
-      localStorage.setItem(KEY_MIGRASI_AWAL, akunKey);
       console.log(`Data lokal lama berhasil dimigrasikan ke partisi akun: ${akunKey}`);
     }
   } catch (e) {
