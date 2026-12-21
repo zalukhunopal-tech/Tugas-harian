@@ -359,7 +359,7 @@ function buatDaftarSkenario(): Array<{ nama: string; transaksi: Transaksi[]; per
 
   // Skenario 16-20: BBM & Rental Kendaraan
   skenario.push({
-    nama: "16_BBM_Kendaraan_Operasional_SPBU",
+    nama: "16_BBM_Kendaraan_Ops_SPBU",
     transaksi: [
       buatTrx({
         deskripsi: "Pengisian BBM Pertalite Mobil Survei",

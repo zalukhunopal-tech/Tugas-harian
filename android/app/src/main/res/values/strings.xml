@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Catatan Keuangan</string>
+    <string name="title_activity_main">Catatan Keuangan</string>
+    <string name="package_name">id.zalukhu.catatankeuangan</string>
+    <string name="custom_url_scheme">id.zalukhu.catatankeuangan</string>
+</resources>
