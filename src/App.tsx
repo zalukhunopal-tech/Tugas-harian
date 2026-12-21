@@ -74,6 +74,7 @@ import {
   hapusAkunDariDaftar,
   AkunGoogleTersimpan,
 } from "./lib/googleAuth";
+import { Simbol } from "./components/Simbol";
 import {
   cariFolderKeuangan,
   ambilIsiFolderKeuangan,
@@ -2022,15 +2023,16 @@ export default function App() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1.05rem", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>➕</span> Tambah Transaksi
+                <span><Simbol e="➕" /></span> Tambah Transaksi
               </h3>
               <button
                 type="button"
                 className="btn-ikon"
                 onClick={() => setModalPilihanTambahBuka(false)}
+                aria-label="Tutup"
                 style={{ fontSize: "1.3rem", lineHeight: 1 }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             </div>
 
@@ -2049,12 +2051,12 @@ export default function App() {
                   setCurrentView("tambah");
                 }}
               >
-                <span className="pilihan-ikon">📸</span>
+                <span className="pilihan-ikon"><Simbol e="📸" /></span>
                 <div className="pilihan-teks">
                   <strong>Ambil Foto Struk (Kamera)</strong>
                   <span>Foto struk kasir, dibaca &amp; diinput otomatis oleh OCR lokal tanpa kuota</span>
                 </div>
-                <span className="pilihan-panah">→</span>
+                <span className="pilihan-panah"><Simbol e="→" /></span>
               </button>
 
               <button
@@ -2067,12 +2069,12 @@ export default function App() {
                   setCurrentView("tambah");
                 }}
               >
-                <span className="pilihan-ikon">🖼️</span>
+                <span className="pilihan-ikon"><Simbol e="🖼" /></span>
                 <div className="pilihan-teks">
                   <strong>Unggah Foto Struk (Galeri)</strong>
                   <span>Pilih foto struk belanja yang ada di galeri ponsel Anda</span>
                 </div>
-                <span className="pilihan-panah">→</span>
+                <span className="pilihan-panah"><Simbol e="→" /></span>
               </button>
 
               <button
@@ -2085,12 +2087,12 @@ export default function App() {
                   setCurrentView("tambah");
                 }}
               >
-                <span className="pilihan-ikon">✍️</span>
+                <span className="pilihan-ikon"><Simbol e="✍" /></span>
                 <div className="pilihan-teks">
                   <strong>Isi Formulir Manual</strong>
                   <span>Ketik nominal, kategori, dan uraian secara manual</span>
                 </div>
-                <span className="pilihan-panah">→</span>
+                <span className="pilihan-panah"><Simbol e="→" /></span>
               </button>
             </div>
           </div>

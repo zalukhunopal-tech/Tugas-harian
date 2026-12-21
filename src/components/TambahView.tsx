@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Simbol } from "./Simbol";
+import { ArrowDown, ArrowLeftRight, Folder, Store, Wallet } from "lucide-react";
 import {
   Transaksi,
   JenisTransaksi,
@@ -1104,7 +1106,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       {(() => {
         if (kaitan.trim().length < 3) return <p className="judul-kegiatan__ket">Judul ini menjadi patokan utama laporan kegiatan: pengeluaran dan dokumen dengan judul yang sama dihimpun dalam satu laporan.</p>;
         return kegiatanBerjudulSama ? (
-          <p className="judul-kegiatan__ket judul-kegiatan__ket--ada" data-testid="judul-ada">✓ Terhubung ke kegiatan yang sudah ada{kegiatanBerjudulSama.nama !== kaitan.trim() ? ` (${kegiatanBerjudulSama.nama.length > 80 ? `${kegiatanBerjudulSama.nama.slice(0, 80)}…` : kegiatanBerjudulSama.nama})` : ""}.</p>
+          <p className="judul-kegiatan__ket judul-kegiatan__ket--ada" data-testid="judul-ada"><Simbol e="✓" /> Terhubung ke kegiatan yang sudah ada{kegiatanBerjudulSama.nama !== kaitan.trim() ? ` (${kegiatanBerjudulSama.nama.length > 80 ? `${kegiatanBerjudulSama.nama.slice(0, 80)}…` : kegiatanBerjudulSama.nama})` : ""}.</p>
         ) : (
           <p className="judul-kegiatan__ket judul-kegiatan__ket--baru" data-testid="judul-baru">Judul baru: kegiatan ini dibuat otomatis saat disimpan.</p>
         );
@@ -1201,7 +1203,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           }}
         >
           <label htmlFor="target-tabungan" style={{ color: "#10b981", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px" }}>
-            <span>🎯</span> Alokasikan ke Target Tabungan:
+            <span><Simbol e="🎯" /></span> Alokasikan ke Target Tabungan:
           </label>
           <select
             id="target-tabungan"
@@ -1211,7 +1213,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             <option value="">-- Tabungan Umum (Semua Target) --</option>
             {daftarTargetTabungan.map((t) => (
               <option key={t.id} value={t.id}>
-                🎯 {t.nama} (Target: {formatRupiah(t.targetJumlah)})
+                {t.nama} (Target: {formatRupiah(t.targetJumlah)})
               </option>
             ))}
           </select>
@@ -1390,7 +1392,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             style={{ width: "19px", height: "19px", accentColor: "var(--accent)", cursor: "pointer" }}
           />
           <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span>🤝</span> Talangan (perlu diganti)
+            <span><Simbol e="🤝" /></span> Talangan (perlu diganti)
           </span>
         </label>
         {isTalangan && (
@@ -1441,7 +1443,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   checked={statusTalangan === "sudah_diganti"}
                   onChange={() => setStatusTalangan("sudah_diganti")}
                 />
-                <span style={{ color: "var(--masuk)", fontWeight: 700 }}>✓ Sudah diganti</span>
+                <span style={{ color: "var(--masuk)", fontWeight: 700 }}><Simbol e="✓" /> Sudah diganti</span>
               </label>
             </div>
             <div>
@@ -1469,7 +1471,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       <div className="field wide lampiran-bukti" data-testid="lampiran-bukti">
         <div className="lampiran-bukti__kepala">
           <label className="lampiran-bukti__judul">
-            <span>📎 Lampiran Bukti / Nota</span>
+            <span><Simbol e="📎" /> Lampiran Bukti / Nota</span>
             <span className="lampiran-bukti__ket">(Foto kamera/galeri atau PDF, bisa lebih dari satu)</span>
           </label>
           {bukti.length > 0 && <span className="lampiran-bukti__jumlah">{bukti.length} berkas terlampir</span>}
@@ -1483,7 +1485,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             disabled={memuatBukti}
             data-testid="tombol-foto-bukti"
           >
-            {bukti.length > 0 ? "📷 Tambah Foto Lagi" : "📷 Ambil Foto (Kamera)"}
+            <Simbol e="📷" /> {bukti.length > 0 ? "Tambah Foto Lagi" : "Ambil Foto (Kamera)"}
           </button>
           <button
             type="button"
@@ -1491,7 +1493,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             onClick={() => buktiGaleriInputRef.current?.click()}
             disabled={memuatBukti}
           >
-            📁 Pilih Galeri / PDF
+            <Simbol ikon={Folder} /> Pilih Galeri / PDF
           </button>
 
           <input
@@ -1564,7 +1566,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                         fontSize: "1.8rem",
                       }}
                     >
-                      📄
+                      <Simbol e="📄" />
                       <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "var(--danger)" }}>PDF</span>
                     </div>
                   ) : (
@@ -1588,7 +1590,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     </div>
                     {item.driveLink && (
                       <span style={{ color: "#16a34a", fontSize: "0.68rem", fontWeight: 700 }}>
-                        ✓ Di Drive
+                        <Simbol e="✓" /> Di Drive
                       </span>
                     )}
                   </div>
@@ -1612,8 +1614,9 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     }}
                     onClick={() => handleHapusBukti(item.id)}
                     title="Hapus bukti ini"
+                    aria-label="Hapus bukti ini"
                   >
-                    ✕
+                    <Simbol e="✕" />
                   </button>
                 </div>
               );
@@ -1844,7 +1847,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             aria-label="Tutup formulir"
             title="Tutup formulir"
           >
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
 
@@ -1871,7 +1874,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           role="status"
           aria-live="polite"
         >
-          <span style={{ fontSize: "1rem" }}>⚡</span>
+          <span style={{ fontSize: "1rem" }}><Simbol e="⚡" /></span>
           <span>{statusProgressScan || "OCR lokal sedang membaca dan menganalisis struk belanja…"}</span>
         </div>
       )}
@@ -1915,7 +1918,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 textOverflow: "ellipsis",
               }}
             >
-              <span>✓</span>
+              <span><Simbol e="✓" /></span>
               <span>Struk Terbaca (OCR)</span>
             </div>
 
@@ -1942,7 +1945,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   lineHeight: 1.2,
                 }}
               >
-                <span aria-hidden="true">🔄</span>
+                <span aria-hidden="true"><Simbol e="🔄" /></span>
                 <span>Ganti</span>
               </button>
               <button
@@ -1965,7 +1968,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   padding: 0,
                 }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             </div>
           </div>
@@ -1998,17 +2001,17 @@ export const TambahView: React.FC<TambahViewProps> = ({
               margin: "6px 0",
             }}
           >
-            <span style={{ fontWeight: 600 }}>🏬 {hasilScan.deskripsi}</span>
+            <span style={{ fontWeight: 600 }}><Simbol ikon={Store} /> {hasilScan.deskripsi}</span>
             <span style={{ opacity: 0.35 }}>•</span>
             <span style={{ fontWeight: 700, color: "var(--keluar, #ef4444)" }}>
-              💰 {formatRupiah(hasilScan.jumlah || 0)}
+              <Simbol ikon={Wallet} /> {formatRupiah(hasilScan.jumlah || 0)}
             </span>
             <span style={{ opacity: 0.35 }}>•</span>
-            <span>📅 {hasilScan.tanggal}</span>
+            <span><Simbol e="📅" /> {hasilScan.tanggal}</span>
             <span style={{ opacity: 0.35 }}>•</span>
-            <span>🏷️ {labelKategori(hasilScan.kategori)}</span>
+            <span><Simbol e="🏷" /> {labelKategori(hasilScan.kategori)}</span>
             <span style={{ opacity: 0.35 }}>•</span>
-            <span>💳 {hasilScan.metode}</span>
+            <span><Simbol e="💳" /> {hasilScan.metode}</span>
           </div>
 
           {/* Indikator Status Keyakinan OCR & Verifikasi Aritmetika */}
@@ -2029,7 +2032,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   border: "1px solid currentColor",
                 }}
               >
-                Nominal: {hasilScan.statusKeyakinan.jumlah === "terbaca" ? "✓ Terbaca" : "⚠️ Perlu Diperiksa"}
+                Nominal: {hasilScan.statusKeyakinan.jumlah === "terbaca" ? <><Simbol e="✓" /> Terbaca</> : <><Simbol e="⚠" /> Perlu Diperiksa</>}
               </span>
               {hasilScan.pemeriksaanAritmetika && (
                 <span
@@ -2047,8 +2050,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   title={hasilScan.pemeriksaanAritmetika.keterangan}
                 >
                   {hasilScan.pemeriksaanAritmetika.konsisten
-                    ? "✓ Aritmetika Terverifikasi"
-                    : "⚠️ Selisih Hitung"}
+                    ? <><Simbol e="✓" /> Aritmetika Terverifikasi</>
+                    : <><Simbol e="⚠" /> Selisih Hitung</>}
                 </span>
               )}
             </div>
@@ -2151,7 +2154,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
               color: "var(--accent, #00d2ff)",
             }}
           >
-            ↓ Silakan periksa detail pada formulir di bawah sebelum menyimpan.
+            <Simbol ikon={ArrowDown} /> Silakan periksa detail pada formulir di bawah sebelum menyimpan.
           </p>
         </div>
       )}
@@ -2174,7 +2177,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           role="alert"
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span>⚠️</span>
+            <span><Simbol e="⚠" /></span>
             <span>{errorScan}</span>
           </div>
           <button
@@ -2191,7 +2194,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             }}
             aria-label="Tutup notifikasi error"
           >
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
       )}
@@ -2260,7 +2263,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             {modeTransaksi === "pindah_dana" ? (
               <div className="field wide tf-pindah-card">
                 <div className="tf-pindah-card__head">
-                  <strong>🔄 Pindah Dana Antar Kas</strong>
+                  <strong><Simbol e="🔄" /> Pindah Dana Antar Kas</strong>
                   <span>Disimpan otomatis sebagai 2 transaksi berpasangan</span>
                 </div>
                 <div className="tf-pindah-card__row">
@@ -2290,7 +2293,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     title="Tukar Arah Pindah Dana"
                     aria-label="Tukar Arah Pindah Dana"
                   >
-                    ⇄
+                    <Simbol ikon={ArrowLeftRight} />
                   </button>
                   <div className="tf-pindah-card__col">
                     <label htmlFor="dana-tujuan">Ke (Masuk)</label>
@@ -2319,7 +2322,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     aria-pressed={dana === "Dana Pribadi"}
                     onClick={() => setDana("Dana Pribadi")}
                   >
-                    <span>👤</span>
+                    <span><Simbol e="👤" /></span>
                     <span>Dana Pribadi</span>
                   </button>
                   <button
@@ -2328,7 +2331,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     aria-pressed={dana === "Dana Kegiatan"}
                     onClick={() => setDana("Dana Kegiatan")}
                   >
-                    <span>📋</span>
+                    <span><Simbol e="📋" /></span>
                     <span>Dana Kegiatan</span>
                   </button>
                 </div>
@@ -2353,7 +2356,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             <>
               {layarKecil && modeTransaksi === "pengeluaran" && dana === "Dana Kegiatan" && (
                 <button type="button" className="btn-link bertahap-aktifkan" onClick={() => aturIsiBertahap(true)}>
-                  ✨ Mode bertahap (satu pertanyaan per langkah)
+                  <Simbol e="✨" /> Mode bertahap (satu pertanyaan per langkah)
                 </button>
               )}
 

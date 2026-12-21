@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
+import { Simbol } from "./Simbol";
 import type { User } from "firebase/auth";
 import { Transaksi } from "../types";
 import { formatRupiah, labelKategori } from "../lib/constants";
@@ -447,13 +448,13 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
             {[...(folderPublik ? ["folder Keuangan"] : []), ...publik.map((p) => p.nama)].join(", ")}.
           </p>
           <p>
-            Di Google Drive: buka berkas atau folder → <strong>Bagikan</strong> → <strong>Akses umum</strong> → pilih <strong>Dibatasi</strong>. Bila izinnya
+            Di Google Drive: buka berkas atau folder <Simbol e="→" /> <strong>Bagikan</strong> <Simbol e="→" /> <strong>Akses umum</strong> <Simbol e="→" /> pilih <strong>Dibatasi</strong>. Bila izinnya
             berasal dari folder Keuangan, ubah di folder (izin turunan folder tidak bisa dicabut dari berkasnya).
           </p>
           <div className="keluarga-aksi">
             {driveContents?.folder.webViewLink && (
               <a className="btn-small" href={driveContents.folder.webViewLink} target="_blank" rel="noreferrer">
-                Buka folder di Drive ↗
+                Buka folder di Drive <Simbol e="↗" />
               </a>
             )}
             {publik.length > 0 && publik.every((p) => p.izin.filter((i) => i.type === "anyone").every((i) => i.id)) && (
@@ -626,7 +627,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
                   c.berkas.map((b) => (
                     <li key={`${c.email}-${b.id}`}>
                       <a href={tautanBerkas(b.id)} target="_blank" rel="noreferrer">
-                        {b.nama} ↗
+                        {b.nama} <Simbol e="↗" />
                       </a>{" "}
                       — hapus <strong>{c.email}</strong>
                     </li>

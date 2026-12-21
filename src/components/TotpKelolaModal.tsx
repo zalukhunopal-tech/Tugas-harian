@@ -17,6 +17,7 @@ import {
   ubahIntervalTotp,
 } from "../lib/totp";
 import { KodeQR } from "./KodeQR";
+import { Simbol } from "./Simbol";
 
 interface TotpKelolaModalProps {
   isOpen: boolean;
@@ -191,9 +192,9 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-          <h3 style={{ margin: 0, fontSize: "1.15rem" }}>🔐 Google Authenticator</h3>
+          <h3 style={{ margin: 0, fontSize: "1.15rem" }}><Simbol e="🔐" /> Google Authenticator</h3>
           <button type="button" className="btn-ikon" onClick={onClose} aria-label="Tutup" style={{ fontSize: "1.2rem" }}>
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
 
@@ -219,7 +220,7 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
               id="totp-status"
               style={{ padding: "12px 14px", borderRadius: "12px", background: "rgba(16, 185, 129, 0.12)", border: "1px solid #10b981", marginBottom: "14px" }}
             >
-              <div style={{ fontWeight: 700, color: "#10b981" }}>✓ Aktif</div>
+              <div style={{ fontWeight: 700, color: "#10b981" }}><Simbol e="✓" /> Aktif</div>
               <div style={{ fontSize: "0.85rem", overflowWrap: "anywhere" }}>
                 Akun tertaut: <strong>{tersimpan.email || "—"}</strong>
               </div>
@@ -321,7 +322,7 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
                   </code>
                   <div>
                     <button type="button" className="btn-small" onClick={() => void salinKunci()} style={{ marginTop: "6px" }}>
-                      {tersalin ? "Tersalin ✓" : "Salin kunci"}
+                      {tersalin ? <>Tersalin <Simbol e="✓" /></> : "Salin kunci"}
                     </button>
                   </div>
                   <div className="help" style={{ fontSize: "0.75rem", marginTop: "6px" }}>

@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { AsetItem, DataHarga, JenisAset, SkemaInvestasi } from "../types";
 import { DAFTAR_KOIN, formatRupiah, formatPersen } from "../lib/constants";
 import { ringkasAset, JENIS_ASET } from "../lib/aset";
+import { Simbol } from "./Simbol";
+import { Cloud } from "lucide-react";
 
 interface AsetViewProps {
   aset: AsetItem[];
@@ -201,7 +203,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                 className="aset-badge-drive"
                 title="Aset tersinkron otomatis ke folder Keuangan di Google Drive (Aset.json)"
               >
-                <span>☁️</span> Drive Tersinkron
+                <span><Simbol ikon={Cloud} /></span> Drive Tersinkron
               </span>
             )}
             <span className="aset-badge-pasar">
@@ -225,7 +227,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
             className={`aset-total-untung ${ringkasan.untung >= 0 ? "untung" : "rugi"}`}
             id="aset-untung"
           >
-            {ringkasan.untung >= 0 ? "▲" : "▼"} {formatRupiah(Math.abs(ringkasan.untung))} (
+            {ringkasan.untung >= 0 ? <Simbol e="▲" /> : <Simbol e="▼" />} {formatRupiah(Math.abs(ringkasan.untung))} (
             {formatPersen(ringkasan.persen || 0)}) dari modal {formatRupiah(ringkasan.modal)}
           </span>
         ) : (
@@ -258,7 +260,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
               style={{ flex: "1 1 auto" }}
               title="Sinkronkan data aset dan transaksi dengan Google Drive"
             >
-              {memuatDrive ? "Sinkron…" : "☁️ Sinkron Drive"}
+              {memuatDrive ? "Sinkron…" : <><Simbol ikon={Cloud} /> Sinkron Drive</>}
             </button>
           )}
           <button
@@ -300,7 +302,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                         <div
                           className={`aset-untung ${x.untung >= 0 ? "untung" : "rugi"}`}
                         >
-                          {x.untung >= 0 ? "▲" : "▼"} {formatRupiah(Math.abs(x.untung))} (
+                          {x.untung >= 0 ? <Simbol e="▲" /> : <Simbol e="▼" />} {formatRupiah(Math.abs(x.untung))} (
                           {formatPersen(x.persen || 0)})
                         </div>
                       )}
@@ -364,7 +366,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                 aria-label="Tutup form aset"
                 title="Tutup form aset"
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             </div>
             <form id="form-aset" onSubmit={simpanForm}>

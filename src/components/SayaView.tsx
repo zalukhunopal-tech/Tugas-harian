@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, Minus, Palette, Plus, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, LockOpen, Minus, Palette, Plus, Repeat, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
 import { KARAKTER, PROFIL_PELAPOR_DEFAULT, hariIni, labelKategori } from "../lib/constants";
 import { TOKOH_TEMA, rgbTriplet } from "../lib/tokohTema";
@@ -286,7 +287,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 {statusSimpanProfil && (
                   <span style={{ fontSize: "0.82rem", color: "#10b981", fontWeight: 700 }}>
-                    ✓ {statusSimpanProfil}
+                    <Simbol e="✓" /> {statusSimpanProfil}
                   </span>
                 )}
                 <button
@@ -394,7 +395,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 onClick={onBukaTransaksiBerulang}
                 style={{ width: "100%", justifyContent: "center" }}
               >
-                🔁 Buka &amp; Kelola Transaksi Berulang
+                <Simbol ikon={Repeat} /> Buka &amp; Kelola Transaksi Berulang
               </button>
             </div>
           )}
@@ -424,7 +425,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
           >
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.95rem", color: appLockConfig.enabled ? "#10b981" : "var(--text)" }}>
-                {appLockConfig.enabled ? "🔒 Kunci Aplikasi Aktif" : "🔓 Kunci Aplikasi Nonaktif"}
+                {appLockConfig.enabled ? <><Simbol e="🔒" /> Kunci Aplikasi Aktif</> : <><Simbol ikon={LockOpen} /> Kunci Aplikasi Nonaktif</>}
               </div>
               <span className="help" style={{ fontSize: "0.78rem" }}>
                 {appLockConfig.enabled
@@ -460,7 +461,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
           >
             <div style={{ minWidth: 0, flex: "1 1 200px" }}>
               <div style={{ fontWeight: 700, fontSize: "0.95rem", color: totp ? "#10b981" : "var(--text)" }}>
-                {totp ? "🔐 Google Authenticator Aktif" : "🔐 Google Authenticator"}
+                {totp ? <><Simbol e="🔐" /> Google Authenticator Aktif</> : <><Simbol e="🔐" /> Google Authenticator</>}
               </div>
               <span className="help" style={{ fontSize: "0.78rem", overflowWrap: "anywhere" }}>
                 {totp

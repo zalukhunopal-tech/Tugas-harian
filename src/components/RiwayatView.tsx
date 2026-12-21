@@ -21,6 +21,7 @@ import { LembarDetailTransaksi } from "./LembarDetailTransaksi";
 import { Edit2, Trash2 } from "lucide-react";
 import { pesanHapusPerdiem } from "../lib/perdiemOtomatis";
 import { hitungTotalHarian } from "../lib/totalHarian";
+import { Simbol } from "./Simbol";
 
 interface RiwayatViewProps {
   transaksi: Transaksi[];
@@ -279,7 +280,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   // Nama bulan lalu untuk tombol
   const [th, bl] = bulanTerpilih.split("-").map(Number);
   const tglBulanLalu = new Date(th, bl - 2, 1);
-  const labelBulanLalu = `${namaBulanPendek.format(tglBulanLalu)} ${tglBulanLalu.getFullYear()} ←`;
+  const labelBulanLalu = `${namaBulanPendek.format(tglBulanLalu)} ${tglBulanLalu.getFullYear()}`;
 
   const jumlahOverdueUtang = useMemo(() => {
     const today = hariIni();
@@ -302,7 +303,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           onClick={() => setSubTab("transaksi")}
           style={{ minHeight: "44px", fontWeight: 700 }}
         >
-          📝 Riwayat Transaksi
+          <Simbol e="📝" /> Riwayat Transaksi
         </button>
         <button
           type="button"
@@ -316,7 +317,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             borderColor: jumlahOverdueUtang > 0 ? "#ef4444" : undefined,
           }}
         >
-          💳 Utang &amp; Piutang
+          <Simbol e="💳" /> Utang &amp; Piutang
           {jumlahOverdueUtang > 0 && (
             <span
               style={{
@@ -340,7 +341,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           onClick={() => setSubTab("target_tabungan")}
           style={{ minHeight: "44px", fontWeight: 700 }}
         >
-          🎯 Target Tabungan {daftarTargetTabungan.length > 0 ? `(${daftarTargetTabungan.length})` : ""}
+          <Simbol e="🎯" /> Target Tabungan {daftarTargetTabungan.length > 0 ? `(${daftarTargetTabungan.length})` : ""}
         </button>
       </div>
 
@@ -364,7 +365,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           {rutinBelumDicatat.length > 0 && onTerapkanRutin && (
             <section className="rutin-banner no-print" role="status" aria-label="Transaksi rutin belum dicatat" data-testid="banner-rutin">
               <span className="rutin-banner__ikon" aria-hidden="true">
-                🔔
+                <Simbol e="🔔" />
               </span>
               <div className="rutin-banner__isi">
                 <strong>
@@ -433,7 +434,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             onClick={() => setTalanganBuka((prev) => !prev)}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "1.3rem" }}>🤝</span>
+              <span style={{ fontSize: "1.3rem" }}><Simbol e="🤝" /></span>
               <div>
                 <h3 style={{ margin: 0, fontSize: "0.95rem", color: "var(--keluar)", fontWeight: 700 }}>
                   Daftar Talangan Belum Diganti ({daftarTalanganBelum.length} transaksi)
@@ -452,7 +453,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               style={{ fontSize: "1.1rem", background: "none", border: "none", cursor: "pointer" }}
               aria-label={talanganBuka ? "Tutup rincian talangan" : "Buka rincian talangan"}
             >
-              {talanganBuka ? "▲" : "▼"}
+              {talanganBuka ? <Simbol e="▲" /> : <Simbol e="▼" />}
             </button>
           </div>
 
@@ -478,8 +479,8 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                       {item.deskripsi}
                     </div>
                     <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-                      <span>📅 {item.tanggal}</span> · <span>🏷️ {labelKategori(item.kategori)}</span> ·{" "}
-                      <span>💼 {item.dana}</span>
+                      <span><Simbol e="📅" /> {item.tanggal}</span> · <span><Simbol e="🏷" /> {labelKategori(item.kategori)}</span> ·{" "}
+                      <span><Simbol e="💼" /> {item.dana}</span>
                       {item.talanganUntuk && (
                         <span style={{ color: "var(--accent)", marginLeft: "4px" }}>
                           ({item.talanganUntuk})
@@ -506,7 +507,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                         onClick={() => onToggleStatusTalangan(item.id)}
                         title="Tandai talangan ini telah diganti / lunas"
                       >
-                        ✓ Tandai Lunas
+                        <Simbol e="✓" /> Tandai Lunas
                       </button>
                     )}
                   </div>
@@ -566,7 +567,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           <div style={{ position: "relative", flex: 1 }}>
             <input
               type="search"
-              placeholder="🔍 Cari uraian, catatan, sumber/tujuan, kaitan kegiatan..."
+              placeholder="Cari uraian, catatan, sumber/tujuan, kaitan kegiatan..."
               value={cariTeks}
               onChange={(e) => setCariTeks(e.target.value)}
               style={{
@@ -582,6 +583,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             {cariTeks && (
               <button
                 type="button"
+                aria-label="Hapus pencarian"
                 onClick={() => setCariTeks("")}
                 style={{
                   position: "absolute",
@@ -595,7 +597,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                   cursor: "pointer",
                 }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             )}
           </div>
@@ -614,8 +616,8 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             onClick={() => setPanelSaringBuka((prev) => !prev)}
             title="Buka / Tutup Filter Lengkap"
           >
-            <span>⚙️ Filter</span>
-            <span style={{ fontSize: "0.72rem" }}>{panelSaringBuka ? "▲" : "▼"}</span>
+            <span><Simbol e="⚙" /> Filter</span>
+            <span style={{ fontSize: "0.72rem" }}>{panelSaringBuka ? <Simbol e="▲" /> : <Simbol e="▼" />}</span>
           </button>
           {saringanAktif && (
             <button
@@ -631,7 +633,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               }}
               title="Reset Semua Saringan"
             >
-              ✕ Reset
+              <Simbol e="✕" /> Reset
             </button>
           )}
         </div>
@@ -753,9 +755,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             </div>
             <p id="teks-anggaran" className="budget-text">
               {lebih
-                ? `⚠ Hari ini melebihi anggaran ${formatRupiah(
+                ? <><Simbol e="⚠" /> {`Hari ini melebihi anggaran ${formatRupiah(
                     keluarHariIni - anggaran
-                  )} (${Math.round(persenAnggaran)}%)`
+                  )} (${Math.round(persenAnggaran)}%)`}</>
                 : `Hari ini terpakai ${formatRupiah(keluarHariIni)} (${Math.round(
                     persenAnggaran
                   )}%), sisa ${formatRupiah(anggaran - keluarHariIni)}`}
@@ -907,7 +909,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                                 whiteSpace: "nowrap",
                               }}
                             >
-                              📎 {item.bukti.length} bukti
+                              <Simbol e="📎" /> {item.bukti.length} bukti
                             </span>
                           )}
                           {item.isTalangan && (
@@ -931,7 +933,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                                 whiteSpace: "nowrap",
                               }}
                             >
-                              {item.statusTalangan === "sudah_diganti" ? "✓ Lunas" : "⏳ Talangan"}
+                              {item.statusTalangan === "sudah_diganti" ? <><Simbol e="✓" /> Lunas</> : <><Simbol e="⏳" /> Talangan</>}
                             </span>
                           )}
                         </div>
@@ -1059,7 +1061,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             className="btn-secondary btn-pil"
             onClick={() => onGeserBulan(-1)}
           >
-            {labelBulanLalu}
+            {labelBulanLalu} <Simbol e="←" />
           </button>
         </div>
       )}

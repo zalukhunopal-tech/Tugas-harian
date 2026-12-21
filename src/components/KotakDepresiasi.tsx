@@ -3,6 +3,7 @@ import { cariPresetDariTeks } from "../lib/basisDataUmur";
 import { FormPenyusutan, LABEL_METODE, teksUmurTotal, terapkanPreset } from "../lib/penyusutan";
 import { nilaiTawaranDepresiasi } from "../lib/tawaranDepresiasi";
 import { FormDepresiasi } from "./FormDepresiasi";
+import { Simbol } from "./Simbol";
 
 interface KotakDepresiasiProps {
   nilai: FormPenyusutan;
@@ -63,7 +64,7 @@ export const KotakDepresiasi: React.FC<KotakDepresiasiProps> = ({ nilai, onUbah,
           <strong>Masukkan ke Depresiasi Aset</strong>
           <small>
             {!nilai.aktif && saran.tawar && saran.preset
-              ? `💡 Disarankan: ${saran.preset.nama} termasuk barang yang tidak habis sekali pakai.`
+              ? <><Simbol e="💡" /> Disarankan: {saran.preset.nama} termasuk barang yang tidak habis sekali pakai.</>
               : "Untuk barang yang bukan sekali pakai (oli, aki, ban, laptop, peralatan). Nilai dan umurnya dipantau di tab Saya."}
           </small>
         </span>

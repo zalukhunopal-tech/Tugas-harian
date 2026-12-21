@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, Sparkles, Zap, Key, Check, ExternalLink } from "lucide-react";
+import { Simbol } from "./Simbol";
 import {
   GeminiModelTier,
   ambilPengaturanGemini,
@@ -126,7 +127,7 @@ export const PengaturanGeminiModal: React.FC<PengaturanGeminiModalProps> = ({
                 flexShrink: 0,
               }}
             >
-              ⚙️
+              <Simbol e="⚙️" />
             </div>
             <div>
               <h3
@@ -576,7 +577,7 @@ export const PengaturanGeminiModal: React.FC<PengaturanGeminiModalProps> = ({
                   gap: "6px",
                 }}
               >
-                <span>🔒 Disimpan aman di browser Anda</span>
+                <span><Simbol e="🔒" /> Disimpan aman di browser Anda</span>
                 <a
                   href="https://aistudio.google.com/app/apikey"
                   target="_blank"

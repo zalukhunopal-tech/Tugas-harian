@@ -3,6 +3,7 @@ import { hariIni } from "../lib/constants";
 import { PresetBarang, cariPreset, presetPerKelompok } from "../lib/basisDataUmur";
 import { FormPenyusutan, LABEL_METODE, hitungPenyusutan, itemDariForm, terapkanPreset } from "../lib/penyusutan";
 import { PratinjauUmur } from "./UmurBarangUI";
+import { Simbol } from "./Simbol";
 
 interface FormDepresiasiProps {
   nilai: FormPenyusutan;
@@ -29,7 +30,7 @@ const KETERANGAN_METODE: Record<(typeof METODE_URUT)[number], string> = {
 
 const Chip: React.FC<{ preset: PresetBarang; nilai: FormPenyusutan; onPilih: (p: PresetBarang) => void }> = ({ preset, nilai, onPilih }) => (
   <button type="button" data-preset={preset.id} aria-pressed={nilai.presetId === preset.id} title={preset.catatan} onClick={() => onPilih(preset)}>
-    <span aria-hidden="true">{preset.ikon}</span> {preset.nama}
+    <span aria-hidden="true"><Simbol e={preset.ikon} /></span> {preset.nama}
   </button>
 );
 

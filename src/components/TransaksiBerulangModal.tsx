@@ -3,6 +3,8 @@ import { TransaksiBerulang, FrekuensiBerulang, JenisTransaksi, NamaDana, Transak
 import { KATEGORI, METODE_BAYAR, formatRupiah, hariIni, labelKategori } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { apakahJatuhTempo, buatTransaksiDariBerulang, hitungTanggalBerikutnya, formatTanggalIso, tanggalJadwalSaatIni } from "../lib/transaksiBerulang";
+import { Simbol } from "./Simbol";
+import { Repeat, Pause, Pencil, Trash2, Banknote, House, Wifi, Clapperboard } from "lucide-react";
 
 interface TransaksiBerulangModalProps {
   isOpen: boolean;
@@ -241,7 +243,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1.2rem", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span>🔁</span> Transaksi Berulang
+              <span><Simbol ikon={Repeat} /></span> Transaksi Berulang
             </h3>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--muted)" }}>
               Otomatisasi pengeluaran rutin, langganan &amp; pemasukan tetap
@@ -254,7 +256,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             aria-label="Tutup"
             style={{ fontSize: "1.4rem", width: "36px", height: "36px", borderRadius: "50%" }}
           >
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
 
@@ -272,7 +274,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
               marginBottom: "14px",
             }}
           >
-            ✓ {pesanSukses}
+            <Simbol e="✓" /> {pesanSukses}
           </div>
         )}
 
@@ -297,7 +299,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
               >
                 <div>
                   <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--accent-hover)" }}>
-                    🔔 {itemJatuhTempo.length} Transaksi Jatuh Tempo Hari Ini!
+                    <Simbol e="🔔" /> {itemJatuhTempo.length} Transaksi Jatuh Tempo Hari Ini!
                   </div>
                   <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
                     Siap dicatat ke pembukuan riwayat keuangan Anda.
@@ -309,7 +311,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                   style={{ padding: "6px 12px", fontSize: "0.82rem" }}
                   onClick={handleTerapkanSemuaJatuhTempo}
                 >
-                  ⚡ Catat Semua ({itemJatuhTempo.length})
+                  <Simbol e="⚡" /> Catat Semua ({itemJatuhTempo.length})
                 </button>
               </div>
             )}
@@ -341,7 +343,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                   border: "1px dashed var(--border)",
                 }}
               >
-                <div style={{ fontSize: "2rem", marginBottom: "8px" }}>📅</div>
+                <div style={{ fontSize: "2rem", marginBottom: "8px" }}><Simbol e="📅" /></div>
                 <div style={{ fontWeight: 600, marginBottom: "4px" }}>Belum ada transaksi berulang</div>
                 <p style={{ fontSize: "0.82rem", margin: "0 0 14px", maxWidth: "340px", display: "inline-block" }}>
                   Catat tagihan kos, cicilan, langganan Spotify/Netflix, atau gaji bulanan secara otomatis tanpa lupa.
@@ -422,7 +424,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
 
                           <div style={{ fontSize: "0.76rem", color: jatuhTempo ? "var(--accent-hover)" : "var(--muted)", marginTop: "3px" }}>
                             {jatuhTempo ? (
-                              <strong style={{ color: "#eab308" }}>⚠️ Sudah jatuh tempo untuk dicatat!</strong>
+                              <strong style={{ color: "#eab308" }}><Simbol e="⚠" /> Sudah jatuh tempo untuk dicatat!</strong>
                             ) : (
                               <span>Jadwal berikutnya: {tglBerikut}</span>
                             )}
@@ -465,7 +467,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                             onClick={() => handleToggleAktif(item.id)}
                             title={item.aktif ? "Nonaktifkan jadwal ini" : "Aktifkan jadwal ini"}
                           >
-                            {item.aktif ? "✓ Aktif" : "⏸ Jeda"}
+                            {item.aktif ? <><Simbol e="✓" /> Aktif</> : <><Simbol ikon={Pause} /> Jeda</>}
                           </button>
                           <button
                             type="button"
@@ -473,15 +475,16 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                             style={{ fontSize: "0.76rem", padding: "3px 8px" }}
                             onClick={() => handleMulaiEdit(item)}
                           >
-                            ✏️ Ubah
+                            <Simbol ikon={Pencil} /> Ubah
                           </button>
                           <button
                             type="button"
                             className="btn-small btn-delete"
                             style={{ fontSize: "0.76rem", padding: "3px 8px" }}
                             onClick={() => handleHapus(item.id)}
+                            aria-label="Hapus"
                           >
-                            🗑
+                            <Simbol ikon={Trash2} />
                           </button>
                         </div>
 
@@ -492,7 +495,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                           onClick={() => handleTerapkanSatu(item)}
                           title="Catat langsung transaksi ini ke pembukuan sekarang"
                         >
-                          {jatuhTempo ? "⚡ Terapkan Sekarang" : "➕ Terapkan Transaksi"}
+                          {jatuhTempo ? <><Simbol e="⚡" /> Terapkan Sekarang</> : <><Simbol e="➕" /> Terapkan Transaksi</>}
                         </button>
                       </div>
                     </div>
@@ -508,7 +511,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
           <form onSubmit={handleSimpanForm}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
               <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                {modeForm === "edit" ? "✏️ Ubah Jadwal Berulang" : "➕ Buat Jadwal Berulang Baru"}
+                {modeForm === "edit" ? <><Simbol ikon={Pencil} /> Ubah Jadwal Berulang</> : <><Simbol e="➕" /> Buat Jadwal Berulang Baru</>}
               </span>
               <button
                 type="button"
@@ -516,7 +519,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                 style={{ fontSize: "0.78rem", padding: "4px 10px" }}
                 onClick={() => setModeForm("daftar")}
               >
-                ← Kembali ke Daftar
+                <Simbol e="←" /> Kembali ke Daftar
               </button>
             </div>
 
@@ -524,7 +527,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {modeForm === "tambah" && (
               <div style={{ marginBottom: "14px" }}>
                 <span className="help" style={{ display: "block", marginBottom: "6px" }}>
-                  💡 Contoh Cepat:
+                  <Simbol e="💡" /> Contoh Cepat:
                 </span>
                 <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                   <button
@@ -532,28 +535,28 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
                     className="chip"
                     onClick={() => pasangTemplate("Gaji Bulanan", "pemasukan", "Pemasukan Gaji", 5000000, "bulanan", 25)}
                   >
-                    💵 Gaji (Tgl 25)
+                    <Simbol ikon={Banknote} /> Gaji (Tgl 25)
                   </button>
                   <button
                     type="button"
                     className="chip"
                     onClick={() => pasangTemplate("Uang Kos / Sewa", "pengeluaran", "Tagihan & Sewa", 1500000, "bulanan", 1)}
                   >
-                    🏠 Sewa Kos (Tgl 1)
+                    <Simbol ikon={House} /> Sewa Kos (Tgl 1)
                   </button>
                   <button
                     type="button"
                     className="chip"
                     onClick={() => pasangTemplate("WiFi & Internet", "pengeluaran", "Pulsa & Internet", 350000, "bulanan", 10)}
                   >
-                    📶 WiFi (Tgl 10)
+                    <Simbol ikon={Wifi} /> WiFi (Tgl 10)
                   </button>
                   <button
                     type="button"
                     className="chip"
                     onClick={() => pasangTemplate("Langganan Streaming", "pengeluaran", "Hiburan", 186000, "bulanan", 15)}
                   >
-                    🎬 Streaming (Tgl 15)
+                    <Simbol ikon={Clapperboard} /> Streaming (Tgl 15)
                   </button>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { Simbol } from "./Simbol";
 import { KodeAnggota, bacaKodeAnggota } from "../lib/berbagi";
 import { dekodeQRDariBerkas, dekodeQRDariPiksel } from "../lib/qr";
 
@@ -135,7 +136,7 @@ export const PemindaiKode: React.FC<PemindaiKodeProps> = ({ onKode, onTutup }) =
           {pesan}
         </p>
         <label className="btn-secondary pemindai-foto">
-          📷 Pilih foto kode
+          <Simbol e="📷" /> Pilih foto kode
           <input type="file" accept="image/*" onChange={dariFoto} hidden />
         </label>
         <div className="pemindai-tempel">

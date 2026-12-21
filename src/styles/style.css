@@ -11577,3 +11577,11 @@ button {
 }
 
 
+
+/* Ikon garis seragam (src/components/Simbol.tsx): pengganti emoji, sebaris dengan teks. */
+.ikon-simbol {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.18em;
+  stroke-width: 2;
+}

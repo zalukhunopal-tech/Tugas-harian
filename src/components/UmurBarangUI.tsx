@@ -19,6 +19,7 @@ import {
   teksSisaUmur,
   teksUmurTotal,
 } from "../lib/penyusutan";
+import { Simbol } from "./Simbol";
 
 /** Bilah kemajuan sisa umur/nilai: hijau saat aman, merah menyala pada 30% ke bawah. */
 export const BilahUmur: React.FC<{ persen: number; tingkat: TingkatUmur; label: string }> = ({ persen, tingkat, label }) => {
@@ -50,7 +51,7 @@ export const LencanaUmur: React.FC<{ hasil: HasilPenyusutan }> = ({ hasil }) => 
   if (!hasil.perluPeringatan) return null;
   return (
     <span className="umur-lencana" data-tingkat={hasil.tingkat} data-testid="lencana-umur" title={`Sisa ${formatPersen(hasil.persenTerendah)}: ${TEKS_LENCANA[hasil.tingkat]}`}>
-      ⚠ {formatPersen(hasil.persenTerendah)} · {TEKS_LENCANA[hasil.tingkat]}
+      <Simbol e="⚠" /> {formatPersen(hasil.persenTerendah)} · {TEKS_LENCANA[hasil.tingkat]}
     </span>
   );
 };
@@ -100,7 +101,7 @@ export const PratinjauUmur: React.FC<{ item: ItemPenyusutan; hasil: HasilPenyusu
     </div>
     {hasil.perluPeringatan && (
       <p className="umur-peringatan" role="alert" data-testid="peringatan-umur">
-        ⚠️ {pesanPeringatan(item, hasil)}
+        <Simbol e="⚠️" /> {pesanPeringatan(item, hasil)}
       </p>
     )}
   </div>
@@ -123,7 +124,7 @@ export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({ daftar, onBu
     <section className="umur-banner no-print" role="alert" data-testid="banner-umur" data-tingkat={terparah} aria-label="Peringatan depresiasi aset">
       <div className="umur-banner__kepala">
         <strong>
-          ⚠️ {peringatan.length} barang mendekati batas umur pakai (≤ {AMBANG_PERINGATAN}%)
+          <Simbol e="⚠️" /> {peringatan.length} barang mendekati batas umur pakai (≤ {AMBANG_PERINGATAN}%)
         </strong>
         {onBuka && (
           <button type="button" className="btn-small" onClick={onBuka}>
@@ -177,7 +178,7 @@ export const KartuUmur: React.FC<KartuUmurProps> = ({ item, onSimpan, onHapus, o
       <BilahUmur persen={hasil.persenTerendah} tingkat={hasil.tingkat} label={`Sisa ${item.nama}`} />
       {hasil.perluPeringatan && (
         <p className="umur-peringatan" role="alert">
-          ⚠️ {pesanPeringatan(item, hasil)}
+          <Simbol e="⚠️" /> {pesanPeringatan(item, hasil)}
         </p>
       )}
       <div className="umur-kartu__aksi">
