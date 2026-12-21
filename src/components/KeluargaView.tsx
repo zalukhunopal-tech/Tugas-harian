@@ -31,6 +31,16 @@ import {
   tautanBerkas,
   terapkanRencana,
 } from "../lib/berbagiDrive";
+import {
+  SalinanSaya,
+  SalinanUntukSaya,
+  bacaSalinanDibagikan,
+  daftarSalinanSaya,
+  daftarSalinanUntukSaya,
+  hapusSalinan,
+  tulisSalinan,
+} from "../lib/berbagiSalinanDrive";
+import type { SalinanBerbagi } from "../lib/berbagiSalinan";
 import { KodeQR } from "./KodeQR";
 import { PemindaiKode } from "./PemindaiKode";
 
@@ -42,6 +52,10 @@ interface KeluargaViewProps {
   /** Nama untuk kode saya bila pengguna belum mengisi sendiri. */
   namaPelapor?: string;
   onPeriksaDrive: () => Promise<void>;
+  /** Transaksi saya sendiri: sumber salinan bersensor yang dibagikan. */
+  transaksi: Transaksi[];
+  /** Buka tampilan aplikasi milik orang yang terhubung (baca saja). */
+  onLihatAplikasi?: (data: { salinan: SalinanBerbagi; transaksi: Transaksi[] }) => void;
 }
 
 const KUNCI_NAMA = "keuangan_nama_tampil";
@@ -271,7 +285,18 @@ const DataDibagikan: React.FC<{
   );
 };
 
-export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilToken, driveContents, namaPelapor, onPeriksaDrive }) => {
+export const KeluargaView: React.FC<KeluargaViewProps> = ({
+  googleUser,
+  ambilToken,
+  driveContents,
+  namaPelapor,
+  onPeriksaDrive,
+  transaksi,
+  onLihatAplikasi,
+}) => {
+  const [salinanSaya, setSalinanSaya] = useState<SalinanSaya[] | null>(null);
+  const [salinanUntukSaya, setSalinanUntukSaya] = useState<SalinanUntukSaya[] | null>(null);
+  const [membuka, setMembuka] = useState<string | null>(null);
   const [berkas, setBerkas] = useState<BerkasKeuangan[] | null>(null);
   const [folderPublik, setFolderPublik] = useState(false);
   const [galatBerkas, setGalatBerkas] = useState("");
@@ -314,6 +339,16 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
         }
       }
       try {
+        setSalinanSaya(await daftarSalinanSaya(token));
+      } catch (err) {
+        setGalatBerkas(`Daftar orang yang terhubung tidak bisa dibaca. ${pesanGalat(err)}`);
+      }
+      try {
+        setSalinanUntukSaya(await daftarSalinanUntukSaya(token));
+      } catch (err) {
+        setGalatDibagikan(`Data yang dibagikan kepada Anda tidak bisa dibaca. ${pesanGalat(err)}`);
+      }
+      try {
         setKelompok(kelompokkanDibagikan(await daftarDibagikanKeSaya(token)));
       } catch (err) {
         setGalatDibagikan(`Data yang dibagikan kepada Anda tidak bisa dibaca. ${pesanGalat(err)}`);
@@ -341,6 +376,10 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
         a.nama === a.email.split("@")[0] && namaAnggota[a.email] ? { ...a, nama: namaAnggota[a.email] } : a
       ),
     [berkas, emailSaya, namaAnggota]
+  );
+  const anggotaLama = useMemo(
+    () => anggota.filter((a) => !(salinanSaya ?? []).some((x) => x.untuk === a.email)),
+    [anggota, salinanSaya]
   );
   const publik = useMemo(() => (berkas ? berkasTautanPublik(berkas) : []), [berkas]);
   const adaBerkas = (berkas?.length ?? 0) > 0;
@@ -374,6 +413,83 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
     }
   };
 
+  /**
+   * Hubungkan (atau ubah izin) dengan cara salinan bersensor: tulis salinan khusus untuk orang itu, lalu cabut akses lama
+   * ke spreadsheet asli bila ada, supaya isi dana yang tidak diizinkan tidak bisa dibuka lewat Drive.
+   */
+  const hubungkan = async (orang: { email: string; nama: string }, izin: Record<DanaBerbagi, boolean>) => {
+    if (!driveContents) return;
+    setSibuk(true);
+    setPesan("");
+    try {
+      const token = await ambilToken();
+      if (!token) throw new Error("Belum masuk Google.");
+      const ada = salinanSaya?.find((x) => x.untuk === orang.email);
+      await tulisSalinan(token, driveContents.folder.id, transaksi, { nama: namaSaya, email: emailSaya }, orang.email, izin, ada?.id);
+      const lama = rencanaBerbagi(berkas ?? [], orang.email, { pribadi: false, kegiatan: false });
+      let catatan = "";
+      if (lama.cabut.length > 0) {
+        const h = await terapkanRencana(token, orang.email, lama);
+        if (h.cabutManual.length > 0) {
+          setCabutManual((x) => [...x.filter((c) => c.email !== orang.email), { email: orang.email, nama: orang.nama, berkas: h.cabutManual }]);
+          catatan = " Akses lama ke spreadsheet asli perlu dicabut sendiri di Google Drive (lihat petunjuk di bawah).";
+        }
+      }
+      const boleh = SEMUA_DANA.filter((d) => izin[d]).map((d) => LABEL_DANA[d]);
+      setPesan(
+        `${orang.nama} terhubung. ${boleh.length ? `Bisa melihat ${boleh.join(" dan ")}` : "Semua label dan nominal tampil *****"}${
+          boleh.length === 1 ? `; ${LABEL_DANA[SEMUA_DANA.find((d) => !izin[d])!]} tampil *****` : ""
+        }.${catatan}`
+      );
+      await muat();
+    } catch (err) {
+      setPesan(`Gagal menghubungkan. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const putuskan = async (orang: { email: string; nama: string }) => {
+    setSibuk(true);
+    setPesan("");
+    try {
+      const token = await ambilToken();
+      if (!token) throw new Error("Belum masuk Google.");
+      const ada = salinanSaya?.find((x) => x.untuk === orang.email);
+      if (ada) await hapusSalinan(token, ada.id);
+      const lama = rencanaBerbagi(berkas ?? [], orang.email, { pribadi: false, kegiatan: false });
+      if (lama.cabut.length > 0) {
+        const h = await terapkanRencana(token, orang.email, lama);
+        if (h.cabutManual.length > 0) {
+          setCabutManual((x) => [...x.filter((c) => c.email !== orang.email), { email: orang.email, nama: orang.nama, berkas: h.cabutManual }]);
+        }
+      }
+      setPesan(`${orang.nama} diputus dan tidak bisa melihat data Anda lagi.`);
+      await muat();
+    } catch (err) {
+      setPesan(`Gagal memutus. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const bukaAplikasi = async (s: SalinanUntukSaya) => {
+    if (!onLihatAplikasi) return;
+    setMembuka(s.id);
+    setGalatDibagikan("");
+    try {
+      const token = await ambilToken();
+      if (!token) throw new Error("Belum masuk Google.");
+      const hasil = await bacaSalinanDibagikan(token, s.id);
+      if (!hasil) throw new Error("Isi berkas tidak dikenali.");
+      onLihatAplikasi(hasil);
+    } catch (err) {
+      setGalatDibagikan(`Aplikasi ${s.pemilikNama} tidak bisa dibuka. ${pesanGalat(err)}`);
+    } finally {
+      setMembuka(null);
+    }
+  };
+
   const batasi = async () => {
     setSibuk(true);
     setPesan("");
@@ -403,8 +519,15 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
     const tersimpan = { ...namaAnggota, [kode.email]: kode.nama };
     setNamaAnggota(tersimpan);
     tulisLokal(KUNCI_NAMA_ANGGOTA, JSON.stringify(tersimpan));
+    const baru = salinanSaya?.find((x) => x.untuk === kode.email);
     const ada = anggota.find((a) => a.email === kode.email);
-    setPilihan(ada ? { pribadi: ada.dana.pribadi !== "tidak", kegiatan: ada.dana.kegiatan !== "tidak" } : { pribadi: false, kegiatan: true });
+    setPilihan(
+      baru
+        ? { ...baru.izin }
+        : ada
+          ? { pribadi: ada.dana.pribadi !== "tidak", kegiatan: ada.dana.kegiatan !== "tidak" }
+          : { pribadi: false, kegiatan: true }
+    );
     setPesan("");
     setTamu(kode);
   };
@@ -431,8 +554,9 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
   return (
     <div className="keluarga">
       <p className="help">
-        Hubungkan dengan keluarga atau komunitas yang memakai aplikasi ini. Data tetap di Google Drive pemiliknya: Anda memilih dana mana yang
-        boleh dilihat, dan Google sendiri yang menolak akses ke dana yang tidak dipilih. Orang yang dihubungkan hanya bisa melihat, tidak bisa mengubah.
+        Hubungkan dengan keluarga atau komunitas yang memakai aplikasi ini. Orang yang terhubung bisa membuka tampilan aplikasi Anda
+        (hanya lihat). Untuk dana yang tidak Anda izinkan, ia hanya melihat tanggalnya; label dan nominalnya tampil *****, dan isi
+        aslinya memang tidak pernah dikirim kepadanya, jadi tidak bisa dibuka lewat Google Drive sekalipun.
       </p>
 
       {galatBerkas && <p className="keluarga-galat">{galatBerkas}</p>}
@@ -536,14 +660,17 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
             {SEMUA_DANA.map((d) => (
               <Saklar key={d} label={LABEL_DANA[d]} nilai={pilihan[d]} onUbah={() => setPilihan({ ...pilihan, [d]: !pilihan[d] })} nonaktif={sibuk} />
             ))}
-            <p className="help">Hanya izin lihat. Google mengirim tautan berkas hanya bila Anda membagikannya sendiri; aplikasi tidak mengirim email.</p>
+            <p className="help">
+              Hanya izin lihat. Dana yang tidak dipilih tetap terlihat tanggalnya, tetapi label dan nominalnya *****. Aplikasi tidak
+              mengirim email pemberitahuan.
+            </p>
             <div className="keluarga-aksi">
               <button
                 type="button"
                 className="btn-primary"
-                disabled={sibuk || (!pilihan.pribadi && !pilihan.kegiatan && !anggota.some((a) => a.email === tamu.email))}
+                disabled={sibuk}
                 onClick={async () => {
-                  await terapkan(tamu, rencanaBerbagi(berkas ?? [], tamu.email, pilihan));
+                  await hubungkan(tamu, pilihan);
                   setTamu(null);
                 }}
               >
@@ -574,11 +701,41 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
       {adaBerkas && (
         <section className="keluarga-kartu" id="keluarga-terhubung">
           <h3>Terhubung dengan saya</h3>
-          {anggota.length === 0 ? (
-            <p className="help">Belum ada anggota yang dihubungkan. Dana yang tidak dibagikan tetap hanya bisa dibuka oleh Anda.</p>
+          {(salinanSaya ?? []).length === 0 && anggotaLama.length === 0 ? (
+            <p className="help">Belum ada anggota yang dihubungkan. Data Anda hanya bisa dibuka oleh Anda.</p>
           ) : (
             <ul className="keluarga-daftar">
-              {anggota.map((a) => (
+              {(salinanSaya ?? []).map((x) => {
+                const namaX = namaAnggota[x.untuk] || x.untuk.split("@")[0];
+                const orang = { email: x.untuk, nama: namaX };
+                return (
+                  <li key={x.id} className="keluarga-anggota" data-email={x.untuk}>
+                    <div className="keluarga-anggota-kepala">
+                      <span className="keluarga-avatar" aria-hidden="true">
+                        {namaX[0]?.toUpperCase()}
+                      </span>
+                      <span className="keluarga-anggota-nama">
+                        <strong>{namaX}</strong>
+                        <small>{x.untuk}</small>
+                      </span>
+                      <button type="button" className="btn-small btn-delete" disabled={sibuk} onClick={() => void putuskan(orang)}>
+                        Putuskan
+                      </button>
+                    </div>
+                    {SEMUA_DANA.map((d) => (
+                      <Saklar
+                        key={d}
+                        label={LABEL_DANA[d]}
+                        nilai={x.izin[d]}
+                        keterangan={x.izin[d] ? "terlihat" : "tampil *****"}
+                        nonaktif={sibuk}
+                        onUbah={() => void hubungkan(orang, { ...x.izin, [d]: !x.izin[d] })}
+                      />
+                    ))}
+                  </li>
+                );
+              })}
+              {anggotaLama.map((a) => (
                 <li key={a.email} className="keluarga-anggota" data-email={a.email}>
                   <div className="keluarga-anggota-kepala">
                     <span className="keluarga-avatar" aria-hidden="true">
@@ -588,31 +745,27 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
                       <strong>{a.nama}</strong>
                       <small>{a.email}</small>
                     </span>
-                    <button
-                      type="button"
-                      className="btn-small btn-delete"
-                      disabled={sibuk}
-                      onClick={() => void terapkan(a, rencanaBerbagi(berkas ?? [], a.email, { pribadi: false, kegiatan: false }))}
-                    >
+                    <button type="button" className="btn-small btn-delete" disabled={sibuk} onClick={() => void putuskan(a)}>
                       Putuskan
                     </button>
                   </div>
-                  {SEMUA_DANA.map((d) => (
-                    <Saklar
-                      key={d}
-                      label={LABEL_DANA[d]}
-                      nilai={a.dana[d] === "ya" ? true : a.dana[d] === "sebagian" ? "mixed" : false}
-                      keterangan={a.dana[d] === "sebagian" ? "sebagian tahun" : undefined}
-                      nonaktif={sibuk}
-                      onUbah={() =>
-                        void terapkan(
-                          a,
-                          rencanaBerbagi((berkas ?? []).filter((b) => b.dana === d), a.email, { pribadi: a.dana[d] !== "ya", kegiatan: a.dana[d] !== "ya" })
-                        )
-                      }
-                    />
-                  ))}
-                  {a.bisaMengubah && <p className="help">Orang ini juga bisa mengubah data (diatur di Google Drive).</p>}
+                  <p className="help">
+                    Masih memakai cara lama: bisa membuka spreadsheet{" "}
+                    {SEMUA_DANA.filter((d) => a.dana[d] !== "tidak")
+                      .map((d) => LABEL_DANA[d])
+                      .join(" dan ")}{" "}
+                    asli Anda di Google Drive.
+                  </p>
+                  <div className="keluarga-aksi">
+                    <button
+                      type="button"
+                      className="btn-small"
+                      disabled={sibuk}
+                      onClick={() => void hubungkan(a, { pribadi: a.dana.pribadi !== "tidak", kegiatan: a.dana.kegiatan !== "tidak" })}
+                    >
+                      Pindahkan ke tampilan bersensor
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -642,12 +795,37 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
       <section className="keluarga-kartu" id="keluarga-dibagikan">
         <h3>Dibagikan kepada saya</h3>
         {galatDibagikan && <p className="keluarga-galat">{galatDibagikan}</p>}
-        {kelompok === null && !galatDibagikan ? (
+        {salinanUntukSaya === null && !galatDibagikan ? (
           <p className="help">Memeriksa…</p>
-        ) : kelompok && kelompok.length === 0 ? (
-          <p className="help">Belum ada yang membagikan data keuangan kepada Anda. Perlihatkan Kode saya kepada mereka supaya dipindai.</p>
+        ) : (salinanUntukSaya ?? []).length === 0 && (kelompok ?? []).length === 0 ? (
+          <p className="help">Belum ada yang terhubung dengan Anda. Perlihatkan Kode saya kepada mereka supaya dipindai.</p>
         ) : (
           <ul className="keluarga-daftar">
+            {(salinanUntukSaya ?? []).map((x) => (
+              <li key={x.id} className="keluarga-anggota" data-pemilik={x.pemilikEmail}>
+                <div className="keluarga-anggota-kepala">
+                  <span className="keluarga-avatar" aria-hidden="true">
+                    {x.pemilikNama[0]?.toUpperCase()}
+                  </span>
+                  <span className="keluarga-anggota-nama">
+                    <strong>{x.pemilikNama}</strong>
+                    <small>
+                      {x.diubah
+                        ? `diperbarui ${new Date(x.diubah).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`
+                        : x.pemilikEmail}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-small"
+                    disabled={membuka !== null || !onLihatAplikasi}
+                    onClick={() => void bukaAplikasi(x)}
+                  >
+                    <Eye size={14} aria-hidden="true" /> {membuka === x.id ? "Membuka…" : "Buka aplikasinya"}
+                  </button>
+                </div>
+              </li>
+            ))}
             {(kelompok ?? []).map((p) => (
               <li key={p.email} className="keluarga-anggota" data-pemilik={p.email}>
                 <div className="keluarga-anggota-kepala">
@@ -657,6 +835,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({ googleUser, ambilTok
                   <span className="keluarga-anggota-nama">
                     <strong>{p.nama}</strong>
                     <small>
+                      Cara lama ·{" "}
                       {SEMUA_DANA.filter((d) => p.berkas[d].length > 0)
                         .map((d) => LABEL_DANA[d])
                         .join(" · ")}

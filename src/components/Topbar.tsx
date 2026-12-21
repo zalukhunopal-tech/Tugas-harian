@@ -1,7 +1,6 @@
 import React from "react";
 import { KarakterId, Transaksi } from "../types";
-import { KARAKTER, formatRupiah, namaBulanPendek } from "../lib/constants";
-import { KarakterAnimasi } from "./KarakterAnimasi";
+import { formatRupiah, namaBulanPendek } from "../lib/constants";
 import { Simbol } from "./Simbol";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
@@ -15,12 +14,11 @@ interface TopbarProps {
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
-  karakter,
+  karakter: _karakter,
   bulanTerpilih,
   onPilihBulan,
   transaksi,
 }) => {
-  const meta = KARAKTER[karakter] || KARAKTER.gojo;
 
   const geserBulan = (delta: number) => {
     const [th, bl] = bulanTerpilih.split("-").map(Number);
@@ -32,6 +30,9 @@ export const Topbar: React.FC<TopbarProps> = ({
   const [tahun, bulanAngka] = bulanTerpilih.split("-").map(Number);
   const tanggalObj = new Date(tahun, bulanAngka - 1, 1);
   const teksBulan = namaBulanPendek.format(tanggalObj);
+  // Nama bulan tetangga (sebelum dan sesudah) ditampilkan di kiri-kanan pemilih supaya jelas ke mana panah membawa.
+  const bulanSebelum = namaBulanPendek.format(new Date(tahun, bulanAngka - 2, 1));
+  const bulanSesudah = namaBulanPendek.format(new Date(tahun, bulanAngka, 1));
 
   // Hitung ringkasan bulan terpilih (Kategori Pindah Dana tidak dihitung sebagai pemasukan/pengeluaran)
   const transaksiBulan = transaksi.filter((t) => t.tanggal.startsWith(bulanTerpilih));
@@ -45,25 +46,16 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   return (
     <header className="topbar">
-      <div className="topbar-row topbar-row-utama">
-        <div className="brand">
-          <div className="hanko" id="hanko" aria-hidden="true">
-            <KarakterAnimasi
-              karakter={karakter}
-              ukuran={40}
-              showAura
-              title={`Karakter Aktif: ${meta.nama}`}
-            />
-          </div>
-          <div className="brand-text">
-            <h1>Catatan Keuangan</h1>
-            <p className="tagline" id="tagline">
-              {meta.tagline}
-            </p>
-          </div>
-        </div>
-
+      <div className="topbar-row topbar-row-utama topbar-tanpa-judul">
         <div className="pilih-bulan">
+          <button
+            type="button"
+            className="bulan-tetangga"
+            aria-label={`Pindah ke ${bulanSebelum}`}
+            onClick={() => geserBulan(-1)}
+          >
+            {bulanSebelum}
+          </button>
           <button
             type="button"
             id="bulan-prev"
@@ -98,6 +90,14 @@ export const Topbar: React.FC<TopbarProps> = ({
             onClick={() => geserBulan(1)}
           >
             <Simbol ikon={ChevronRight} />
+          </button>
+          <button
+            type="button"
+            className="bulan-tetangga"
+            aria-label={`Pindah ke ${bulanSesudah}`}
+            onClick={() => geserBulan(1)}
+          >
+            {bulanSesudah}
           </button>
         </div>
       </div>

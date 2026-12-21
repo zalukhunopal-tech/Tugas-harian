@@ -34,6 +34,8 @@ export interface Transaksi {
   targetTabunganId?: string; // Alokasi untuk target tabungan
   kegiatanId?: string; // ID kegiatan yang terhubung
   detailKegiatan?: DataKhususKegiatan; // Rincian khusus Dana Kegiatan
+  /** Hanya di tampilan keluarga: transaksi dari dana yang tidak diizinkan, label dan nominalnya ditampilkan ***** */
+  tersensor?: boolean;
 }
 
 export interface CicilanItem {

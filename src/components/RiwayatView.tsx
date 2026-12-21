@@ -45,6 +45,8 @@ interface RiwayatViewProps {
   daftarPenyusutan?: ItemPenyusutan[];
   onBukaUmurBarang?: () => void;
   onBukaTambahTabungan?: (targetId: string, targetNama: string) => void;
+  /** Tampilan data milik orang lain (keluarga): tanpa ubah, hapus, atau detail; baris tersensor tampil *****. */
+  bacaSaja?: boolean;
   subTabAwal?: "transaksi" | "utang_piutang" | "target_tabungan";
   googleToken?: string;
   onPerbaruiAksesDrive?: () => void | Promise<void>;
@@ -73,6 +75,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   subTabAwal = "transaksi",
   googleToken,
   onPerbaruiAksesDrive,
+  bacaSaja = false,
 }) => {
   const [subTab, setSubTab] = useState<"transaksi" | "utang_piutang" | "target_tabungan">(subTabAwal);
   const [transaksiDetail, setTransaksiDetail] = useState<Transaksi | null>(null);
@@ -82,6 +85,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
   const handleTouchStart = (item: Transaksi) => {
     longPressTriggeredRef.current = false;
+    if (bacaSaja) return;
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = window.setTimeout(() => {
       longPressTriggeredRef.current = true;
@@ -822,6 +826,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                           longPressTriggeredRef.current = false;
                           return;
                         }
+                        if (bacaSaja) return;
                         setTransaksiDetail(item);
                       }}
                       onTouchStart={() => handleTouchStart(item)}
@@ -879,7 +884,11 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                             marginTop: "2px",
                           }}
                         >
-                          <ChipKategori kategori={item.kategori} />
+                          {item.tersensor ? (
+                            <span className="label-sensor" aria-label="Label disembunyikan">*****</span>
+                          ) : (
+                            <ChipKategori kategori={item.kategori} />
+                          )}
                           <span
                             style={{
                               fontSize: "0.78rem",
@@ -997,14 +1006,16 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                             color: item.jenis === "pemasukan" ? "var(--masuk)" : "var(--keluar)",
                           }}
                         >
-                          {item.jenis === "pemasukan"
-                            ? `+Rp${formatAngka(item.jumlah)}`
-                            : `−Rp${formatAngka(item.jumlah)}`}
+                          {item.tersensor
+                            ? "Rp *****"
+                            : item.jenis === "pemasukan"
+                              ? `+Rp${formatAngka(item.jumlah)}`
+                              : `−Rp${formatAngka(item.jumlah)}`}
                         </span>
                       </div>
 
                       {/* Tombol Aksi PC Hover */}
-                      <div className="pc-hover-actions">
+                      <div className="pc-hover-actions" hidden={bacaSaja}>
                         <button
                           type="button"
                           className="btn-icon-hover"
