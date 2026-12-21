@@ -410,6 +410,37 @@ async function ujiTarikOtomatisBatch5() {
 
 await ujiTarikOtomatisBatch5();
 
+// Templat Batch 5: label "Dilaporkan Oleh :" di kolom A dan "Disetujui Oleh :" di kolom D, nama di kolom yang sama.
+{
+  const nilaiB5: string[][] = [
+    [],
+    ["", "", "Detail Keuangan"],
+    [],
+    ["Proyek", ": Proyek Contoh"],
+    ["Judul Kegiatan", ": Kegiatan Contoh (Batch 5)"],
+    ["Nama", ": Budi Santoso"],
+    ["Bulan", ": November 2026"],
+    [],
+    ["No", "Tanggal", "Keterangan", "Lokasi", "Jumlah (Rp.)"],
+    ["1", "11/17/2026", "Perjalanan", "Kota A", "200.000"],
+    ["2", "11/18/2026", "Diskusi", "Kota B", "200.000"],
+    ["", "", "Total", "", "400.000"],
+    [],
+    ["Dilaporkan Oleh :", "", "", "Disetujui Oleh :"],
+    [],
+    [],
+    [],
+    ["Budi Santoso", "", "", "Sari Wulandari"],
+  ];
+  const isiB5 = uraikanIsiTimesheet(nilaiB5);
+  cek("Batch 5: dua baris tanggal M/D/YYYY", isiB5.baris.length === 2 && isiB5.baris[0].tanggal === "2026-11-17", isiB5.baris);
+  cek(
+    "Batch 5: penanda tangan di kolom A dan D terbaca",
+    isiB5.dilaporkanOleh === "Budi Santoso" && isiB5.disetujuiOleh === "Sari Wulandari",
+    { pelapor: isiB5.dilaporkanOleh, penyetuju: isiB5.disetujuiOleh }
+  );
+}
+
 if (gagal) {
   console.log(`\n${gagal} uji gagal`);
   process.exit(1);

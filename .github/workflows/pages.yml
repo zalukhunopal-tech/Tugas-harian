@@ -44,7 +44,11 @@ jobs:
           VITE_TITIK_TAPAK_URL: ${{ secrets.VITE_TITIK_TAPAK_URL }}
           VITE_TITIK_TAPAK_TOKEN: ${{ secrets.VITE_TITIK_TAPAK_TOKEN }}
           VITE_TITIK_TAPAK_DAFTAR_URL: ${{ secrets.VITE_TITIK_TAPAK_DAFTAR_URL }}
-        run: npx vite build --base=./
+          # Versi yang tampil di menu Akun > Pembaruan aplikasi (tanggal build dan 7 huruf awal commit).
+          VITE_KOMIT: ${{ github.sha }}
+        run: |
+          export VITE_WAKTU_BUILD="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          npx vite build --base=./
 
       - name: Sesuaikan manifest PWA untuk alamat di subfolder (github.io/<repo>/)
         run: |

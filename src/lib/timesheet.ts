@@ -331,17 +331,26 @@ export function uraikanIsiTimesheet(
 
   for (let i = indeksTotal + 1; i < nilai.length; i++) {
     const baris = nilai[i] ?? [];
-    if (/dilaporkan oleh/i.test(sel(baris, 1))) {
-      // Nama berada beberapa baris di bawahnya, di kolom yang sama (B untuk pelapor, D untuk penyetuju).
-      for (let j = i + 1; j < nilai.length; j++) {
-        const b = sel(nilai[j], 1);
-        const d = sel(nilai[j], 3);
-        if (!isi.dilaporkanOleh && b) isi.dilaporkanOleh = b;
-        if (!isi.disetujuiOleh && d) isi.disetujuiOleh = d;
-        if (isi.dilaporkanOleh || isi.disetujuiOleh) break;
+    // Label "Dilaporkan Oleh" bisa di kolom A (templat Batch 5) atau B (templat lama); "Disetujui Oleh" di kolom
+    // mana pun sesudahnya (biasanya D). Nama ada beberapa baris di bawahnya, di kolom yang sama dengan labelnya.
+    const kolomPelapor = [0, 1].find((c) => /dilaporkan oleh/i.test(sel(baris, c)));
+    if (kolomPelapor === undefined) continue;
+    let kolomPenyetuju = -1;
+    for (let c = kolomPelapor + 1; c < Math.max(baris.length, 6); c++) {
+      if (/disetujui oleh/i.test(sel(baris, c))) {
+        kolomPenyetuju = c;
+        break;
       }
-      break;
     }
+    if (kolomPenyetuju < 0) kolomPenyetuju = 3;
+    for (let j = i + 1; j < nilai.length; j++) {
+      const b = sel(nilai[j], kolomPelapor);
+      const d = sel(nilai[j], kolomPenyetuju);
+      if (!isi.dilaporkanOleh && b) isi.dilaporkanOleh = b;
+      if (!isi.disetujuiOleh && d) isi.disetujuiOleh = d;
+      if (isi.dilaporkanOleh || isi.disetujuiOleh) break;
+    }
+    break;
   }
   return isi;
 }

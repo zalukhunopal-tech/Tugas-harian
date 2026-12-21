@@ -35,6 +35,11 @@ import {
 const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const BARIS_BACA = 200;
+/**
+ * Naikkan bila cara membaca file timesheet berubah, supaya file yang sudah pernah ditarik dibaca ulang sekali
+ * walau tidak berubah di Drive. 2 = penanda tangan di kolom A/D (templat Batch 5) ikut terbaca.
+ */
+export const VERSI_PEMBACA_TIMESHEET = 2;
 
 /** Keterangan hari per file timesheet yang sudah dibaca sesi ini, diacu dengan waktu ubah file supaya tidak dibaca dua kali. */
 const cacheKeterangan = new Map<string, { diubah?: string; keterangan: string[] }>();
@@ -134,6 +139,7 @@ export async function tarikTimesheetKegiatan(
     k.timesheetId === berkas.id &&
     k.timesheetBaris &&
     k.timesheetSinkron &&
+    k.timesheetVersiPembaca === VERSI_PEMBACA_TIMESHEET &&
     berkas.modifiedTime &&
     berkas.modifiedTime <= k.timesheetSinkron;
   if (terbaru) {
@@ -167,6 +173,7 @@ export async function tarikTimesheetKegiatan(
     timesheetBaris: baris,
     timesheetKop: kop,
     timesheetSinkron: new Date().toISOString(),
+    timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
     timesheetDibuatApp: k.timesheetId === berkas.id ? k.timesheetDibuatApp : undefined,
   };
   return { kegiatan, status: berubah ? "diperbarui" : "tetap", isi, berubah };
@@ -294,6 +301,7 @@ export async function tarikTimesheetSemuaKegiatan(
         timesheetBaris: baris,
         timesheetKop: kop,
         timesheetSinkron: new Date().toISOString(),
+        timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
         dibuat: new Date().toISOString(),
       };
 
@@ -318,6 +326,7 @@ export async function tarikTimesheetSemuaKegiatan(
           timesheetBaris: baris,
           timesheetKop: kop,
           timesheetSinkron: new Date().toISOString(),
+          timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
         };
         berubah = true;
       } else if (batch && hasil.some((k) => batchKegiatan(k) === batch && tahunKegiatan(k) === tahunBaru)) {
@@ -473,6 +482,7 @@ export async function siapkanTimesheetKegiatan(
     timesheetNama: fileBaru.name,
     timesheetBaris: barisUntukSimpan(baris),
     timesheetSinkron: new Date().toISOString(),
+    timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
     timesheetDibuatApp: true,
   };
   return { kegiatan, status: "dibuat", berubah: true };
@@ -502,6 +512,7 @@ export async function perbaruiFileTimesheetKegiatan(
     ...k,
     timesheetBaris: barisUntukSimpan(baris),
     timesheetSinkron: new Date().toISOString(),
+    timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
   };
   return { kegiatan, status: "diperbarui", berubah: true };
 }
@@ -529,6 +540,7 @@ export async function buatKegiatanDariTimesheet(token: string, berkas: GDriveFil
     timesheetBaris: barisUntukSimpan(isi.baris),
     timesheetKop: kop,
     timesheetSinkron: new Date().toISOString(),
+    timesheetVersiPembaca: VERSI_PEMBACA_TIMESHEET,
     dibuat: new Date().toISOString(),
   };
 }
