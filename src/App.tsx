@@ -120,6 +120,10 @@ import { itemPerluPeringatan } from "./lib/penyusutan";
 import { nilaiTawaranDepresiasi } from "./lib/tawaranDepresiasi";
 import { TransaksiBerulangModal } from "./components/TransaksiBerulangModal";
 import { AppLockModal } from "./components/AppLockModal";
+import { LayarMasukTitikTapak } from "./components/LayarMasukTitikTapak";
+import { perbaruiSemuaSalinan } from "./lib/berbagiSalinanDrive";
+import type { SalinanBerbagi } from "./lib/berbagiSalinan";
+import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
 
 /** Kegiatan yang selesai sebelum tanggal ini dianggap lama: file timesheet-nya tidak dibuat otomatis. */
@@ -133,6 +137,11 @@ export default function App() {
   const [transaksi, setTransaksi] = useState<Transaksi[]>(() => muatTransaksi());
   const [aset, setAset] = useState<AsetItem[]>(() => muatAset());
   const [harga, setHarga] = useState<DataHarga>(() => muatHarga());
+  // Akun Titik Tapak yang sudah masuk di perangkat ini (null = belum masuk). Layar masuk hanya dipaksakan bila
+  // alamat server Titik Tapak sudah diatur di build.
+  const [akunTitikTapak, setAkunTitikTapak] = useState<AkunTitikTapak | null>(() => bacaAkunTitikTapak());
+  // Tampilan aplikasi milik anggota keluarga yang terhubung (baca saja). Data mereka hanya di memori, tidak disimpan.
+  const [lihatKeluarga, setLihatKeluarga] = useState<{ salinan: SalinanBerbagi; transaksi: Transaksi[] } | null>(null);
   const [pengaturan, setPengaturan] = useState<PengaturanKeuangan>(() => muatPengaturan());
   const [daftarUtangPiutang, setDaftarUtangPiutang] = useState<ItemHutangPiutang[]>(() => muatUtangPiutang());
   const [daftarTargetTabungan, setDaftarTargetTabungan] = useState<TargetTabunganItem[]>(() => muatTargetTabungan());
@@ -167,6 +176,10 @@ export default function App() {
   );
 
   const [currentView, setCurrentView] = useState<ViewTab>("riwayat");
+  // Menambah transaksi selalu untuk data sendiri: menekan + keluar dari tampilan keluarga.
+  useEffect(() => {
+    if (lihatKeluarga && currentView === "tambah") setLihatKeluarga(null);
+  }, [lihatKeluarga, currentView]);
   // Arah geser terakhir (bila pindah menu dengan menggeser jari), untuk animasi masuk halaman.
   const [arahGeser, setArahGeser] = useState<"kiri" | "kanan" | null>(null);
   const [lastActiveTab, setLastActiveTab] = useState<ViewTab>("riwayat");
@@ -186,6 +199,8 @@ export default function App() {
 
   // Google Drive Direct Sync States
   const [googleUser, setGoogleUser] = useState<User | null>(null);
+  const googleUserRef = React.useRef<User | null>(null);
+  googleUserRef.current = googleUser;
   const [googleAccessToken, setGoogleAccessToken] = useState<string>("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [daftarAkunGoogle, setDaftarAkunGoogle] = useState<AkunGoogleTersimpan[]>(() => ambilDaftarAkun());
@@ -293,58 +308,71 @@ export default function App() {
   }, []);
 
   // Update market prices (CoinGecko crypto + spot gold)
-  const perbaruiHargaPasar = useCallback(async () => {
-    setMemuatHarga(true);
-    try {
-      const koinList = koinDipakai(aset);
-      const dataPasar = await ambilHargaPasarLengkap(koinList);
-      const hargaBaru: DataHarga = {
-        ...harga,
-        crypto: {
-          ...(harga.crypto || {}),
-          ...dataPasar.crypto,
-        },
-        emas: dataPasar.emas || harga.emas,
-        waktu: new Date().toISOString(),
-      };
-      perbaruiHargaState(hargaBaru);
-    } catch (e: any) {
-      console.warn("Gagal memperbarui harga pasar:", e.message);
-    } finally {
-      setMemuatHarga(false);
-    }
-  }, [aset, harga, perbaruiHargaState]);
+  // Harga terbaru dan permintaan yang sedang berjalan disimpan di ref, supaya fungsi pembaruan tidak berganti identitas
+  // setiap kali harga berubah. Dulu efek tab Aset bergantung pada fungsi ini sehingga harga diambil ulang terus-menerus
+  // selama tab terbuka; CoinGecko lalu menolak (HTTP 429) dan nilai aset berhenti terbarui.
+  const hargaTerkiniRef = React.useRef(harga);
+  hargaTerkiniRef.current = harga;
+  const ambilHargaBerjalanRef = React.useRef<Promise<void> | null>(null);
+  const [galatHarga, setGalatHarga] = useState<string | null>(null);
+
+  const perbaruiHargaPasar = useCallback(async (paksa: boolean = true) => {
+    if (ambilHargaBerjalanRef.current) return ambilHargaBerjalanRef.current;
+    if (!paksa && !hargaBasi(hargaTerkiniRef.current)) return;
+    const kerja = (async () => {
+      setMemuatHarga(true);
+      try {
+        const koinList = koinDipakai(asetRef.current);
+        const dataPasar = await ambilHargaPasarLengkap(koinList);
+        const lama = hargaTerkiniRef.current;
+        const hargaBaru: DataHarga = {
+          ...lama,
+          crypto: {
+            ...(lama.crypto || {}),
+            ...dataPasar.crypto,
+          },
+          emas: dataPasar.emas || lama.emas,
+          waktu: new Date().toISOString(),
+        };
+        hargaTerkiniRef.current = hargaBaru;
+        perbaruiHargaState(hargaBaru);
+        setGalatHarga(null);
+      } catch (e: any) {
+        console.warn("Gagal memperbarui harga pasar:", e?.message);
+        setGalatHarga(
+          /429/.test(String(e?.message))
+            ? "Penyedia harga sedang membatasi permintaan. Coba lagi beberapa menit lagi."
+            : "Harga pasar belum bisa dimuat. Periksa koneksi internet lalu coba lagi."
+        );
+      } finally {
+        setMemuatHarga(false);
+        ambilHargaBerjalanRef.current = null;
+      }
+    })();
+    ambilHargaBerjalanRef.current = kerja;
+    return kerja;
+  }, [perbaruiHargaState]);
 
   // Otomatis update harga pasar saat aplikasi dibuka jika data belum ada atau basi
   useEffect(() => {
-    if (hargaBasi(harga)) {
-      void perbaruiHargaPasar();
-    }
+    void perbaruiHargaPasar(false);
   }, []);
 
-  // Otomatis perbarui harga secara berkala & real-time saat pengguna membuka tab Aset
+  // Saat tab Aset dibuka: perbarui sekali (bila basi), lalu tiap 30 menit dan setiap layar kembali aktif bila sudah basi.
   useEffect(() => {
-    if (currentView === "aset") {
-      void perbaruiHargaPasar();
-
-      // Interval otomatis setiap 30 menit (30 * 60 * 1000 ms) sesuai permintaan pengguna
-      const interval = setInterval(() => {
-        void perbaruiHargaPasar();
-      }, 30 * 60 * 1000);
-
-      // Otomatis refresh saat layar HP atau tab kembali fokus jika sudah basi
-      const handleVisibilityChange = () => {
-        if (document.visibilityState === "visible" && hargaBasi(harga)) {
-          void perbaruiHargaPasar();
-        }
-      };
-      document.addEventListener("visibilitychange", handleVisibilityChange);
-
-      return () => {
-        clearInterval(interval);
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-      };
-    }
+    if (currentView !== "aset") return;
+    void perbaruiHargaPasar(false);
+    const interval = setInterval(() => {
+      void perbaruiHargaPasar(true);
+    }, 30 * 60 * 1000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void perbaruiHargaPasar(false);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [currentView, perbaruiHargaPasar]);
 
   // ===== Google Drive Direct Synchronization & Auto-Sync =====
@@ -472,6 +500,20 @@ export default function App() {
       );
       syncPendingRef.current = false;
       setSyncStatus({ pesan: "Data tersinkron ke Google Drive", status: "sukses" });
+      // Salinan bersensor untuk keluarga yang terhubung ikut diperbarui (diam-diam; gagal tidak mengganggu sinkron).
+      void (async () => {
+        try {
+          const folder = await cariFolderKeuangan(token!);
+          const u = googleUserRef.current;
+          if (!folder || !u?.email) return;
+          await perbaruiSemuaSalinan(token!, folder.id, transaksiRef.current, {
+            nama: u.displayName || u.email.split("@")[0],
+            email: u.email,
+          });
+        } catch (e) {
+          console.warn("Salinan keluarga belum diperbarui:", e);
+        }
+      })();
       setTimeout(() => {
         setSyncStatus((prev) => (prev.status === "sukses" ? { pesan: "", status: "idle" } : prev));
       }, 3500);
@@ -1786,13 +1828,30 @@ export default function App() {
             karakter={karakter}
             bulanTerpilih={bulanTerpilih}
             onPilihBulan={setBulanTerpilih}
-            transaksi={transaksi}
+            transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
           />
 
           <main className="container" data-geser={arahGeser ?? undefined}>
+            {lihatKeluarga && (
+              <div className="banner-lihat-keluarga no-print" role="status">
+                <span>
+                  Melihat aplikasi <strong>{lihatKeluarga.salinan.pemilik.nama}</strong> · hanya lihat
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLihatKeluarga(null);
+                    setCurrentView("saya");
+                    setLastActiveTab("saya");
+                  }}
+                >
+                  Kembali ke data saya
+                </button>
+              </div>
+            )}
             {(currentView === "riwayat" || (currentView === "tambah" && lastActiveTab === "riwayat")) && (
               <div className={currentView === "tambah" ? "view-bg-pc-only" : undefined}>
-                {currentView === "riwayat" && kelompokGanda.length > 0 && catatanMencurigakan.length === 0 && (
+                {currentView === "riwayat" && !lihatKeluarga && kelompokGanda.length > 0 && catatanMencurigakan.length === 0 && (
                   <KartuDataGanda
                     jumlahKelompok={kelompokGanda.length}
                     jumlahLebih={kelompokGanda.reduce((n, k) => n + k.anggota.length - 1, 0)}
@@ -1800,7 +1859,7 @@ export default function App() {
                     onAbaikan={abaikanDataGanda}
                   />
                 )}
-                {currentView === "riwayat" && catatanMencurigakan.length > 0 && (
+                {currentView === "riwayat" && !lihatKeluarga && catatanMencurigakan.length > 0 && (
                   <KartuCatatanMencurigakan
                     daftar={catatanMencurigakan}
                     onHapus={hapusCatatanMencurigakan}
@@ -1808,7 +1867,7 @@ export default function App() {
                   />
                 )}
                 <RiwayatView
-                  transaksi={transaksi}
+                  transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
                   bulanTerpilih={bulanTerpilih}
                   anggaran={anggaran}
                   syncStatus={syncStatus}
@@ -1822,15 +1881,15 @@ export default function App() {
                       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
                     );
                   }}
-                  rutinBelumDicatat={rutinBelumDicatat}
+                  rutinBelumDicatat={lihatKeluarga ? [] : rutinBelumDicatat}
                   onTerapkanRutin={handleTerapkanRutin}
-                  daftarUtangPiutang={daftarUtangPiutang}
+                  daftarUtangPiutang={lihatKeluarga ? [] : daftarUtangPiutang}
                   onSimpanUtangPiutang={handleSimpanUtangPiutang}
                   onHapusUtangPiutang={handleHapusUtangPiutang}
-                  daftarTargetTabungan={daftarTargetTabungan}
+                  daftarTargetTabungan={lihatKeluarga ? [] : daftarTargetTabungan}
                   onSimpanTargetTabungan={handleSimpanTargetTabungan}
                   onHapusTargetTabungan={handleHapusTargetTabungan}
-                  daftarPenyusutan={pengaturan.penyusutan ?? []}
+                  daftarPenyusutan={lihatKeluarga ? [] : pengaturan.penyusutan ?? []}
                   onBukaUmurBarang={() => {
                     setArahGeser(null);
                     setBukaDepresiasiSaya(true);
@@ -1848,19 +1907,29 @@ export default function App() {
                   onPerbaruiAksesDrive={async () => {
                     await handlePerbaruiAksesDrive();
                   }}
+                  bacaSaja={Boolean(lihatKeluarga)}
                 />
               </div>
             )}
 
             {(currentView === "aset" || (currentView === "tambah" && lastActiveTab === "aset")) && (
               <div className={currentView === "tambah" ? "view-bg-pc-only" : undefined}>
+                {lihatKeluarga ? (
+                  <div className="card">
+                    <p className="help" style={{ margin: 0 }}>
+                      Aset {lihatKeluarga.salinan.pemilik.nama} tidak ikut dibagikan. Yang bisa dilihat hanya riwayat dan grafik
+                      transaksinya.
+                    </p>
+                  </div>
+                ) : (
                 <AsetView
                   aset={aset}
                   harga={harga}
                   onTambahAset={handleTambahAset}
                   onUbahAset={handleUbahAset}
                   onHapusAset={handleHapusAset}
-                  onPerbaruiHarga={perbaruiHargaPasar}
+                  onPerbaruiHarga={() => perbaruiHargaPasar(true)}
+                  galatHarga={galatHarga}
                   onSimpanHargaManual={handleSimpanHargaManual}
                   memuatHarga={memuatHarga}
                   googleUser={googleUser}
@@ -1868,13 +1937,14 @@ export default function App() {
                   onKirimDrive={() => void handleKirimKeDrive()}
                   memuatDrive={memuatDrive}
                 />
+                )}
               </div>
             )}
 
             {(currentView === "grafik" || (currentView === "tambah" && lastActiveTab === "grafik")) && (
               <div className={currentView === "tambah" ? "view-bg-pc-only" : undefined}>
                 <GrafikView
-                  transaksi={transaksi}
+                  transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
                   bulanTerpilih={bulanTerpilih}
                   anggaran={anggaran}
                   onSetAnggaran={handleSetAnggaran}
@@ -1903,6 +1973,27 @@ export default function App() {
                   onHapusAkun={handleHapusAkun}
                   onKirimSebelumKeluar={handleKirimSebelumKeluar}
                   onKeluarDanHapus={handleKeluarDanHapus}
+                  akunTitikTapak={akunTitikTapak}
+                  onLihatAplikasiKeluarga={(data) => {
+                    setLihatKeluarga(data);
+                    setCurrentView("riwayat");
+                    setLastActiveTab("riwayat");
+                    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+                  }}
+                  masukTitikTapakAktif={masukTitikTapakAktif()}
+                  onKeluarTitikTapak={() => {
+                    keluarAkunTitikTapak();
+                    setAkunTitikTapak(null);
+                  }}
+                  onResetData={async () => {
+                    if (googleUser) {
+                      await handleKeluarDanHapus();
+                    } else {
+                      if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
+                      await bersihkanDataPerangkat();
+                      window.location.reload();
+                    }
+                  }}
                   driveContents={driveContents}
                   memuatDrive={memuatDrive}
                   onPeriksaDrive={async () => {
@@ -2125,6 +2216,9 @@ export default function App() {
           handleSimpanTransaksi(t);
         }}
       />
+
+      {/* Layar masuk dengan akun Titik Tapak (sekali per perangkat) */}
+      {!akunTitikTapak && masukTitikTapakAktif() && <LayarMasukTitikTapak onMasuk={setAkunTitikTapak} />}
 
       {/* Layar Kunci Aplikasi (PIN 4–6 digit & WebAuthn Biometrik) */}
       {isAppLocked && appLockConfig.enabled && (

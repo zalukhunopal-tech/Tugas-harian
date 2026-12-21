@@ -12,6 +12,8 @@ interface AsetViewProps {
   onUbahAset: (item: AsetItem) => void;
   onHapusAset: (id: string) => void;
   onPerbaruiHarga: () => Promise<void>;
+  /** Pesan bila pembaruan harga terakhir gagal (nilai yang tampil memakai harga lama). */
+  galatHarga?: string | null;
   /** Tidak dipakai lagi sejak menu "Harga pasar & sumber" dihapus; dibiarkan agar pemanggil tidak perlu diubah. */
   onSimpanHargaManual?: (jual: number, buyback?: number) => void;
   memuatHarga: boolean;
@@ -42,6 +44,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
   onUbahAset,
   onHapusAset,
   onPerbaruiHarga,
+  galatHarga,
   memuatHarga,
   googleUser,
   onTarikDrive,
@@ -185,12 +188,15 @@ export const AsetView: React.FC<AsetViewProps> = ({
     setFormBuka(false);
   };
 
-  const infoWaktuHarga = harga.waktu
-    ? `Pukul ${new Date(harga.waktu).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })} WIB`
-    : "Belum dimuat";
+  // Waktu harga dengan tanggal bila bukan hari ini, dan zona waktu perangkat (bukan selalu WIB).
+  const infoWaktuHarga = (() => {
+    if (!harga.waktu) return "Belum dimuat";
+    const w = new Date(harga.waktu);
+    if (Number.isNaN(w.getTime())) return "Belum dimuat";
+    const jam = w.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+    const hariIniTeks = new Date().toDateString() === w.toDateString();
+    return hariIniTeks ? `Pukul ${jam}` : `${w.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}, ${jam}`;
+  })();
 
   return (
     <section className="view" id="view-aset" data-view="aset">
@@ -239,6 +245,12 @@ export const AsetView: React.FC<AsetViewProps> = ({
         <p className="help" id="aset-harga-info" style={{ margin: "6px 0 10px", fontSize: "0.76rem" }}>
           Harga pasar: <strong>{infoWaktuHarga}</strong> · {googleUser ? "Aset tersinkron otomatis ke Google Drive (Aset.json)." : "Hubungkan Google di tab Saya untuk sinkronisasi cloud."}
         </p>
+
+        {galatHarga && !memuatHarga && (
+          <p className="help" role="status" style={{ margin: "-4px 0 10px", fontSize: "0.76rem", color: "var(--danger, #dc2626)" }}>
+            {galatHarga} Nilai di atas memakai harga terakhir yang berhasil dimuat.
+          </p>
+        )}
 
         <div className="sync-buttons" style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
           <button

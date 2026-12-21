@@ -39,6 +39,11 @@ jobs:
       # --base=./ menimpa `base` di vite.config.ts (dikelola Google AI Studio, bisa saja "/"): situs ini
       # disajikan di subfolder /<repo>/, jadi alamat aset harus relatif.
       - name: Build (vite)
+        env:
+          # Masuk dengan akun Titik Tapak. Diisi pemilik repo di Settings > Secrets; kosong = layar masuk tidak dipaksakan.
+          VITE_TITIK_TAPAK_URL: ${{ secrets.VITE_TITIK_TAPAK_URL }}
+          VITE_TITIK_TAPAK_TOKEN: ${{ secrets.VITE_TITIK_TAPAK_TOKEN }}
+          VITE_TITIK_TAPAK_DAFTAR_URL: ${{ secrets.VITE_TITIK_TAPAK_DAFTAR_URL }}
         run: npx vite build --base=./
 
       - name: Sesuaikan manifest PWA untuk alamat di subfolder (github.io/<repo>/)
