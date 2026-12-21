@@ -34,16 +34,24 @@ export interface HasilSetupDrive {
   contents: KeuanganDriveContents;
 }
 
-let sedangBerjalan: Promise<HasilSetupDrive> | null = null;
+let sedangBerjalan: { token: string; promise: Promise<HasilSetupDrive> } | null = null;
 
-/** Siapkan folder Keuangan dan isinya. Dua pemanggilan bersamaan berbagi satu proses (tidak membuat folder ganda). */
+/** Bersihkan antrean penyiapan saat berpindah akun atau keluar agar tidak memakai hasil akun sebelumnya. */
+export function resetSetupDrive(): void {
+  sedangBerjalan = null;
+}
+
+/** Siapkan folder Keuangan dan isinya. Dua pemanggilan bersamaan untuk token yang sama berbagi satu proses (tidak membuat folder ganda). */
 export function siapkanFolderKeuangan(token: string, tahun: number = new Date().getFullYear()): Promise<HasilSetupDrive> {
-  if (!sedangBerjalan) {
-    sedangBerjalan = jalankan(token, tahun).finally(() => {
-      sedangBerjalan = null;
+  if (!sedangBerjalan || sedangBerjalan.token !== token) {
+    const promise = jalankan(token, tahun).finally(() => {
+      if (sedangBerjalan?.promise === promise) {
+        sedangBerjalan = null;
+      }
     });
+    sedangBerjalan = { token, promise };
   }
-  return sedangBerjalan;
+  return sedangBerjalan.promise;
 }
 
 async function jalankan(token: string, tahun: number): Promise<HasilSetupDrive> {

@@ -569,7 +569,8 @@ html[data-tema="jujutsu"] .folder::after {
 /* Kartu yang bingkai atau latarnya diatur sendiri (gaya sebaris) tidak diberi cincin. Kartu isi form di dalam
    dialog PC memang tanpa bingkai. */
 @media (min-width: 1024px) {
-  html[data-tema="jujutsu"] .tambah-dialog-box #kartu-form::after {
+  html[data-tema="jujutsu"] .tambah-dialog-box #kartu-form::after,
+  html[data-tema="jujutsu"] .aset-form-dialog-wrapper #kartu-form-aset::after {
     display: none;
   }
 }
@@ -603,14 +604,18 @@ html[data-tema="jujutsu"] .balance-value.negative {
   text-shadow: 0 0 12px rgba(240, 82, 82, 0.45);
 }
 
-html[data-tema="jujutsu"] input,
-html[data-tema="jujutsu"] select {
+html[data-tema="jujutsu"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html[data-tema="jujutsu"] select,
+html[data-tema="jujutsu"] textarea {
   background: rgba(0, 0, 0, 0.35);
 }
 
-html[data-tema="jujutsu"] input:focus,
-html[data-tema="jujutsu"] select:focus {
-  box-shadow: 0 0 0 4px rgba(var(--k1), 0.2);
+html[data-tema="jujutsu"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+html[data-tema="jujutsu"] select:focus,
+html[data-tema="jujutsu"] textarea:focus {
+  outline: none;
+  border-color: rgba(var(--k1), 0.78);
+  box-shadow: 0 0 0 3px rgba(var(--k1), 0.24);
 }
 
 /* Tombol utama dengan kilau yang menyapu saat disorot. */
@@ -908,16 +913,73 @@ html[data-tema="jujutsu"] .sidebar-btn-tambah {
   box-shadow: 0 4px 16px rgba(var(--k1), 0.45);
 }
 
-html[data-tema="jujutsu"] .tambah-dialog-box {
-  background: var(--surface);
-  border: 1px solid rgba(var(--k1), 0.45);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 24px rgba(var(--k1), 0.3);
+@media (max-width: 1023.98px) {
+  html[data-tema="jujutsu"] .tambah-dialog-box {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
-html[data-tema="jujutsu"] .aset-form-dialog-wrapper #kartu-form-aset {
-  background: var(--surface);
-  border: 1px solid rgba(var(--k1), 0.45);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 24px rgba(var(--k1), 0.3);
+@media (min-width: 1024px) {
+  html[data-tema="jujutsu"] .tambah-dialog-box {
+    background: var(--surface);
+    border: 1px solid rgba(var(--k1), 0.45);
+    border-radius: 20px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 24px rgba(var(--k1), 0.3);
+  }
+
+  html[data-tema="jujutsu"] .aset-form-dialog-wrapper #kartu-form-aset {
+    background: var(--surface);
+    border: 1px solid rgba(var(--k1), 0.45);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 24px rgba(var(--k1), 0.3);
+  }
+}
+
+/* Baris profil di atas pemilih bulan, strip scan kamera, kartu Talangan, dan kartu foto profil Akun. */
+html[data-tema="jujutsu"] .topbar-profil-btn {
+  background: rgba(var(--k1), 0.14);
+  border-color: rgba(var(--k1), 0.38);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+html[data-tema="jujutsu"] .topbar-profil-btn:hover {
+  background: rgba(var(--k1), 0.22);
+  border-color: rgba(var(--k1), 0.62);
+}
+
+html[data-tema="jujutsu"] .topbar-profil-avatar,
+html[data-tema="jujutsu"] .akun-avatar--besar {
+  border-color: rgba(var(--k1), 0.6);
+  box-shadow: 0 0 12px rgba(var(--k1), 0.3);
+}
+
+html[data-tema="jujutsu"] .tf-scan-strip {
+  background: linear-gradient(135deg, rgba(var(--k1), 0.14), rgba(var(--k2), 0.08));
+  border-color: rgba(var(--k1), 0.38);
+}
+
+html[data-tema="jujutsu"] .tf-scan-strip__btn--utama {
+  background: linear-gradient(120deg, rgb(var(--k1)), var(--accent-hover));
+  color: var(--teks-tombol);
+  border-color: transparent;
+}
+
+html[data-tema="jujutsu"] .tf-talangan {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(var(--k1), 0.24);
+}
+
+html[data-tema="jujutsu"] .tf-talangan--aktif {
+  background: linear-gradient(145deg, rgba(var(--k1), 0.14), rgba(15, 23, 42, 0.6));
+  border-color: rgba(var(--k1), 0.58);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), 0 0 14px rgba(var(--k1), 0.14);
+}
+
+html[data-tema="jujutsu"] .akun-profil-kartu {
+  background: linear-gradient(145deg, rgba(var(--k1), 0.14), rgba(15, 23, 42, 0.62));
+  border-color: rgba(var(--k1), 0.4);
 }
 
 /* Layar aplikasi tab Saya: teks ikon dibuat terbaca di atas wallpaper tokoh. */

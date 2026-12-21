@@ -50,6 +50,8 @@ import {
   muatDaftarKegiatan,
   simpanDaftarKegiatan,
   muatLaporanKegiatanFile,
+  muatFotoProfil,
+  simpanFotoProfil,
 } from "./lib/storage";
 import { adalahPemasukanPerdiemOtomatis, cariPasanganPerdiem } from "./lib/perdiemOtomatis";
 import { apakahJatuhTempo, buatTransaksiDariBerulang, formatTanggalIso, tanggalJadwalSaatIni } from "./lib/transaksiBerulang";
@@ -97,7 +99,7 @@ import { KartuCatatanMencurigakan } from "./components/KartuCatatanMencurigakan"
 import { DataGandaModal, KartuDataGanda } from "./components/DataGandaModal";
 import { cariDataGanda } from "./lib/dataGanda";
 import { bersihkanDataPerangkat } from "./lib/bersihkanPerangkat";
-import { periksaKeberadaanFolder, ringkasSetup, siapkanFolderKeuangan } from "./lib/setupDrive";
+import { periksaKeberadaanFolder, resetSetupDrive, ringkasSetup, siapkanFolderKeuangan } from "./lib/setupDrive";
 import { PemberitahuanPembaruan } from "./components/PemberitahuanPembaruan";
 import { kumpulkanKeteranganTimesheet, siapkanTimesheetKegiatan, tarikTimesheetSemuaKegiatan } from "./lib/timesheetDrive";
 import { kegiatanDariKaitan, satukanKegiatanKembar } from "./lib/kegiatanSama";
@@ -195,6 +197,10 @@ export default function App() {
   // Tawaran "hitung depresiasi?" setelah pembelian barang tahan lama dicatat, dan permintaan membuka layar Depresiasi Aset di tab Saya.
   const [dialogDepresiasi, setDialogDepresiasi] = useState<ModeDialogDepresiasi | null>(null);
   const [bukaDepresiasiSaya, setBukaDepresiasiSaya] = useState(false);
+  const [bukaAkunSaya, setBukaAkunSaya] = useState(false);
+  const [fotoProfil, setFotoProfil] = useState<string | null>(() => muatFotoProfil() || muatPengaturan().fotoProfil || null);
+  const fotoProfilRef = React.useRef<string | null>(fotoProfil);
+  fotoProfilRef.current = fotoProfil;
   // True bila transaksi yang diubah dialihkan dari pemasukan pribadi otomatis ke perdiem Dana Kegiatan-nya.
   const [editDialihkanDariPerdiem, setEditDialihkanDariPerdiem] = useState(false);
 
@@ -217,6 +223,7 @@ export default function App() {
   const [memuatHarga, setMemuatHarga] = useState(false);
   const [modalPilihanTambahBuka, setModalPilihanTambahBuka] = useState(false);
   const [initialScanMode, setInitialScanMode] = useState<"kamera" | "galeri" | "latihan" | null>(null);
+  const [initialScanFile, setInitialScanFile] = useState<File | null>(null);
 
   // Sediakan helper global untuk membuka latihan OCR tanpa harus menampilkan tombolnya di UI
   useEffect(() => {
@@ -416,21 +423,54 @@ export default function App() {
   const percobaanTimesheetRef = React.useRef<Set<string>>(new Set());
   const syncPendingRef = React.useRef<boolean>(false);
   const initialPullDoneRef = React.useRef<boolean>(false);
+  // Naik setiap kali akun aktif berubah / keluar; seluruh tugas async Drive yang berjalan memeriksa nomor ini
+  // supaya permintaan tertunda milik akun sebelumnya tidak pernah menimpa state atau Drive akun baru.
+  const sesiAkunVersionRef = React.useRef<number>(0);
+  const segarTimesheetBerjalanRef = React.useRef(false);
+  const segarTimesheetTerakhirRef = React.useRef(Date.now());
   // Diisi setelah handleTarikDariDrive dan jadwalkanAutoSync didefinisikan (keduanya dibuat sesudah jalankanAutoKirimKeDrive).
   const tarikDuluRef = React.useRef<((auto?: boolean) => Promise<void>) | null>(null);
   const jadwalkanAutoSyncRef = React.useRef<(() => void) | null>(null);
 
+  const batalkanSemuaTimerSync = useCallback(() => {
+    sesiAkunVersionRef.current += 1;
+    if (autoSyncTimerRef.current) {
+      clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+    if (autoSyncDocxTimerRef.current) {
+      clearTimeout(autoSyncDocxTimerRef.current);
+      autoSyncDocxTimerRef.current = null;
+    }
+    if (autoTimesheetTimerRef.current) {
+      clearTimeout(autoTimesheetTimerRef.current);
+      autoTimesheetTimerRef.current = null;
+    }
+    pendingDocxKegiatanIdsRef.current.clear();
+    pendingTimesheetIdsRef.current.clear();
+    percobaanTimesheetRef.current.clear();
+    syncPendingRef.current = false;
+    segarTimesheetBerjalanRef.current = false;
+    segarTimesheetTerakhirRef.current = 0;
+    resetStatusTarik();
+    resetSetupDrive();
+  }, []);
+
   // Mengembalikan true bila folder Keuangan baru saja dibuat (isinya masih kosong, jadi tidak ada yang perlu ditarik).
   const periksaDriveOtomatis = useCallback(async (token: string): Promise<boolean> => {
+    const sesiVersi = sesiAkunVersionRef.current;
     setMemuatDrive(true);
     try {
       let folder = await cariFolderKeuangan(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       if (!folder) {
         // Belum ada folder (mis. aplikasi baru dipasang): siapkan otomatis, tetapi hanya bila pencarian benar-benar
         // berhasil dan folder memang tidak ada, supaya gangguan sesaat tidak membuat folder Keuangan kedua.
         const ada = await periksaKeberadaanFolder(token);
+        if (sesiVersi !== sesiAkunVersionRef.current) return false;
         if (ada.status === "tidak-ada") {
           const hasil = await siapkanFolderKeuangan(token);
+          if (sesiVersi !== sesiAkunVersionRef.current) return false;
           setDriveContents(hasil.contents);
           setSyncPesan(ringkasSetup(hasil));
           setSyncStatus({ pesan: "Folder Keuangan disiapkan otomatis di Google Drive", status: "sukses" });
@@ -446,20 +486,27 @@ export default function App() {
         return false;
       }
       const contents = await ambilIsiFolderKeuangan(token, folder.id);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       setDriveContents(contents);
       setSyncPesan(
         `Folder 'Keuangan' ditemukan di Google Drive (${contents.allFiles.length} file).`
       );
     } catch (err: any) {
-      setSyncPesan(`Gagal memeriksa Google Drive: ${err.message}`);
+      if (sesiVersi === sesiAkunVersionRef.current) {
+        setSyncPesan(`Gagal memeriksa Google Drive: ${err.message}`);
+      }
     } finally {
-      setMemuatDrive(false);
+      if (sesiVersi === sesiAkunVersionRef.current) {
+        setMemuatDrive(false);
+      }
     }
     return false;
   }, []);
 
   const jalankanAutoKirimKeDrive = useCallback(async () => {
+    const sesiVersi = sesiAkunVersionRef.current;
     let token = await getAccessToken();
+    if (sesiVersi !== sesiAkunVersionRef.current) return;
     if (!token) {
       syncPendingRef.current = false;
       return;
@@ -481,6 +528,7 @@ export default function App() {
     if (!sudahTarikLengkap()) {
       setSyncStatus({ pesan: "Menarik data dari Drive dulu…", status: "kerja" });
       await tarikDuluRef.current?.(true);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       if (sudahTarikLengkap()) {
         jadwalkanAutoSyncRef.current?.();
       } else {
@@ -499,12 +547,15 @@ export default function App() {
         pengaturanRef.current,
         muatLaporanKegiatanFile()
       );
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       syncPendingRef.current = false;
       setSyncStatus({ pesan: "Data tersinkron ke Google Drive", status: "sukses" });
       // Salinan bersensor untuk keluarga yang terhubung ikut diperbarui (diam-diam; gagal tidak mengganggu sinkron).
       void (async () => {
         try {
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           const folder = await cariFolderKeuangan(token!);
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           const u = googleUserRef.current;
           if (!folder || !u?.email) return;
           await perbaruiSemuaSalinan(token!, folder.id, transaksiRef.current, {
@@ -519,9 +570,14 @@ export default function App() {
         setSyncStatus((prev) => (prev.status === "sukses" ? { pesan: "", status: "idle" } : prev));
       }, 3500);
     } catch (err: any) {
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       console.warn("Auto-sync ke Drive gagal:", err);
       syncPendingRef.current = true;
-      setSyncStatus({ pesan: "Belum tersinkron", status: "gagal" });
+      const is401 = String(err?.message || "").includes("401");
+      setSyncStatus({
+        pesan: is401 ? "Akses Drive kedaluwarsa — Ketuk untuk perbarui" : "Belum tersinkron",
+        status: "gagal",
+      });
     }
   }, []);
 
@@ -545,7 +601,9 @@ export default function App() {
 
   // Otomatis buat dan perbarui dokumen Word SPJ di Drive: Keuangan / Laporan Kegiatan / "Laporan Keuangan – <nama kegiatan>.docx" (jeda ±10 detik)
   const jalankanAutoSyncDocxKegiatan = useCallback(async () => {
+    const sesiVersi = sesiAkunVersionRef.current;
     let token = await getAccessToken();
+    if (sesiVersi !== sesiAkunVersionRef.current) return;
     if (!token) return;
     const statusSesi = cekStatusSesiGoogle();
     if (!statusSesi.aktif || !navigator.onLine) return;
@@ -556,12 +614,16 @@ export default function App() {
 
     try {
       let folderKeuangan = await cariFolderKeuangan(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       if (!folderKeuangan) {
         folderKeuangan = (await pastikanFolderKeuangan(token)).folder;
       }
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       const folderLaporan = await dapatkanFolderLaporanKegiatan(token, folderKeuangan.id);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
 
       for (const kgId of targetIds) {
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         const kg = daftarKegiatanRef.current.find((k) => k.id === kgId);
         if (!kg) continue;
 
@@ -575,6 +637,7 @@ export default function App() {
             sertakanDaftarPeriksa: kg.sertakanDaftarPeriksa !== false,
             googleToken: token,
           });
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
 
           const namaFileDrive = `Laporan Keuangan – ${kg.nama}.docx`;
           const res = await simpanDocxLaporanKeDrive(
@@ -584,6 +647,7 @@ export default function App() {
             blob,
             kg.docxDriveId
           );
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
 
           if (res.id && res.id !== kg.docxDriveId) {
             setDaftarKegiatan((prev) => {
@@ -622,25 +686,30 @@ export default function App() {
   // Tiap kegiatan baru (atau kegiatan yang baru diberi batch): pakai file timesheet batch dan tahunnya di folder Keuangan,
   // dan bila belum ada buat salinan dari file timesheet terbaru. Isi Keterangan/Lokasi ditarik dari file itu.
   const jalankanAutoTimesheet = useCallback(async () => {
+    const sesiVersi = sesiAkunVersionRef.current;
     const ids = Array.from(pendingTimesheetIdsRef.current);
     pendingTimesheetIdsRef.current.clear();
     if (ids.length === 0) return;
     const token = await getAccessToken();
+    if (sesiVersi !== sesiAkunVersionRef.current) return;
     if (!token || !cekStatusSesiGoogle().aktif || !navigator.onLine) return;
 
     try {
       const folder = await cariFolderKeuangan(token);
-      if (!folder) return;
+      if (sesiVersi !== sesiAkunVersionRef.current || !folder) return;
       const contents = await ambilIsiFolderKeuangan(token, folder.id);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       let daftar = daftarKegiatanRef.current;
       let berubah = false;
       for (const id of ids) {
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         const k = daftar.find((x) => x.id === id);
         if (!k || !batchKegiatan(k)) continue;
         try {
           // File baru hanya dibuat otomatis untuk kegiatan yang batch-nya diisi dan belum lama selesai; kegiatan lama cukup ditarik.
           const bolehBuat = Boolean(k.batch) && k.tanggalSelesai >= tanggalBatasKegiatanLama();
           const h = await siapkanTimesheetKegiatan(token, contents, k, profilPelaporRef.current, transaksiRef.current, daftar, { bolehBuat });
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           if (h.kegiatan !== k) {
             daftar = daftar.map((x) => (x.id === k.id ? h.kegiatan : x));
             if (h.berubah) berubah = true;
@@ -649,7 +718,8 @@ export default function App() {
           console.warn(`Timesheet kegiatan ${k.nama} belum bisa disiapkan:`, errKg);
         }
       }
-      if (daftar !== daftarKegiatanRef.current) {
+      if (sesiVersi === sesiAkunVersionRef.current && daftar !== daftarKegiatanRef.current) {
+        daftarKegiatanRef.current = daftar;
         setDaftarKegiatan(daftar);
         simpanDaftarKegiatan(daftar);
         if (berubah) {
@@ -772,7 +842,9 @@ export default function App() {
       const buktiPerluDiunggah = trx.bukti.filter((b) => !b.driveLink && b.dataUrl);
       if (buktiPerluDiunggah.length === 0) return;
 
+      const sesiVersi = sesiAkunVersionRef.current;
       const token = await getAccessToken();
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       const statusSesi = cekStatusSesiGoogle();
       const online = navigator.onLine && token && statusSesi.aktif;
 
@@ -802,15 +874,19 @@ export default function App() {
       // Online: unggah langsung ke folder target Drive (Requirement A3 & A4)
       try {
         let folder = await cariFolderKeuangan(token);
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         if (!folder) {
           folder = (await pastikanFolderKeuangan(token)).folder;
         }
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         const targetFolder = await dapatkanFolderBuktiTarget(token, folder.id, trx.dana);
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
 
         let adaPerubahan = false;
         const buktiBaru = [...trx.bukti];
 
         for (let i = 0; i < buktiBaru.length; i++) {
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           const item = buktiBaru[i];
           if (!item.driveLink && item.dataUrl) {
             try {
@@ -824,6 +900,7 @@ export default function App() {
                 namaFile,
                 item.tipe
               );
+              if (sesiVersi !== sesiAkunVersionRef.current) return;
               buktiBaru[i] = {
                 ...item,
                 driveId: hasilUnggah.driveId,
@@ -848,7 +925,7 @@ export default function App() {
           }
         }
 
-        if (adaPerubahan) {
+        if (adaPerubahan && sesiVersi === sesiAkunVersionRef.current) {
           const updatedTrx = { ...trx, bukti: buktiBaru, diubah: new Date().toISOString() };
           perbaruiTransaksi(
             transaksiRef.current.map((t) => (t.id === updatedTrx.id ? updatedTrx : t))
@@ -866,28 +943,39 @@ export default function App() {
     [jadwalkanAutoSync, perbaruiTransaksi, cariIdKegiatanTerdampak, jadwalkanAutoSyncDocx]
   );
 
-  // Proses antrean foto/file bukti yang tersimpan di IndexedDB saat offline
+  // Proses antrean foto/file bukti yang tersimpan di IndexedDB saat offline (khusus milik transaksi akun aktif)
   const prosesAntreanBuktiOffline = useCallback(async () => {
+    const sesiVersi = sesiAkunVersionRef.current;
     const token = await getAccessToken();
-    if (!token) return;
+    if (!token || sesiVersi !== sesiAkunVersionRef.current) return;
     const statusSesi = cekStatusSesiGoogle();
     if (!statusSesi.aktif || !navigator.onLine) return;
 
     try {
-      const antrean = await ambilSemuaBuktiOffline();
-      if (!antrean || antrean.length === 0) return;
+      const semuaAntrean = await ambilSemuaBuktiOffline();
+      if (!semuaAntrean || semuaAntrean.length === 0) return;
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
+
+      // Hanya unggah bukti offline milik transaksi akun yang sedang aktif agar bukti akun A tidak naik ke Drive akun B.
+      const idTrxAkunAktif = new Set(transaksiRef.current.map((t) => t.id));
+      const antrean = semuaAntrean.filter((item) => idTrxAkunAktif.has(item.trxId));
+      if (antrean.length === 0) return;
 
       let folder = await cariFolderKeuangan(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       if (!folder) {
         folder = (await pastikanFolderKeuangan(token)).folder;
       }
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
 
       let adaPerubahan = false;
       let listTrx = [...transaksiRef.current];
 
       for (const item of antrean) {
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         try {
           const targetFolder = await dapatkanFolderBuktiTarget(token, folder.id, item.dana);
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           const hasilUnggah = await unggahBuktiKeDrive(
             token,
             targetFolder.id,
@@ -895,6 +983,7 @@ export default function App() {
             item.namaFile,
             item.tipe
           );
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
 
           // Update transaksi bersangkutan
           listTrx = listTrx.map((t) => {
@@ -916,7 +1005,7 @@ export default function App() {
         }
       }
 
-      if (adaPerubahan) {
+      if (adaPerubahan && sesiVersi === sesiAkunVersionRef.current) {
         perbaruiTransaksi(listTrx);
         jadwalkanAutoSync();
         const affectedKgIds = cariIdKegiatanTerdampak(listTrx);
@@ -952,8 +1041,60 @@ export default function App() {
     };
   }, [jalankanAutoKirimKeDrive, prosesAntreanBuktiOffline]);
 
+  const muatUlangSemuaState = useCallback(() => {
+    const trxBaru = muatTransaksi();
+    setTransaksi(trxBaru);
+    transaksiRef.current = trxBaru;
+
+    const asetBaru = muatAset();
+    setAset(asetBaru);
+    asetRef.current = asetBaru;
+
+    const hargaBaru = muatHarga();
+    setHarga(hargaBaru);
+    hargaRef.current = hargaBaru;
+    hargaTerkiniRef.current = hargaBaru;
+
+    const pengBaru = muatPengaturan();
+    setPengaturan(pengBaru);
+    pengaturanRef.current = pengBaru;
+
+    const anggaranBaru =
+      typeof pengBaru.anggaranHarian === "number" && pengBaru.anggaranHarian > 0
+        ? pengBaru.anggaranHarian
+        : Number(bacaStorage(BUDGET_KEY, "0")) || 0;
+    setAnggaran(anggaranBaru);
+
+    setDaftarUtangPiutang(muatUtangPiutang());
+    setDaftarTargetTabungan(muatTargetTabungan());
+
+    const kegBaru = muatDaftarKegiatan();
+    setDaftarKegiatan(kegBaru);
+    daftarKegiatanRef.current = kegBaru;
+
+    const profBaru = muatProfilPelapor();
+    setProfilPelapor(profBaru);
+    profilPelaporRef.current = profBaru;
+
+    setDaftarBerulang(muatTransaksiBerulang());
+    setAppLockConfig(muatAppLock());
+
+    const jejakBaru = bacaJsonStorage<string[]>(KUNCI_JEJAK_TIMESHEET, []);
+    setJejakTimesheet(Array.isArray(jejakBaru) ? jejakBaru.filter((x) => typeof x === "string") : []);
+    const mencurigakanBaru = bacaJsonStorage<string[]>(KUNCI_MENCURIGAKAN_DIABAIKAN, []);
+    setMencurigakanDiabaikan(Array.isArray(mencurigakanBaru) ? mencurigakanBaru : []);
+    const gandaBaru = bacaJsonStorage<string[]>(KUNCI_GANDA_DIABAIKAN, []);
+    setGandaDiabaikan(Array.isArray(gandaBaru) ? gandaBaru : []);
+
+    const fotoBaru = muatFotoProfil() || pengBaru.fotoProfil || null;
+    fotoProfilRef.current = fotoBaru;
+    setFotoProfil(fotoBaru);
+  }, []);
+
   const handleTarikDariDrive = async (isAuto = false) => {
+    const sesiVersi = sesiAkunVersionRef.current;
     let token = await getAccessToken({ interactive: !isAuto });
+    if (sesiVersi !== sesiAkunVersionRef.current) return;
     if (!token) {
       if (isAuto) {
         setSyncStatus({ pesan: "Akses Drive kedaluwarsa — Ketuk untuk perbarui", status: "gagal" });
@@ -961,6 +1102,7 @@ export default function App() {
       }
       token = await handlePerbaruiAksesDrive();
       if (!token) return;
+      return;
     }
 
     setMemuatDrive(true);
@@ -976,6 +1118,7 @@ export default function App() {
         asetRef.current,
         hargaRef.current
       );
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
 
       perbaruiTransaksi(res.transaksi);
       perbaruiAset(res.aset);
@@ -983,8 +1126,11 @@ export default function App() {
       setDriveContents(res.contents);
 
       if (res.pengaturan) {
-        // Pengaturan.json lama tidak memuat pantauan umur barang: yang ada di perangkat dipertahankan.
+        // Pengaturan.json lama tidak memuat pantauan umur barang atau foto profil: yang ada di perangkat dipertahankan.
         if (!Array.isArray(res.pengaturan.penyusutan)) res.pengaturan.penyusutan = pengaturanRef.current.penyusutan ?? [];
+        if (!res.pengaturan.fotoProfil && fotoProfilRef.current) {
+          res.pengaturan.fotoProfil = fotoProfilRef.current;
+        }
         pengaturanRef.current = res.pengaturan;
         setPengaturan(res.pengaturan);
         simpanPengaturan(res.pengaturan);
@@ -1004,13 +1150,20 @@ export default function App() {
           setAppLockConfig(res.pengaturan.appLock);
           simpanAppLock(res.pengaturan.appLock);
         }
+        if (res.pengaturan.fotoProfil) {
+          fotoProfilRef.current = res.pengaturan.fotoProfil;
+          setFotoProfil(res.pengaturan.fotoProfil);
+          simpanFotoProfil(res.pengaturan.fotoProfil);
+        }
       }
 
       if (res.laporanKegiatan) {
         if (res.laporanKegiatan.profilPelapor) {
+          profilPelaporRef.current = res.laporanKegiatan.profilPelapor;
           setProfilPelapor(res.laporanKegiatan.profilPelapor);
         }
         if (Array.isArray(res.laporanKegiatan.daftarKegiatan)) {
+          daftarKegiatanRef.current = res.laporanKegiatan.daftarKegiatan;
           setDaftarKegiatan(res.laporanKegiatan.daftarKegiatan);
         }
         // Muat ulang transaksi lokal jika rincian kegiatan disinkronkan
@@ -1022,6 +1175,7 @@ export default function App() {
       try {
         const daftarSekarang = res.laporanKegiatan?.daftarKegiatan ?? daftarKegiatanRef.current;
         const ts = await tarikTimesheetSemuaKegiatan(token, res.contents, daftarSekarang);
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         if (ts.berubah) {
           daftarKegiatanRef.current = ts.daftar;
           setDaftarKegiatan(ts.daftar);
@@ -1035,6 +1189,7 @@ export default function App() {
         if (ts.galat.length) console.warn("Sebagian timesheet gagal ditarik:", ts.galat);
         simpanIndeksTimesheet((res.contents.timesheets ?? []).map((f) => f.name));
         const jejak = await kumpulkanKeteranganTimesheet(token, res.contents);
+        if (sesiVersi !== sesiAkunVersionRef.current) return;
         if (jejak.length > 0) {
           const dibatasi = jejak.slice(0, 3000);
           tulisStorage(KUNCI_JEJAK_TIMESHEET, JSON.stringify(dibatasi));
@@ -1043,6 +1198,8 @@ export default function App() {
       } catch (errTs) {
         console.warn("Gagal menarik timesheet:", errTs);
       }
+
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
 
       if (res.transaksi.length > 0) {
         const blnTerbaru = res.transaksi[0].tanggal.slice(0, 7);
@@ -1063,6 +1220,7 @@ export default function App() {
         setSyncStatus((prev) => (prev.status === "sukses" ? { pesan: "", status: "idle" } : prev));
       }, 4000);
     } catch (err: any) {
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       const msg = `Gagal menarik dari Drive: ${err.message}`;
       setSyncPesan(msg);
       const is401 = String(err.message || "").includes("401");
@@ -1081,7 +1239,9 @@ export default function App() {
         status: "gagal",
       });
     } finally {
-      setMemuatDrive(false);
+      if (sesiVersi === sesiAkunVersionRef.current) {
+        setMemuatDrive(false);
+      }
     }
   };
 
@@ -1094,22 +1254,23 @@ export default function App() {
   memuatDriveRef.current = memuatDrive;
   const folderKeuanganIdRef = React.useRef<string | null>(null);
   folderKeuanganIdRef.current = driveContents?.folder.id ?? null;
-  const segarTimesheetBerjalanRef = React.useRef(false);
-  const segarTimesheetTerakhirRef = React.useRef(Date.now());
 
   const segarkanTimesheetDrive = useCallback(async () => {
+    const sesiVersi = sesiAkunVersionRef.current;
     if (segarTimesheetBerjalanRef.current || memuatDriveRef.current || !navigator.onLine) return;
     if (Date.now() - segarTimesheetTerakhirRef.current < 2 * 60 * 1000) return;
     const folderId = folderKeuanganIdRef.current;
     if (!folderId) return;
     const token = await getAccessToken();
-    if (!token) return;
+    if (!token || sesiVersi !== sesiAkunVersionRef.current) return;
     segarTimesheetBerjalanRef.current = true;
     segarTimesheetTerakhirRef.current = Date.now();
     try {
       const contents = await ambilIsiFolderKeuangan(token, folderId);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       setDriveContents(contents);
       const ts = await tarikTimesheetSemuaKegiatan(token, contents, daftarKegiatanRef.current);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       simpanIndeksTimesheet((contents.timesheets ?? []).map((f) => f.name));
       if (ts.berubah) {
         daftarKegiatanRef.current = ts.daftar;
@@ -1127,7 +1288,9 @@ export default function App() {
     } catch (err) {
       console.warn("Gagal membaca ulang timesheet dari Drive:", err);
     } finally {
-      segarTimesheetBerjalanRef.current = false;
+      if (sesiVersi === sesiAkunVersionRef.current) {
+        segarTimesheetBerjalanRef.current = false;
+      }
     }
   }, [jadwalkanAutoSync, jadwalkanAutoSyncDocx]);
 
@@ -1147,18 +1310,36 @@ export default function App() {
   }, [googleUser, segarkanTimesheetDrive]);
 
   const handlePerbaruiAksesDrive = useCallback(async (): Promise<string | null> => {
+    const emailSebelum = (googleUserRef.current?.email || ambilAkunAktif()?.email || "").toLowerCase();
     setGoogleLoading(true);
     setSyncStatus({ pesan: "Menyambungkan ke Google Drive…", status: "kerja" });
     try {
       const tokenBaru = await perbaruiTokenDrive({ interactive: true });
       if (tokenBaru) {
+        const akunSekarang = ambilAkunAktif();
+        const emailSesudah = (akunSekarang?.email || "").toLowerCase();
+        // Jika pengguna memilih akun Google yang berbeda saat memperbarui akses, isolasi dan muat ulang state akun baru!
+        if (akunSekarang && emailSesudah && emailSesudah !== emailSebelum) {
+          batalkanSemuaTimerSync();
+          muatUlangSemuaState();
+          setDriveContents(null);
+          setGoogleUser({
+            uid: akunSekarang.uid,
+            email: akunSekarang.email,
+            displayName: akunSekarang.displayName,
+            photoURL: akunSekarang.photoURL,
+          } as User);
+        }
+        setDaftarAkunGoogle(ambilDaftarAkun());
         setGoogleAccessToken(tokenBaru);
         setSyncStatus({ pesan: "Akses Google Drive berhasil diperbarui!", status: "sukses" });
         setTimeout(() => {
           setSyncStatus((prev) => (prev.status === "sukses" ? { pesan: "", status: "idle" } : prev));
         }, 3500);
-        void periksaDriveOtomatis(tokenBaru);
-        void handleTarikDariDrive(true);
+        const folderBaru = await periksaDriveOtomatis(tokenBaru);
+        if (!folderBaru) {
+          await tarikDuluRef.current?.(true);
+        }
         return tokenBaru;
       }
       setSyncStatus({ pesan: "Akses Drive kedaluwarsa — Ketuk untuk perbarui", status: "gagal" });
@@ -1171,7 +1352,7 @@ export default function App() {
     } finally {
       setGoogleLoading(false);
     }
-  }, [periksaDriveOtomatis]);
+  }, [batalkanSemuaTimerSync, muatUlangSemuaState, periksaDriveOtomatis]);
 
   // Aplikasi baru dipasang di perangkat (PWA): bila sudah masuk Google, siapkan folder Keuangan saat itu juga. Bila belum
   // masuk, penyiapan berjalan pada masuk pertama lewat periksaDriveOtomatis.
@@ -1196,25 +1377,34 @@ export default function App() {
     const unsubscribe = initAuth(
       (user, token) => {
         setGoogleUser(user);
+        setDaftarAkunGoogle(ambilDaftarAkun());
         if (token) {
           setGoogleAccessToken(token);
-          void periksaDriveOtomatis(token);
-          void prosesAntreanBuktiOffline();
-          // Saat aplikasi dibuka dan sudah login, tarik data sekali otomatis
-          if (!initialPullDoneRef.current) {
-            initialPullDoneRef.current = true;
-            if (navigator.onLine) {
-              void handleTarikDariDrive(true);
-            } else {
-              setSyncStatus({ pesan: "Belum tersinkron", status: "tunggu" });
+          void (async () => {
+            const folderBaru = await periksaDriveOtomatis(token);
+            void prosesAntreanBuktiOffline();
+            // Saat aplikasi dibuka dan sudah login, tarik data sekali otomatis setelah pemeriksaan folder selesai
+            if (!initialPullDoneRef.current) {
+              initialPullDoneRef.current = true;
+              if (!folderBaru) {
+                if (navigator.onLine) {
+                  await tarikDuluRef.current?.(true);
+                } else {
+                  setSyncStatus({ pesan: "Belum tersinkron", status: "tunggu" });
+                }
+              }
             }
-          }
+          })();
+        } else {
+          setGoogleAccessToken("");
+          setSyncStatus({ pesan: "Akses Drive perlu diperbarui (1 ketukan)", status: "tunggu" });
         }
       },
       (alasan) => {
         setGoogleUser(null);
         setGoogleAccessToken("");
         setDriveContents(null);
+        setDaftarAkunGoogle(ambilDaftarAkun());
         if (alasan) {
           setSyncPesan(alasan);
         }
@@ -1223,51 +1413,31 @@ export default function App() {
     return () => unsubscribe();
   }, [periksaDriveOtomatis, prosesAntreanBuktiOffline]);
 
-  const muatUlangSemuaState = () => {
-    const trxBaru = muatTransaksi();
-    setTransaksi(trxBaru);
-    transaksiRef.current = trxBaru;
-
-    const asetBaru = muatAset();
-    setAset(asetBaru);
-    asetRef.current = asetBaru;
-
-    const hargaBaru = muatHarga();
-    setHarga(hargaBaru);
-
-    const pengBaru = muatPengaturan();
-    setPengaturan(pengBaru);
-    pengaturanRef.current = pengBaru;
-
-    const kegBaru = muatDaftarKegiatan();
-    setDaftarKegiatan(kegBaru);
-
-    const profBaru = muatProfilPelapor();
-    setProfilPelapor(profBaru);
-
-    setDaftarBerulang(muatTransaksiBerulang());
-    setAppLockConfig(muatAppLock());
-  };
-
-  const handleBeralihAkun = async (emailOrUid: string) => {
-    // 1. Simpan dulu perubahan di memori untuk akun saat ini
+  const simpanStateAkunSaatIni = () => {
     simpanTransaksi(transaksiRef.current);
     simpanAset(asetRef.current);
     simpanPengaturan(pengaturanRef.current);
-    simpanDaftarKegiatan(daftarKegiatan);
-    simpanProfilPelapor(profilPelapor);
+    simpanDaftarKegiatan(daftarKegiatanRef.current);
+    simpanProfilPelapor(profilPelaporRef.current);
+    simpanFotoProfil(fotoProfilRef.current);
+  };
 
-    // 2. Alihkan akun aktif
+  const handleBeralihAkun = async (emailOrUid: string) => {
+    // 1. Simpan dulu perubahan di memori ke partisi akun saat ini sebelum berpindah
+    simpanStateAkunSaatIni();
+    // 2. Batalkan seluruh timer dan pekerjaan Drive tertunda dari akun sebelumnya
+    batalkanSemuaTimerSync();
+
+    // 3. Alihkan akun aktif
     const target = beralihAkunGoogle(emailOrUid);
     if (!target) return;
 
-    // 3. Muat ulang seluruh state dari partisi akun baru
+    // 4. Muat ulang seluruh state dari partisi akun baru
     muatUlangSemuaState();
-    resetStatusTarik();
     setDriveContents(null);
     setDaftarAkunGoogle(ambilDaftarAkun());
 
-    // 4. Perbarui data profil Google user di state
+    // 5. Perbarui data profil Google user di state
     setGoogleUser({
       uid: target.uid,
       email: target.email,
@@ -1275,41 +1445,43 @@ export default function App() {
       photoURL: target.photoURL,
     } as User);
 
+    const sesiVersi = sesiAkunVersionRef.current;
     const token = await getAccessToken();
+    if (sesiVersi !== sesiAkunVersionRef.current) return;
     if (token) {
       setGoogleAccessToken(token);
       setSyncStatus({ pesan: `Beralih ke akun ${target.email || target.displayName}`, status: "sukses" });
       const folderBaru = await periksaDriveOtomatis(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return;
       void prosesAntreanBuktiOffline();
       // Folder yang baru dibuat masih kosong; menariknya hanya akan menimpa pesan penyiapan dengan "0 transaksi".
-      if (!folderBaru) void handleTarikDariDrive(true);
+      if (!folderBaru) await handleTarikDariDrive(true);
     } else {
       setGoogleAccessToken("");
-      setSyncStatus({ pesan: `Sesi ${target.email} perlu masuk ulang`, status: "tunggu" });
+      setSyncPesan(`Berhasil beralih ke ${target.email}. Ketuk Perbarui Akses Drive (1 ketukan) untuk menyinkronkan Drive akun ini.`);
+      setSyncStatus({ pesan: `Akses ${target.email} perlu diperbarui (1 ketukan)`, status: "tunggu" });
     }
   };
 
   const handleTambahAkun = async (): Promise<string | null> => {
-    simpanTransaksi(transaksiRef.current);
-    simpanAset(asetRef.current);
-    simpanPengaturan(pengaturanRef.current);
-    simpanDaftarKegiatan(daftarKegiatan);
-    simpanProfilPelapor(profilPelapor);
+    simpanStateAkunSaatIni();
+    batalkanSemuaTimerSync();
 
     setGoogleLoading(true);
     try {
       const res = await googleSignIn({ forceSelectAccount: true });
       if (res) {
+        const sesiVersi = sesiAkunVersionRef.current;
         setGoogleUser(res.user);
         setGoogleAccessToken(res.accessToken);
         setDaftarAkunGoogle(ambilDaftarAkun());
         muatUlangSemuaState();
-        resetStatusTarik();
         setDriveContents(null);
         setSyncStatus({ pesan: `Terhubung dengan ${res.user.email}`, status: "sukses" });
         const folderBaru = await periksaDriveOtomatis(res.accessToken);
+        if (sesiVersi !== sesiAkunVersionRef.current) return res.accessToken;
         void prosesAntreanBuktiOffline();
-        if (!folderBaru) void handleTarikDariDrive(true);
+        if (!folderBaru) await handleTarikDariDrive(true);
         return res.accessToken;
       }
       return null;
@@ -1323,19 +1495,19 @@ export default function App() {
   };
 
   const handleHapusAkun = async (emailOrUid: string) => {
+    batalkanSemuaTimerSync();
     hapusAkunDariDaftar(emailOrUid);
     setDaftarAkunGoogle(ambilDaftarAkun());
     const aktif = ambilAkunAktif();
     if (!aktif) {
       await logoutGoogle(false);
-      resetStatusTarik();
       setGoogleUser(null);
       setGoogleAccessToken("");
       setDriveContents(null);
+      muatUlangSemuaState();
     } else {
       await handleBeralihAkun(aktif.email || aktif.uid);
     }
-    muatUlangSemuaState();
     setSyncStatus({ pesan: "Akun berhasil dihapus dari perangkat ini", status: "sukses" });
   };
 
@@ -1344,8 +1516,9 @@ export default function App() {
   };
 
   const handleGoogleLogout = async () => {
+    simpanStateAkunSaatIni();
+    batalkanSemuaTimerSync();
     await logoutGoogle(false);
-    resetStatusTarik();
     setGoogleUser(null);
     setGoogleAccessToken("");
     setDriveContents(null);
@@ -1376,9 +1549,8 @@ export default function App() {
   // Keluar sekaligus membersihkan perangkat: tanpa ini salinan data tertinggal di browser dan ikut tertulis balik ke Drive
   // (atau terlihat orang lain) pada sambungan berikutnya. Halaman dimuat ulang supaya semua keadaan di memori ikut bersih.
   const handleKeluarDanHapus = async () => {
-    if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
+    batalkanSemuaTimerSync();
     await logoutGoogle();
-    resetStatusTarik();
     await bersihkanDataPerangkat();
     window.location.reload();
   };
@@ -1390,10 +1562,12 @@ export default function App() {
       token = await handlePerbaruiAksesDrive();
       if (!token) return false;
     }
+    const sesiVersi = sesiAkunVersionRef.current;
 
     // Setelah pasang ulang data lokal bisa kosong: tarik dulu, jangan kirim sebelum isi Drive terbaca lengkap.
     if (!sudahTarikLengkap()) {
       await handleTarikDariDrive(false);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       if (sudahTarikLengkap()) {
         setSyncPesan("Data dari Google Drive ditarik dulu supaya isinya tidak tertimpa. Tekan kirim lagi bila masih ingin menyimpan.");
       } else {
@@ -1418,6 +1592,7 @@ export default function App() {
 
     try {
       let folder = await cariFolderKeuangan(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       if (!folder) {
         const buat = window.confirm(
           "Folder 'Keuangan' belum ada di Google Drive Anda. Buat folder baru 'Keuangan' sekarang?"
@@ -1425,6 +1600,7 @@ export default function App() {
         if (!buat) return false;
         folder = (await pastikanFolderKeuangan(token)).folder;
       }
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
 
       const res = await kirimSemuaKeDrive(
         token,
@@ -1433,9 +1609,11 @@ export default function App() {
         pengaturanRef.current,
         muatLaporanKegiatanFile()
       );
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       syncPendingRef.current = false;
 
       const contents = await ambilIsiFolderKeuangan(token, folder.id);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       setDriveContents(contents);
 
       setSyncPesan(
@@ -1445,11 +1623,14 @@ export default function App() {
       setTimeout(() => setSyncStatus({ pesan: "", status: "idle" }), 4000);
       return true;
     } catch (err: any) {
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
       setSyncPesan(`Gagal menyimpan ke Google Drive: ${err.message}`);
       setSyncStatus({ pesan: `Simpan ke Drive gagal: ${err.message}`, status: "gagal" });
       return false;
     } finally {
-      setMemuatDrive(false);
+      if (sesiVersi === sesiAkunVersionRef.current) {
+        setMemuatDrive(false);
+      }
     }
   };
 
@@ -1460,17 +1641,40 @@ export default function App() {
    */
   const handleSinkronkanData = async (): Promise<boolean> => {
     let token = await getAccessToken({ interactive: true });
+    let sudahPeriksaDanTarik = false;
     if (!token) {
       token = await handlePerbaruiAksesDrive();
       if (!token) return false;
+      sudahPeriksaDanTarik = true;
     }
-    if (!driveContents) await periksaDriveOtomatis(token);
-    await handleTarikDariDrive(false);
+    const sesiVersi = sesiAkunVersionRef.current;
+    if (!sudahPeriksaDanTarik) {
+      if (!driveContents) await periksaDriveOtomatis(token);
+      if (sesiVersi !== sesiAkunVersionRef.current) return false;
+      await handleTarikDariDrive(false);
+    }
+    if (sesiVersi !== sesiAkunVersionRef.current) return false;
     if (!sudahTarikLengkap()) return false;
     return handleKirimKeDrive({ tanpaKonfirmasi: true });
   };
 
+  const handleUbahFotoProfil = useCallback((dataUrl: string | null) => {
+    fotoProfilRef.current = dataUrl;
+    setFotoProfil(dataUrl);
+    simpanFotoProfil(dataUrl);
+    const pengaturanBaru: PengaturanKeuangan = {
+      ...pengaturanRef.current,
+      fotoProfil: dataUrl ?? undefined,
+      diubah: new Date().toISOString(),
+    };
+    pengaturanRef.current = pengaturanBaru;
+    setPengaturan(pengaturanBaru);
+    simpanPengaturan(pengaturanBaru);
+    jadwalkanAutoSync();
+  }, [jadwalkanAutoSync]);
+
   const handleSimpanProfilPelapor = useCallback((p: ProfilPelapor) => {
+    profilPelaporRef.current = p;
     setProfilPelapor(p);
     simpanProfilPelapor(p);
     jadwalkanAutoSync();
@@ -1630,18 +1834,26 @@ export default function App() {
     setCurrentView("tambah");
   };
 
-  // Otomatis sinkronkan Aset.json ke Google Drive saat ada perubahan jika sesi aktif
+  // Otomatis sinkronkan Aset.json ke Google Drive saat ada perubahan jika sesi aktif dan isi Drive sudah ditarik lengkap
   const autoSimpanAsetKeDrive = useCallback(
     async (asetTerbaru: AsetItem[]) => {
+      const sesiVersi = sesiAkunVersionRef.current;
       try {
         const token = await getAccessToken();
-        if (!token) return;
+        if (!token || sesiVersi !== sesiAkunVersionRef.current) return;
         const status = cekStatusSesiGoogle();
         if (!status.aktif) return;
+
+        // Jangan menimpa Aset.json di Drive sebelum tarik lengkap di sesi ini selesai
+        if (!sudahTarikLengkap()) {
+          jadwalkanAutoSync();
+          return;
+        }
 
         let folderId = driveContents?.folder?.id;
         if (!folderId) {
           const folder = await cariFolderKeuangan(token);
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           if (folder) folderId = folder.id;
         }
 
@@ -1652,6 +1864,7 @@ export default function App() {
             driveContents?.fileAset?.id || null,
             asetTerbaru
           );
+          if (sesiVersi !== sesiAkunVersionRef.current) return;
           if (driveContents && !driveContents.fileAset) {
             setDriveContents({
               ...driveContents,
@@ -1665,7 +1878,7 @@ export default function App() {
         console.warn("Auto-sync aset ke Drive:", e.message);
       }
     },
-    [driveContents]
+    [driveContents, jadwalkanAutoSync]
   );
 
   // Asset CRUD handlers
@@ -1889,6 +2102,36 @@ export default function App() {
             bulanTerpilih={bulanTerpilih}
             onPilihBulan={setBulanTerpilih}
             transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
+            profilPengguna={
+              lihatKeluarga
+                ? {
+                    nama: lihatKeluarga.salinan.pemilik.nama,
+                    email: "Mode hanya lihat · Keluarga",
+                    foto: null,
+                    driveTerhubung: true,
+                  }
+                : {
+                    nama:
+                      akunTitikTapak?.nama ||
+                      googleUser?.displayName ||
+                      profilPelapor.nama?.trim() ||
+                      "Pengguna Lokal",
+                    email:
+                      akunTitikTapak?.email ||
+                      googleUser?.email ||
+                      "Ketuk untuk kelola profil & Google Drive",
+                    foto: fotoProfil || googleUser?.photoURL || null,
+                    driveTerhubung: Boolean(googleUser),
+                  }
+            }
+            onBukaAkun={() => {
+              setLihatKeluarga(null);
+              setArahGeser(null);
+              setBukaAkunSaya(true);
+              setLastActiveTab("saya");
+              setCurrentView("saya");
+              window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+            }}
           />
 
           <main className="container" data-geser={arahGeser ?? undefined}>
@@ -2087,6 +2330,10 @@ export default function App() {
                   onHapusPenyusutan={handleHapusPenyusutan}
                   bukaDepresiasi={bukaDepresiasiSaya}
                   onDepresiasiDibuka={() => setBukaDepresiasiSaya(false)}
+                  fotoProfil={fotoProfil}
+                  onUbahFotoProfil={handleUbahFotoProfil}
+                  bukaAkun={bukaAkunSaya}
+                  onAkunDibuka={() => setBukaAkunSaya(false)}
                 />
               </div>
             )}
@@ -2109,11 +2356,14 @@ export default function App() {
                 onBatalEdit={() => {
                   setEditTransaksi(null);
                   setInitialScanMode(null);
+                  setInitialScanFile(null);
                   setTargetTabunganAwalId("");
                   setCurrentView(lastActiveTab);
                 }}
                 initialScanMode={initialScanMode}
                 onResetInitialScanMode={() => setInitialScanMode(null)}
+                initialScanFile={initialScanFile}
+                onResetInitialScan={() => setInitialScanFile(null)}
                 daftarTransaksi={transaksi}
                 daftarTargetTabungan={daftarTargetTabungan}
                 targetTabunganAwalId={targetTabunganAwalId}
@@ -2190,45 +2440,58 @@ export default function App() {
             </div>
 
             <p className="help" style={{ margin: "0 0 16px", fontSize: "0.85rem" }}>
-              Pilih metode pencatatan pengeluaran:
+              Pilih metode pencatatan transaksi:
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <button
-                type="button"
-                className="btn-pilihan-tambah"
-                onClick={() => {
-                  setModalPilihanTambahBuka(false);
-                  setInitialScanMode("kamera");
-                  setEditTransaksi(null);
-                  setCurrentView("tambah");
-                }}
-              >
+              <label className="btn-pilihan-tambah">
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setModalPilihanTambahBuka(false);
+                    setInitialScanMode(null);
+                    setInitialScanFile(file);
+                    setEditTransaksi(null);
+                    setCurrentView("tambah");
+                  }}
+                />
                 <span className="pilihan-ikon"><Simbol e="📸" /></span>
                 <div className="pilihan-teks">
-                  <strong>Ambil Foto Struk (Kamera)</strong>
-                  <span>Foto struk kasir, dibaca &amp; diinput otomatis oleh OCR lokal tanpa kuota</span>
+                  <strong>Foto / Scan Struk (Kamera HP)</strong>
+                  <span>Buka kamera bawaan HP untuk foto atau scan struk langsung ke pengeluaran</span>
                 </div>
                 <span className="pilihan-panah"><Simbol e="→" /></span>
-              </button>
+              </label>
 
-              <button
-                type="button"
-                className="btn-pilihan-tambah"
-                onClick={() => {
-                  setModalPilihanTambahBuka(false);
-                  setInitialScanMode("galeri");
-                  setEditTransaksi(null);
-                  setCurrentView("tambah");
-                }}
-              >
+              <label className="btn-pilihan-tambah">
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setModalPilihanTambahBuka(false);
+                    setInitialScanMode(null);
+                    setInitialScanFile(file);
+                    setEditTransaksi(null);
+                    setCurrentView("tambah");
+                  }}
+                />
                 <span className="pilihan-ikon"><Simbol e="🖼" /></span>
                 <div className="pilihan-teks">
-                  <strong>Unggah Foto Struk (Galeri)</strong>
-                  <span>Pilih foto struk belanja yang ada di galeri ponsel Anda</span>
+                  <strong>Pilih Foto / Scan Struk (Galeri)</strong>
+                  <span>Pilih foto atau hasil scan struk dari galeri HP untuk masuk ke pengeluaran</span>
                 </div>
                 <span className="pilihan-panah"><Simbol e="→" /></span>
-              </button>
+              </label>
 
               <button
                 type="button"
@@ -2236,6 +2499,7 @@ export default function App() {
                 onClick={() => {
                   setModalPilihanTambahBuka(false);
                   setInitialScanMode(null);
+                  setInitialScanFile(null);
                   setEditTransaksi(null);
                   setCurrentView("tambah");
                 }}

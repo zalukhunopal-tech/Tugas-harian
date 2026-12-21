@@ -5,7 +5,7 @@ import { User } from "firebase/auth";
 import { Transaksi } from "../types";
 import { labelKategori } from "../lib/constants";
 import { KeuanganDriveContents } from "../lib/gdriveSync";
-import { AkunGoogleTersimpan, cekStatusSesiGoogle } from "../lib/googleAuth";
+import { AkunGoogleTersimpan, cekStatusSesiGoogle, cekStatusTokenAkun } from "../lib/googleAuth";
 import { TombolSinkron } from "./TombolSinkron";
 
 interface PanelDriveProps {
@@ -30,6 +30,7 @@ interface PanelDriveProps {
   onHapusAkun?: (emailOrUid: string) => Promise<void>;
   syncStatusPesan: string;
   transaksi: Transaksi[];
+  fotoProfil?: string | null;
 }
 
 const Avatar: React.FC<{ foto?: string | null; nama?: string | null; email?: string | null; ukuran: number }> = ({ foto, nama, email, ukuran }) =>
@@ -82,6 +83,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
   onHapusAkun,
   syncStatusPesan,
   transaksi,
+  fotoProfil,
 }) => {
   const sinkronkan = onSinkronkan ?? (async () => {
     await onTarikDariDrive();
@@ -90,37 +92,44 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
   });
   const statusSesi = cekStatusSesiGoogle();
   const perluPerpanjang = Boolean(googleUser) && (!statusSesi.tokenAktif || statusSesi.perluPembaruanToken || syncStatusPesan?.includes("401"));
-  const akunLain = googleUser ? daftarAkunGoogle.filter((a) => a.email !== googleUser.email) : daftarAkunGoogle;
+  const akunLain = googleUser
+    ? daftarAkunGoogle.filter((a) => (a.email || a.uid).toLowerCase() !== (googleUser.email || googleUser.uid).toLowerCase())
+    : daftarAkunGoogle;
 
   const daftarAkunTersimpan = (
     <div className="sinkron-akun-daftar" data-testid="akun-lain">
-      {akunLain.map((akun) => (
-        <div className="sinkron-akun-baris" key={akun.uid || akun.email}>
-          <Avatar foto={akun.photoURL} nama={akun.displayName} email={akun.email} ukuran={32} />
-          <div className="sinkron-akun-teks">
-            <strong>{akun.displayName || akun.email || "Pengguna Google"}</strong>
-            <span>{akun.email}</span>
-          </div>
-          <div className="sinkron-akun-aksi">
-            <button type="button" className={googleUser ? "btn-small" : "btn-small btn-primary"} onClick={() => onBeralihAkun && void onBeralihAkun(akun.email || akun.uid)}>
-              {googleUser ? "Ganti Akun" : "Aktifkan"}
-            </button>
-            {onHapusAkun && (
-              <button
-                type="button"
-                className="btn-small btn-delete"
-                title="Hapus akun dan datanya dari perangkat ini"
-                aria-label="Hapus akun dan datanya dari perangkat ini"
-                onClick={() => {
-                  if (window.confirm(`Hapus akun ${akun.email} dan data lokalnya dari perangkat ini?`)) void onHapusAkun(akun.email || akun.uid);
-                }}
-              >
-                <Simbol e="✕" />
+      {akunLain.map((akun) => {
+        const stAkun = cekStatusTokenAkun(akun);
+        return (
+          <div className="sinkron-akun-baris" key={akun.uid || akun.email}>
+            <Avatar foto={akun.photoURL} nama={akun.displayName} email={akun.email} ukuran={32} />
+            <div className="sinkron-akun-teks">
+              <strong>{akun.displayName || akun.email || "Pengguna Google"}</strong>
+              <span>
+                {akun.email} · {stAkun.tokenAktif ? "Siap sinkron" : "Perlu perbarui akses"}
+              </span>
+            </div>
+            <div className="sinkron-akun-aksi">
+              <button type="button" className={googleUser ? "btn-small" : "btn-small btn-primary"} onClick={() => onBeralihAkun && void onBeralihAkun(akun.email || akun.uid)}>
+                {googleUser ? "Ganti Akun" : "Aktifkan"}
               </button>
-            )}
+              {onHapusAkun && (
+                <button
+                  type="button"
+                  className="btn-small btn-delete"
+                  title="Hapus akun dan datanya dari perangkat ini"
+                  aria-label="Hapus akun dan datanya dari perangkat ini"
+                  onClick={() => {
+                    if (window.confirm(`Hapus akun ${akun.email} dan data lokalnya dari perangkat ini?`)) void onHapusAkun(akun.email || akun.uid);
+                  }}
+                >
+                  <Simbol e="✕" />
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 
@@ -168,7 +177,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
       ) : (
         <>
           <div className="sinkron-akun" data-testid="akun-aktif">
-            <Avatar foto={googleUser.photoURL} nama={googleUser.displayName} email={googleUser.email} ukuran={44} />
+            <Avatar foto={fotoProfil || googleUser.photoURL} nama={googleUser.displayName} email={googleUser.email} ukuran={44} />
             <div className="sinkron-akun-teks">
               <span className="sinkron-akun-nama">
                 <strong>{googleUser.displayName || "Pengguna Google"}</strong>

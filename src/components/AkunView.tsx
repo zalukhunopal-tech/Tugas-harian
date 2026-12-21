@@ -1,14 +1,33 @@
-import React, { useState } from "react";
-import { ChevronDown, ChevronUp, Cloud, Download, IdCard, LogOut, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  Cloud,
+  Download,
+  IdCard,
+  Image as ImageIcon,
+  LogOut,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { KartuPembaruanAplikasi } from "./KartuPembaruanAplikasi";
 import { InstalAplikasiView } from "./InstalAplikasiView";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
+import { ambilInisialNama, kompresFotoProfil } from "../lib/fotoProfil";
 
 interface Props {
   akun: AkunTitikTapak | null;
   /** True bila server Titik Tapak sudah diatur di build ini. */
   masukAktif: boolean;
   emailGoogle?: string | null;
+  namaGoogle?: string | null;
+  fotoGoogle?: string | null;
+  fotoProfil?: string | null;
+  namaPelapor?: string | null;
+  onUbahFotoProfil?: (dataUrl: string | null) => void;
   jumlahTransaksi: number;
   jumlahAset: number;
   onKeluarAkun: () => void;
@@ -20,16 +39,16 @@ interface Props {
 
 const KATA_KONFIRMASI = "RESET";
 
-function inisial(nama: string): string {
-  const bagian = nama.trim().split(/\s+/).filter(Boolean);
-  return ((bagian[0]?.[0] ?? "") + (bagian[1]?.[0] ?? "")).toUpperCase() || "?";
-}
-
-/** Menu Akun: siapa yang masuk, pembaruan dan instal aplikasi, isi profil, keluar, dan reset ulang data di perangkat ini. */
+/** Menu Akun: siapa yang masuk, ganti foto profil, pembaruan dan instal aplikasi, isi profil, keluar, dan reset ulang data di perangkat ini. */
 export const AkunView: React.FC<Props> = ({
   akun,
   masukAktif,
   emailGoogle,
+  namaGoogle,
+  fotoGoogle,
+  fotoProfil,
+  namaPelapor,
+  onUbahFotoProfil,
   jumlahTransaksi,
   jumlahAset,
   onKeluarAkun,
@@ -41,6 +60,46 @@ export const AkunView: React.FC<Props> = ({
   const [memproses, setMemproses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [instalTerbuka, setInstalTerbuka] = useState(false);
+  const [memprosesFoto, setMemprosesFoto] = useState(false);
+  const [statusFoto, setStatusFoto] = useState<string | null>(null);
+  const [galatFoto, setGalatFoto] = useState<string | null>(null);
+  const [fotoGagal, setFotoGagal] = useState(false);
+
+  const fotoAktif = fotoProfil || fotoGoogle || null;
+  const namaTampil = akun?.nama || namaGoogle || namaPelapor?.trim() || "Pengguna Lokal";
+  const emailTampil =
+    akun?.email ||
+    emailGoogle ||
+    (masukAktif
+      ? "Masuk lewat layar pembuka atau hubungkan Google Drive."
+      : "Hubungkan Google Drive untuk sinkronisasi akun.");
+
+  useEffect(() => {
+    setFotoGagal(false);
+  }, [fotoAktif]);
+
+  const handlePilihFoto = async (file: File | undefined) => {
+    if (!file || !onUbahFotoProfil) return;
+    setMemprosesFoto(true);
+    setGalatFoto(null);
+    setStatusFoto(null);
+    try {
+      const dataUrl = await kompresFotoProfil(file, 256);
+      onUbahFotoProfil(dataUrl);
+      setStatusFoto("Foto profil diperbarui.");
+    } catch (e) {
+      setGalatFoto(e instanceof Error ? e.message : "Gagal memproses foto profil.");
+    } finally {
+      setMemprosesFoto(false);
+    }
+  };
+
+  const handleHapusFoto = () => {
+    if (!onUbahFotoProfil) return;
+    setGalatFoto(null);
+    onUbahFotoProfil(null);
+    setStatusFoto(fotoGoogle ? "Kembali memakai foto akun Google." : "Foto profil kustom dihapus.");
+  };
 
   const tutupDialog = () => {
     if (memproses) return;
@@ -65,21 +124,96 @@ export const AkunView: React.FC<Props> = ({
 
   return (
     <div className="akun-view">
-      <div className="akun-kepala">
-        <span className="akun-avatar" aria-hidden="true">
-          {akun ? inisial(akun.nama) : <IdCard size={20} />}
-        </span>
-        <div className="akun-identitas">
-          <strong>{akun ? akun.nama : "Belum masuk akun Titik Tapak"}</strong>
-          <span>
-            {akun
-              ? akun.email
-              : masukAktif
-                ? "Masuk lewat layar pembuka."
-                : "Masuk dengan Titik Tapak belum diaktifkan di versi ini."}
-          </span>
-          {akun?.organisasi && <span>{akun.organisasi}</span>}
+      <div className="akun-profil-kartu">
+        <div className="akun-profil-kartu__atas">
+          <div className="akun-avatar-wrap">
+            <span className="akun-avatar akun-avatar--besar" aria-hidden="true">
+              {fotoAktif && !fotoGagal ? (
+                <img
+                  src={fotoAktif}
+                  alt=""
+                  width={68}
+                  height={68}
+                  decoding="async"
+                  onError={() => setFotoGagal(true)}
+                />
+              ) : namaTampil !== "Pengguna Lokal" ? (
+                ambilInisialNama(namaTampil)
+              ) : (
+                <IdCard size={24} />
+              )}
+            </span>
+            {onUbahFotoProfil && (
+              <span className="akun-avatar-badge" aria-hidden="true">
+                <Camera size={12} strokeWidth={2.4} />
+              </span>
+            )}
+          </div>
+          <div className="akun-identitas">
+            <strong>{namaTampil}</strong>
+            <span>{emailTampil}</span>
+            {akun?.organisasi && <span className="akun-identitas__org">{akun.organisasi}</span>}
+          </div>
         </div>
+
+        {onUbahFotoProfil && (
+          <div className="akun-foto-blok">
+            <div className="akun-foto-aksi">
+              <label className="btn-secondary akun-foto-btn">
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  style={{ display: "none" }}
+                  disabled={memprosesFoto}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void handlePilihFoto(file);
+                  }}
+                />
+                <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>{memprosesFoto ? "Memproses…" : "Kamera HP"}</span>
+              </label>
+              <label className="btn-secondary akun-foto-btn">
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  disabled={memprosesFoto}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void handlePilihFoto(file);
+                  }}
+                />
+                <ImageIcon size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>Pilih Galeri</span>
+              </label>
+              {fotoProfil && (
+                <button
+                  type="button"
+                  className="btn-secondary akun-foto-btn akun-foto-btn--hapus"
+                  onClick={handleHapusFoto}
+                  disabled={memprosesFoto}
+                >
+                  <Trash2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Hapus Foto</span>
+                </button>
+              )}
+            </div>
+            {statusFoto && (
+              <p className="akun-foto-status" role="status" aria-live="polite">
+                {statusFoto}
+              </p>
+            )}
+            {galatFoto && (
+              <p className="akun-foto-galat" role="alert">
+                {galatFoto}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <ul className="akun-info">

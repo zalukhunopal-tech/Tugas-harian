@@ -1117,22 +1117,45 @@ label {
   color: var(--muted);
 }
 
-input,
-select {
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 9px 10px;
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-input:focus,
-select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.45;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 /* Profil Pelapor Dana Kegiatan Form (1 kolom di mobile, 2x2 sejajar di PC) */
@@ -1190,7 +1213,7 @@ select:focus {
 .segmented-options {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 3px;
   gap: 3px;
 }
@@ -1199,6 +1222,8 @@ select:focus {
   flex: 1;
   position: relative;
   cursor: pointer;
+  border-radius: 7px;
+  overflow: hidden;
 }
 
 .segmented-options input {
@@ -1206,13 +1231,15 @@ select:focus {
   opacity: 0;
   width: 1px;
   height: 1px;
+  min-width: 1px;
+  min-height: 1px;
 }
 
 .segmented-options span {
   display: block;
   text-align: center;
   padding: 6px 6px;
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--text);
   font-size: 0.9rem;
   white-space: nowrap;
@@ -1225,8 +1252,8 @@ select:focus {
 }
 
 .segmented-options input:focus-visible + span {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 button {
@@ -2056,13 +2083,18 @@ button {
     font-size: 12px;
   }
 
-  input,
-  select {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
     padding: 10px 12px;
     font-size: 14px;
-    border-radius: 8px;
+    border-radius: 10px;
     min-height: 44px;
     box-sizing: border-box;
+  }
+
+  textarea {
+    min-height: 76px;
   }
 
   .btn-primary,
@@ -12253,3 +12285,632 @@ button {
 .akun-kartu__instal {
   margin-top: 6px;
 }
+
+/* ==========================================================================
+   Perbaikan Kotak Tunggal, Sudut Ketukan/Fokus Melengkung, Profil Topbar,
+   Strip Kamera Struk, Talangan Baru, & Ganti Foto Profil di Menu Akun
+   ========================================================================== */
+
+button,
+a,
+label,
+summary,
+input,
+select,
+textarea,
+[role="button"],
+[role="switch"],
+[role="radio"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Samakan lengkungan kotak pemicu (label/summary) dengan kotak di dalamnya supaya saat diketuk tidak tampak sudut petak. */
+.tf-pill-group label {
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.tf-more__summary {
+  border-radius: 13px;
+}
+
+.tf-more[open] > .tf-more__summary {
+  border-radius: 13px 13px 0 0;
+}
+
+.folder summary {
+  border-radius: 14px;
+}
+
+.folder[open] > summary {
+  border-radius: 14px 14px 0 0;
+}
+
+.dkf-disclosure summary {
+  border-radius: 10px;
+}
+
+.sinkron-lanjut summary {
+  border-radius: 12px;
+}
+
+.dep-centang__baris {
+  border-radius: 12px;
+}
+
+.bulan-label input {
+  border-radius: inherit;
+}
+
+.btn-pilihan-tambah {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible,
+.btn-pilihan-tambah:focus-within,
+.tf-scan-strip__btn:focus-within,
+.akun-foto-btn:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* Pastikan kotak dialog formulir di HP/tablet tidak menampilkan bingkai sudut petak di belakang #kartu-form yang melengkung. */
+@media (max-width: 1023.98px) {
+  .tambah-dialog-box {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Baris profil pengguna di atas pemilih bulan pada Topbar */
+.topbar-profil-row {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.topbar-profil-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px 6px 7px;
+  margin: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, var(--track));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.topbar-profil-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.topbar-profil-btn:active {
+  transform: scale(0.992);
+}
+
+.topbar-profil-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.topbar-profil-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.topbar-profil-inisial {
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.topbar-profil-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.topbar-profil-nama {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-profil-email {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-profil-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--track) 82%, transparent);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.topbar-profil-status.is-terhubung {
+  color: var(--masuk, #10b981);
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.topbar-profil-titik {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+@media (max-width: 360px) {
+  .topbar-profil-btn {
+    padding: 5px 8px 5px 6px;
+    gap: 8px;
+  }
+
+  .topbar-profil-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.76rem;
+  }
+
+  .topbar-profil-nama {
+    font-size: 0.8rem;
+  }
+
+  .topbar-profil-email {
+    font-size: 0.68rem;
+  }
+
+  .topbar-profil-status {
+    padding: 3px 6px;
+    font-size: 0.66rem;
+  }
+}
+
+/* Strip aksi cepat Scan Struk lewat Kamera HP & Galeri di formulir Pengeluaran */
+.tf-scan-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.tf-scan-strip__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+
+.tf-scan-strip__judul {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tf-scan-strip__sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.tf-scan-strip__aksi {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tf-scan-strip__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.tf-scan-strip__btn:hover {
+  border-color: var(--accent);
+}
+
+.tf-scan-strip__btn:active {
+  transform: scale(0.98);
+}
+
+.tf-scan-strip__btn--utama {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+@media (max-width: 480px) {
+  .tf-scan-strip__aksi {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Desain baru kartu Talangan (perlu diganti) */
+.tf-talangan {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, var(--track));
+  overflow: hidden;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tf-talangan--aktif {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.tf-talangan__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 13px;
+  user-select: none;
+}
+
+.tf-talangan__kiri {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tf-talangan__ikon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.tf-talangan--aktif .tf-talangan__ikon {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.tf-talangan__teks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tf-talangan__judul {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.tf-talangan__sub {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* Toggle Switch Pill */
+.tf-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.tf-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-width: 1px;
+  min-height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.tf-switch__track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 32%, var(--track));
+  border: 1px solid var(--border);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+}
+
+.tf-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tf-switch__input:checked + .tf-switch__track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tf-switch__input:checked + .tf-switch__track .tf-switch__thumb {
+  transform: translateX(20px);
+}
+
+.tf-switch__input:focus-visible + .tf-switch__track {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.tf-talangan__isi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.tf-talangan__status-blok,
+.tf-talangan__ket {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tf-talangan__label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0;
+}
+
+.tf-talangan__status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tf-talangan__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.tf-talangan__pill:active {
+  transform: scale(0.98);
+}
+
+.tf-talangan__pill--belum.is-active {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.58);
+  color: var(--keluar, #ef4444);
+}
+
+.tf-talangan__pill--sudah.is-active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.58);
+  color: var(--masuk, #10b981);
+}
+
+@media (max-width: 340px) {
+  .tf-talangan__pill {
+    font-size: 0.74rem;
+    padding: 7px 6px;
+    gap: 4px;
+  }
+}
+
+/* Kartu Profil & Ganti Foto Profil di Menu Akun */
+.akun-profil-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, var(--track));
+}
+
+.akun-profil-kartu__atas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.akun-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.akun-avatar--besar {
+  width: 68px;
+  height: 68px;
+  font-size: 1.3rem;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.akun-avatar--besar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.akun-avatar-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  border: 2px solid var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.akun-identitas__org {
+  font-size: 0.76rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.akun-foto-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.akun-foto-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.akun-foto-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin: 0;
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+  flex: 1 1 110px;
+}
+
+.akun-foto-btn--hapus {
+  color: var(--keluar, #ef4444);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.akun-foto-status {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--masuk, #10b981);
+}
+
+.akun-foto-galat {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--keluar, #ef4444);
+}
+
+/* Aksi kamera langsung & galeri di PemindaiKode */
+.pemindai-foto-aksi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 340px) {
+  .pemindai-foto-aksi {
+    grid-template-columns: 1fr;
+  }
+}
+
