@@ -98,6 +98,7 @@ import { DataGandaModal, KartuDataGanda } from "./components/DataGandaModal";
 import { cariDataGanda } from "./lib/dataGanda";
 import { bersihkanDataPerangkat } from "./lib/bersihkanPerangkat";
 import { periksaKeberadaanFolder, ringkasSetup, siapkanFolderKeuangan } from "./lib/setupDrive";
+import { PemberitahuanPembaruan } from "./components/PemberitahuanPembaruan";
 import { kumpulkanKeteranganTimesheet, siapkanTimesheetKegiatan, tarikTimesheetSemuaKegiatan } from "./lib/timesheetDrive";
 import { kegiatanDariKaitan, satukanKegiatanKembar } from "./lib/kegiatanSama";
 import {
@@ -1086,6 +1087,65 @@ export default function App() {
 
   tarikDuluRef.current = handleTarikDariDrive;
 
+  // Timesheet di folder Keuangan dibaca ulang otomatis selama aplikasi terbuka: setiap 10 menit dan saat aplikasi dibuka
+  // lagi dari latar belakang. Hanya file yang berubah sejak tarikan terakhir yang dibaca isinya; file timesheet batch baru
+  // langsung menjadi kegiatan. Tanpa ini, perubahan di Drive baru terbaca saat aplikasi ditutup lalu dibuka lagi.
+  const memuatDriveRef = React.useRef(memuatDrive);
+  memuatDriveRef.current = memuatDrive;
+  const folderKeuanganIdRef = React.useRef<string | null>(null);
+  folderKeuanganIdRef.current = driveContents?.folder.id ?? null;
+  const segarTimesheetBerjalanRef = React.useRef(false);
+  const segarTimesheetTerakhirRef = React.useRef(Date.now());
+
+  const segarkanTimesheetDrive = useCallback(async () => {
+    if (segarTimesheetBerjalanRef.current || memuatDriveRef.current || !navigator.onLine) return;
+    if (Date.now() - segarTimesheetTerakhirRef.current < 2 * 60 * 1000) return;
+    const folderId = folderKeuanganIdRef.current;
+    if (!folderId) return;
+    const token = await getAccessToken();
+    if (!token) return;
+    segarTimesheetBerjalanRef.current = true;
+    segarTimesheetTerakhirRef.current = Date.now();
+    try {
+      const contents = await ambilIsiFolderKeuangan(token, folderId);
+      setDriveContents(contents);
+      const ts = await tarikTimesheetSemuaKegiatan(token, contents, daftarKegiatanRef.current);
+      simpanIndeksTimesheet((contents.timesheets ?? []).map((f) => f.name));
+      if (ts.berubah) {
+        daftarKegiatanRef.current = ts.daftar;
+        setDaftarKegiatan(ts.daftar);
+        simpanDaftarKegiatan(ts.daftar);
+        jadwalkanAutoSync();
+        jadwalkanAutoSyncDocx(ts.daftar.map((k) => k.id));
+      }
+      if (ts.ditambahkan.length > 0) {
+        const nama = ts.ditambahkan.map((k) => (k.batch ? `Batch ${k.batch}` : k.nama)).join(", ");
+        setSyncStatus({ pesan: `Timesheet ${nama} terbaca dari folder Keuangan`, status: "sukses" });
+        setTimeout(() => setSyncStatus((prev) => (prev.status === "sukses" ? { pesan: "", status: "idle" } : prev)), 5000);
+      }
+      if (ts.galat.length) console.warn("Sebagian timesheet gagal dibaca ulang:", ts.galat);
+    } catch (err) {
+      console.warn("Gagal membaca ulang timesheet dari Drive:", err);
+    } finally {
+      segarTimesheetBerjalanRef.current = false;
+    }
+  }, [jadwalkanAutoSync, jadwalkanAutoSyncDocx]);
+
+  useEffect(() => {
+    if (!googleUser) return;
+    const saatTerlihat = () => {
+      if (document.visibilityState === "visible") void segarkanTimesheetDrive();
+    };
+    const pewaktu = setInterval(saatTerlihat, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", saatTerlihat);
+    window.addEventListener("online", saatTerlihat);
+    return () => {
+      clearInterval(pewaktu);
+      document.removeEventListener("visibilitychange", saatTerlihat);
+      window.removeEventListener("online", saatTerlihat);
+    };
+  }, [googleUser, segarkanTimesheetDrive]);
+
   const handlePerbaruiAksesDrive = useCallback(async (): Promise<string | null> => {
     setGoogleLoading(true);
     setSyncStatus({ pesan: "Menyambungkan ke Google Drive…", status: "kerja" });
@@ -2067,6 +2127,8 @@ export default function App() {
           </main>
         </div>
       </div>
+
+      <PemberitahuanPembaruan />
 
       <Navbar
         currentView={currentView}

@@ -290,6 +290,7 @@ export interface DataKegiatan {
   timesheetNama?: string;
   timesheetBaris?: BarisTimesheet[]; // salinan Tanggal/Keterangan/Lokasi dari file timesheet, dipakai dokumen perdiem
   timesheetSinkron?: string; // waktu ISO terakhir isi timesheet ditarik
+  timesheetVersiPembaca?: number; // versi pembaca timesheet saat terakhir ditarik; versi baru = baca ulang walau file tidak berubah
   timesheetDibuatApp?: boolean; // file dibuat aplikasi (salinan), jadi tanggal dan jumlahnya boleh diperbarui aplikasi
   timesheetKop?: { proyek?: string; nama?: string; penyetuju?: string }; // isian kop file timesheet, cadangan bila Profil Pelapor kosong
   penandatangan?: { dilaporkanOleh?: string; disetujuiOleh?: string }; // nama penandatangan per kegiatan (prioritas utama dokumen)

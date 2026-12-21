@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Cloud, IdCard, LogOut, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Cloud, Download, IdCard, LogOut, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { KartuPembaruanAplikasi } from "./KartuPembaruanAplikasi";
+import { InstalAplikasiView } from "./InstalAplikasiView";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 
 interface Props {
@@ -23,7 +25,7 @@ function inisial(nama: string): string {
   return ((bagian[0]?.[0] ?? "") + (bagian[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Menu Akun: siapa yang masuk, isi profil, keluar, dan reset ulang data di perangkat ini. */
+/** Menu Akun: siapa yang masuk, pembaruan dan instal aplikasi, isi profil, keluar, dan reset ulang data di perangkat ini. */
 export const AkunView: React.FC<Props> = ({
   akun,
   masukAktif,
@@ -38,6 +40,7 @@ export const AkunView: React.FC<Props> = ({
   const [ketikan, setKetikan] = useState("");
   const [memproses, setMemproses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  const [instalTerbuka, setInstalTerbuka] = useState(false);
 
   const tutupDialog = () => {
     if (memproses) return;
@@ -88,6 +91,32 @@ export const AkunView: React.FC<Props> = ({
           <Cloud size={16} aria-hidden="true" /> Google Drive <b>{emailGoogle ? emailGoogle : "belum masuk"}</b>
         </li>
       </ul>
+
+      <KartuPembaruanAplikasi />
+
+      <section className="akun-kartu" aria-labelledby="judul-instal">
+        <h3 className="akun-kartu__judul" id="judul-instal">
+          <Download size={18} aria-hidden="true" /> Instal aplikasi
+        </h3>
+        <p className="akun-kartu__isi">Pasang di iPhone (PWA) atau unduh APK Android.</p>
+        <div className="akun-kartu__tombol">
+          <button
+            type="button"
+            className="btn-secondary akun-tombol"
+            aria-expanded={instalTerbuka}
+            aria-controls="isi-instal"
+            onClick={() => setInstalTerbuka((v) => !v)}
+          >
+            {instalTerbuka ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+            {instalTerbuka ? "Tutup panduan instal" : "Buka panduan instal"}
+          </button>
+        </div>
+        {instalTerbuka && (
+          <div id="isi-instal" className="akun-kartu__instal">
+            <InstalAplikasiView />
+          </div>
+        )}
+      </section>
 
       <h3 className="akun-subjudul">Profil</h3>
       <div className="akun-profil">{children}</div>

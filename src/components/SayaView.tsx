@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, CalendarClock, Cloud, Download, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Palette, Plus, Repeat, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Palette, Plus, Repeat, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
 import { KARAKTER, PROFIL_PELAPOR_DEFAULT, hariIni, labelKategori } from "../lib/constants";
@@ -17,7 +17,6 @@ import { itemPerluPeringatan } from "../lib/penyusutan";
 import { KeluargaView } from "./KeluargaView";
 import { HasilKirim, KeluarDriveModal } from "./KeluarDriveModal";
 import { adaDataDiPerangkat } from "../lib/bersihkanPerangkat";
-import { InstalAplikasiView } from "./InstalAplikasiView";
 import { AkunView } from "./AkunView";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
@@ -90,7 +89,7 @@ interface SayaViewProps {
 }
 
 /** Aplikasi-aplikasi di tab Saya: tiap pilihan tampil sebagai ikon di layar utama, lalu membuka isinya satu per satu. */
-type IdAplikasi = "akun" | "instal" | "drive" | "laporan" | "depresiasi" | "keluarga" | "tema" | "rutin" | "kunci";
+type IdAplikasi = "akun" | "drive" | "laporan" | "depresiasi" | "keluarga" | "tema" | "rutin" | "kunci";
 
 interface AplikasiSaya {
   id: IdAplikasi;
@@ -508,17 +507,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
     {
       id: "akun",
       nama: "Akun",
-      status: akunTitikTapak ? akunTitikTapak.nama : "profil & reset data",
+      status: akunTitikTapak ? akunTitikTapak.nama : "profil, pembaruan & instal",
       ikon: UserRound,
       warna: ["#0ea5e9", "#2563eb"],
       titik: akunTitikTapak ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
-    },
-    {
-      id: "instal",
-      nama: "Instal aplikasi",
-      status: "iPhone atau Android",
-      ikon: Download,
-      warna: ["#22c55e", "#15803d"],
     },
     {
       id: "drive",
@@ -777,7 +769,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     onLihatAplikasi={onLihatAplikasiKeluarga}
                   />
                 )}
-                {aplikasiAktif.id === "instal" && <InstalAplikasiView />}
                 {aplikasiAktif.id === "akun" && (
                   <AkunView
                     akun={akunTitikTapak}

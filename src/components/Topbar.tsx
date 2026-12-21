@@ -29,7 +29,8 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   const [tahun, bulanAngka] = bulanTerpilih.split("-").map(Number);
   const tanggalObj = new Date(tahun, bulanAngka - 1, 1);
-  const teksBulan = namaBulanPendek.format(tanggalObj);
+  // Bulan terpilih ditulis lengkap (mis. "Desember"); bulan tetangga tetap singkat.
+  const teksBulan = new Intl.DateTimeFormat("id-ID", { month: "long" }).format(tanggalObj);
   // Nama bulan tetangga (sebelum dan sesudah) ditampilkan di kiri-kanan pemilih supaya jelas ke mana panah membawa.
   const bulanSebelum = namaBulanPendek.format(new Date(tahun, bulanAngka - 2, 1));
   const bulanSesudah = namaBulanPendek.format(new Date(tahun, bulanAngka, 1));

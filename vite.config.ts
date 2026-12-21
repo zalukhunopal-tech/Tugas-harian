@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": versi baru diunduh diam-diam, lalu aplikasi menampilkan "Versi baru siap" (lib/pembaruanAplikasi.ts).
+      registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
         id: "/",
@@ -43,7 +44,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        skipWaiting: true,
+        // Service worker baru menunggu sampai pengguna mengetuk "Muat ulang" (atau aplikasi dibuka lagi).
+        skipWaiting: false,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],

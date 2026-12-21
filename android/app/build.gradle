@@ -16,12 +16,18 @@ android {
         // Nomor versi dari workflow build-android (nomor run GitHub Actions); build lokal memakai 1.
         versionCode((System.getenv("KEUANGAN_VERSION_CODE") ?: "1").toInteger())
         versionName("1.0." + (System.getenv("KEUANGAN_VERSION_CODE") ?: "0"))
+        // Sidik bagian native (android/, capacitor.config.ts, versi plugin Capacitor) dari workflow build-android.
+        // Paket web hanya dipakai bila sidiknya sama dengan APK terpasang; bila beda, APK baru yang diminta.
+        buildConfigField("String", "SIDIK_NATIVE", "\"" + (System.getenv("KEUANGAN_SIDIK_NATIVE") ?: "lokal").replaceAll("[^A-Za-z0-9]", "") + "\"")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig true
     }
     // Kunci tanda tangan dari variabel lingkungan (diisi workflow dari GitHub Secrets). Kunci yang sama harus
     // dipakai untuk setiap rilis: Android menolak memasang APK baru di atas APK dengan kunci berbeda.
