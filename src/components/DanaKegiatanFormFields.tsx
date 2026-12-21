@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Simbol } from "./Simbol";
+import { Car, CornerDownRight, Folder, Hotel, House, MapPin, Package, Users, Utensils } from "lucide-react";
 import {
   DataKegiatan,
   JenisBukti,
@@ -575,7 +577,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
     <div className="dkf-section dkf-dok-panel" data-testid="dokumen-pendukung-upload">
       <div className="dkf-section__head">
         <div>
-          <span className="dkf-section__title">🪪 Dokumen Pendukung Klaim SPJ</span>
+          <span className="dkf-section__title"><Simbol e="🪪" /> Dokumen Pendukung Klaim SPJ</span>
           <p className="dkf-section__sub">
             KTP/STNK/SIM/NPWP dicetak bersebelahan space bukti bayar; tiket/boarding pass/dokumen lainnya disusun satu lembar bersama bukti bayar.
           </p>
@@ -585,7 +587,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             className={`dkf-pill ${wajibTerpenuhi === wajibSlot.length ? "dkf-pill--ok" : "dkf-pill--warn"}`}
           >
             {wajibTerpenuhi === wajibSlot.length
-              ? `✓ ${wajibTerpenuhi}/${wajibSlot.length} lengkap`
+              ? <><Simbol e="✓" /> {wajibTerpenuhi}/{wajibSlot.length} lengkap</>
               : `${wajibTerpenuhi}/${wajibSlot.length} wajib`}
           </span>
         )}
@@ -604,10 +606,10 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               <div className="dkf-dok-slot__top">
                 <div className="dkf-dok-slot__info">
                   <div className="dkf-dok-slot__title-row">
-                    <span className="dkf-dok-slot__icon" aria-hidden="true">{slot.ikon}</span>
+                    <span className="dkf-dok-slot__icon" aria-hidden="true"><Simbol e={slot.ikon} /></span>
                     <strong className="dkf-dok-slot__label">{slot.label}</strong>
                     {terunggah.length > 0 ? (
-                      <span className="dkf-badge dkf-badge--ok">✓ {terunggah.length}</span>
+                      <span className="dkf-badge dkf-badge--ok"><Simbol e="✓" /> {terunggah.length}</span>
                     ) : slot.wajib ? (
                       <span className="dkf-badge dkf-badge--req">Wajib</span>
                     ) : (
@@ -619,7 +621,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
 
                 <div className="dkf-dok-slot__actions">
                   <label className="dkf-upload-btn" title={`Ambil foto ${slot.label} dari kamera`}>
-                    <span>📷</span>
+                    <span><Simbol e="📷" /></span>
                     <span>Kamera</span>
                     <input
                       type="file"
@@ -631,7 +633,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                     />
                   </label>
                   <label className="dkf-upload-btn dkf-upload-btn--primary" title={`Unggah file ${slot.label}`}>
-                    <span>📁</span>
+                    <span><Simbol ikon={Folder} /></span>
                     <span>{sedangMuat ? "Memproses…" : "Unggah"}</span>
                     <input
                       type="file"
@@ -652,7 +654,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                     return (
                       <div key={doc.id} className="dkf-dok-thumb">
                         {isPdf ? (
-                          <div className="dkf-dok-thumb__pdf">📄 PDF</div>
+                          <div className="dkf-dok-thumb__pdf"><Simbol e="📄" /> PDF</div>
                         ) : (
                           <img src={doc.dataUrl || doc.driveLink} alt={doc.label} />
                         )}
@@ -663,7 +665,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                           aria-label={`Hapus ${doc.label}`}
                           onClick={() => handleHapusDokumenPendukung(doc.id)}
                         >
-                          ✕
+                          <Simbol e="✕" />
                         </button>
                       </div>
                     );
@@ -678,9 +680,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
         {dokumenTambahanLuarSlot.length > 0 && (
           <div className="dkf-dok-slot dkf-dok-slot--ada">
             <div className="dkf-dok-slot__title-row">
-              <span>📎</span>
+              <span><Simbol e="📎" /></span>
               <strong className="dkf-dok-slot__label">Dokumen Pendukung Tambahan</strong>
-              <span className="dkf-badge dkf-badge--ok">✓ {dokumenTambahanLuarSlot.length}</span>
+              <span className="dkf-badge dkf-badge--ok"><Simbol e="✓" /> {dokumenTambahanLuarSlot.length}</span>
             </div>
             <div className="dkf-dok-thumbs">
               {dokumenTambahanLuarSlot.map((doc) => {
@@ -688,7 +690,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 return (
                   <div key={doc.id} className="dkf-dok-thumb">
                     {isPdf ? (
-                      <div className="dkf-dok-thumb__pdf">📄 PDF</div>
+                      <div className="dkf-dok-thumb__pdf"><Simbol e="📄" /> PDF</div>
                     ) : (
                       <img src={doc.dataUrl || doc.driveLink} alt={doc.label} />
                     )}
@@ -701,7 +703,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       aria-label={`Hapus ${doc.label}`}
                       onClick={() => handleHapusDokumenPendukung(doc.id)}
                     >
-                      ✕
+                      <Simbol e="✕" />
                     </button>
                   </div>
                 );
@@ -838,7 +840,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           onClick={handleTerapkanSubtotalRincian}
           title="Salin hasil perkalian ke kolom Jumlah Utama"
         >
-          ✓ Pakai Rp{formatRupiah(subtotalRincian).replace("Rp", "")}
+          <Simbol e="✓" /> Pakai Rp{formatRupiah(subtotalRincian).replace("Rp", "")}
         </button>
       )}
     </div>
@@ -858,9 +860,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       }}
     >
       <div>
-        <span>📍 {kegiatanTerpilih.lokasi || "Lokasi Lapangan"}</span>
+        <span><Simbol ikon={MapPin} /> {kegiatanTerpilih.lokasi || "Lokasi Lapangan"}</span>
         <span style={{ margin: "0 6px" }}>•</span>
-        <span>📅 {kegiatanTerpilih.tanggalMulai} s.d {kegiatanTerpilih.tanggalSelesai}</span>
+        <span><Simbol e="📅" /> {kegiatanTerpilih.tanggalMulai} s.d {kegiatanTerpilih.tanggalSelesai}</span>
       </div>
       <p className="catatan-spj-fisik" style={{ margin: "4px 0 0", fontSize: "0.72rem", color: "var(--muted)" }}>
         {CATATAN_SPJ_FISIK}
@@ -884,13 +886,13 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             className="dkf-ketentuan-btn"
             onClick={() => setBukaKetentuanModal(true)}
           >
-            📖 Ketentuan SPJ
+            <Simbol e="📖" /> Ketentuan SPJ
           </button>
         </div>
       )}
       {(bagian === "rincian" || bagian === "bukti") && (
         <button type="button" className="btn-link bertahap-ketentuan" onClick={() => setBukaKetentuanModal(true)}>
-          📖 Baca ketentuan SPJ {labelKategori(kategori)}
+          <Simbol e="📖" /> Baca ketentuan SPJ {labelKategori(kategori)}
         </button>
       )}
 
@@ -912,7 +914,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 onLanjut?.();
               }}
             >
-              <strong>📌 {k.nama}</strong>
+              <strong><Simbol e="📌" /> {k.nama}</strong>
               <span>
                 {k.lokasi || "Lokasi tidak dicatat"} · {formatRentangTanggal(k.tanggalMulai, k.tanggalSelesai)}
               </span>
@@ -960,7 +962,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <option value="">-- Pilih Kegiatan dari Daftar --</option>
             {daftarPilihan.map((k) => (
               <option key={k.id} value={k.id}>
-                📌 {k.nama} ({k.lokasi || "Lokasi tidak dicatat"} • {k.tanggalMulai} s.d {k.tanggalSelesai})
+                {k.nama} ({k.lokasi || "Lokasi tidak dicatat"} • {k.tanggalMulai} s.d {k.tanggalSelesai})
               </option>
             ))}
             <option value="__buat_baru__">+ Tambah / Buat Kegiatan Baru...</option>
@@ -1103,7 +1105,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               style={{ width: "18px", height: "18px", accentColor: "var(--accent)" }}
             />
             <span>
-              📄 Perlu Surat Justifikasi{" "}
+              <Simbol e="📄" /> Perlu Surat Justifikasi{" "}
               {jenisBukti === "Bukti tidak lengkap" && (
                 <span style={{ color: "var(--keluar)", fontSize: "0.76rem" }}>(Wajib untuk bukti tidak lengkap)</span>
               )}
@@ -1238,7 +1240,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {semua && kategori === "Transportasi" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            🚗 Detail Khusus Transportasi
+            <Simbol e="🚗" /> Detail Khusus Transportasi
           </strong>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 120px", gap: "8px", marginBottom: "8px" }}>
             <div>
@@ -1311,7 +1313,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "Rental Kendaraan" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            🚙 Detail Khusus Rental Kendaraan
+            <Simbol e="🚙" /> Detail Khusus Rental Kendaraan
           </strong>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div className="isi-penuh">
@@ -1422,7 +1424,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                   }
                 />
                 <span>
-                  📜 Surat Perjanjian Sewa Kendaraan (Kontrak)
+                  <Simbol e="📜" /> Surat Perjanjian Sewa Kendaraan (Kontrak)
                   {(rentalKendaraan.jumlahHari ?? 0) > 7 && (
                     <span className="dkf-badge dkf-badge--req" style={{ marginLeft: "6px" }}>
                       Wajib (&gt; 7 hari)
@@ -1476,7 +1478,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px dashed var(--border)" }}>
             <div className="kepala-timesheet-rental" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <span style={{ fontSize: "0.8rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                <span>📅 Timesheet Penggunaan Kendaraan ({(rentalKendaraan.timesheet || []).length} rute)</span>
+                <span><Simbol e="📅" /> Timesheet Penggunaan Kendaraan ({(rentalKendaraan.timesheet || []).length} rute)</span>
                 {sewaLebih7Hari && (rentalKendaraan.timesheet || []).length === 0 && (
                   <span className="dkf-badge dkf-badge--req">Wajib diisi</span>
                 )}
@@ -1487,7 +1489,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 onClick={() => setBukaTimesheet((prev) => !prev)}
                 style={{ fontSize: "0.75rem", padding: "2px 8px" }}
               >
-                {bukaTimesheet ? "Tutup Timesheet ▲" : "Buka / Kelola Timesheet ▼"}
+                {bukaTimesheet ? <>Tutup Timesheet <Simbol e="▲" /></> : <>Buka / Kelola Timesheet <Simbol e="▼" /></>}
               </button>
             </div>
 
@@ -1556,9 +1558,10 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                         const copy = (rentalKendaraan.timesheet || []).filter((_, i) => i !== idx);
                         onUpdateRentalKendaraan({ ...rentalKendaraan, timesheet: copy });
                       }}
+                      aria-label="Hapus rute"
                       style={{ background: "none", border: "none", color: "var(--keluar)", cursor: "pointer", fontSize: "0.9rem" }}
                     >
-                      ✕
+                      <Simbol e="✕" />
                     </button>
                   </div>
                 ))}
@@ -1592,7 +1595,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "BBM" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            ⛽ Detail Khusus Pengisian BBM
+            <Simbol e="⛽" /> Detail Khusus Pengisian BBM
           </strong>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div>
@@ -1649,7 +1652,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "Akomodasi" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            🏨 Detail Khusus Akomodasi &amp; Penginapan
+            <Simbol ikon={Hotel} /> Detail Khusus Akomodasi &amp; Penginapan
           </strong>
           <label className="dkf-check-inline" style={{ marginBottom: "10px" }}>
             <input
@@ -1657,7 +1660,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               checked={Boolean(akomodasi.diRumahWarga)}
               onChange={(e) => onUpdateAkomodasi({ ...akomodasi, diRumahWarga: e.target.checked })}
             />
-            <span>🏠 Menginap di rumah warga (KTP pemilik rumah wajib &amp; dicetak bersebelahan kuitansi)</span>
+            <span><Simbol ikon={House} /> Menginap di rumah warga (KTP pemilik rumah wajib &amp; dicetak bersebelahan kuitansi)</span>
           </label>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div className="isi-penuh">
@@ -1727,7 +1730,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "Konsumsi" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            🍽️ Detail Khusus Konsumsi Kegiatan
+            <Simbol ikon={Utensils} /> Detail Khusus Konsumsi Kegiatan
           </strong>
           <div className="konsumsi-jenis" role="group" aria-label="Jenis konsumsi">
             <button type="button" aria-pressed={!kudapan} onClick={() => onUpdateKonsumsi({ ...konsumsi, kudapanPerjalanan: false })}>
@@ -1825,7 +1828,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       }}
                     >
                       <p style={{ margin: "0 0 3px", fontWeight: 700 }}>
-                        ⚠️ Nominal ({formatRupiah(jumlahSekarang)}) melebihi plafon ({formatRupiah(plafonHitung)}).
+                        <Simbol e="⚠" /> Nominal ({formatRupiah(jumlahSekarang)}) melebihi plafon ({formatRupiah(plafonHitung)}).
                       </p>
                       <p style={{ margin: 0, fontSize: "0.82rem" }}>
                         Yang dapat diklaim sesuai plafon (200.000/3 per orang): <strong>{formatRupiah(plafonHitung)}</strong>. Kelebihannya sebesar <strong>{formatRupiah(selisih)}</strong> tidak dapat diklaim.
@@ -1850,7 +1853,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "Perdiem" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            📅 Uang Harian (hak harian di lapangan)
+            <Simbol e="📅" /> Uang Harian (hak harian di lapangan)
           </strong>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             {!rentangAktif && (
@@ -1941,7 +1944,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("rincian") && kategori === "Honorarium & Ganti Hari" && (
         <div className="kartu-detail" style={{ background: "var(--surface)", padding: "12px", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "12px" }}>
           <strong style={{ fontSize: "0.85rem", color: "var(--accent)", display: "block", marginBottom: "8px" }}>
-            💼 Detail Khusus Honorarium &amp; Perhitungan Pajak
+            <Simbol e="💼" /> Detail Khusus Honorarium &amp; Perhitungan Pajak
           </strong>
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "10px" }}>
             <div className="isi-penuh">
@@ -2057,20 +2060,20 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       {tampil("foto") && (
         <div className="foto-pendukung" data-testid="foto-pendukung">
           <div className="foto-pendukung__kepala">
-            <span className="foto-pendukung__judul">📸 Foto Pendukung Opsional (Barang, Kendaraan, Kegiatan)</span>
+            <span className="foto-pendukung__judul"><Simbol e="📸" /> Foto Pendukung Opsional (Barang, Kendaraan, Kegiatan)</span>
             <span className="foto-pendukung__jumlah">{fotoPendukung.length} foto terlampir</span>
           </div>
 
           <div className="foto-pendukung__tombol">
             {(
               [
-                ["barang", "📦", "Barang"],
-                ["kendaraan", "🚗", "Kendaraan"],
-                ["kegiatan", "👥", "Kegiatan"],
+                ["barang", Package, "Barang"],
+                ["kendaraan", Car, "Kendaraan"],
+                ["kegiatan", Users, "Kegiatan"],
               ] as const
             ).map(([jenis, ikon, nama]) => (
               <label className="btn-secondary foto-pendukung__pilih" key={jenis} data-foto={jenis}>
-                <span aria-hidden="true">{ikon}</span>
+                <span aria-hidden="true"><Simbol ikon={ikon} /></span>
                 <span>+ Foto {nama}</span>
                 <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => void handleTambahFotoPendukung(e, jenis)} />
               </label>
@@ -2096,7 +2099,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                     <img src={foto.dataUrl} alt={foto.nama} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontSize: "0.7rem", color: "#fff" }}>
-                      📷 Foto
+                      <Simbol e="📷" /> Foto
                     </div>
                   )}
                   <span
@@ -2118,6 +2121,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                   <button
                     type="button"
                     onClick={() => handleHapusFotoPendukung(foto.id)}
+                    aria-label="Hapus foto"
                     style={{
                       position: "absolute",
                       top: "2px",
@@ -2135,7 +2139,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       justifyContent: "center",
                     }}
                   >
-                    ✕
+                    <Simbol e="✕" />
                   </button>
                 </div>
               ))}
@@ -2149,20 +2153,20 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
         daftarPeringatan.length > 0 ? (
           <details className="dkf-compliance dkf-compliance--warn" open={daftarPeringatan.length <= 3}>
             <summary className="dkf-compliance__head">
-              <span>⚠️ Catatan Kepatuhan SPJ ({daftarPeringatan.length} hal perlu dicek)</span>
+              <span><Simbol e="⚠" /> Catatan Kepatuhan SPJ ({daftarPeringatan.length} hal perlu dicek)</span>
             </summary>
             <ul className="dkf-compliance__list">
               {daftarPeringatan.map((p, idx) => (
                 <li key={idx}>
                   <span>{p.pesan}</span>
-                  {p.rekomendasi && <span className="dkf-compliance__rec">↳ {p.rekomendasi}</span>}
+                  {p.rekomendasi && <span className="dkf-compliance__rec"><Simbol ikon={CornerDownRight} /> {p.rekomendasi}</span>}
                 </li>
               ))}
             </ul>
           </details>
         ) : (
           <div className="dkf-compliance dkf-compliance--ok">
-            ✓ Kelengkapan SPJ untuk {labelKategori(kategori) || "transaksi ini"} sudah memenuhi ketentuan.
+            <Simbol e="✓" /> Kelengkapan SPJ untuk {labelKategori(kategori) || "transaksi ini"} sudah memenuhi ketentuan.
           </div>
         )
       )}
@@ -2198,14 +2202,15 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1rem", color: "var(--accent)", display: "flex", alignItems: "center", gap: "6px" }}>
-                <span>📌</span> Buat Data Kegiatan Baru
+                <span><Simbol e="📌" /></span> Buat Data Kegiatan Baru
               </h3>
               <button
                 type="button"
                 onClick={tutupModalKegiatan}
+                aria-label="Tutup"
                 style={{ background: "none", border: "none", fontSize: "1.1rem", cursor: "pointer", color: "var(--muted)" }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             </div>
 
@@ -2343,14 +2348,15 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1rem", color: "var(--accent)" }}>
-                📖 Ketentuan Pertanggungjawaban SPJ ({labelKategori(kategori)})
+                <Simbol e="📖" /> Ketentuan Pertanggungjawaban SPJ ({labelKategori(kategori)})
               </h3>
               <button
                 type="button"
                 onClick={() => setBukaKetentuanModal(false)}
+                aria-label="Tutup"
                 style={{ background: "none", border: "none", fontSize: "1.1rem", cursor: "pointer", color: "var(--muted)" }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             </div>
 

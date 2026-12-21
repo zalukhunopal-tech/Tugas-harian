@@ -4,6 +4,8 @@ import { ambilIsiFolderKeuangan, cariFolderKeuangan, GDriveFileInfo } from "../l
 import { getAccessToken } from "../lib/googleAuth";
 import { cocokkanFileTimesheet } from "../lib/timesheet";
 import { buatKegiatanDariTimesheet, tautanTimesheet } from "../lib/timesheetDrive";
+import { CalendarDays } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface KartuTimesheetDriveProps {
   daftarKegiatan: DataKegiatan[];
@@ -72,7 +74,7 @@ export const KartuTimesheetDrive: React.FC<KartuTimesheetDriveProps> = ({ daftar
   return (
     <div className="card no-print kartu-timesheet" data-testid="kartu-timesheet-drive">
       <div className="kartu-timesheet__judul">
-        <h3>🗓️ Timesheet di Google Drive</h3>
+        <h3><Simbol ikon={CalendarDays} /> Timesheet di Google Drive</h3>
         <p>
           Belum ada data kegiatan di aplikasi, jadi pilihan kegiatan dan kartu Timesheet Uang Harian belum tampil. Buat kegiatan dari file
           timesheet Anda di folder Keuangan.
@@ -81,7 +83,7 @@ export const KartuTimesheetDrive: React.FC<KartuTimesheetDriveProps> = ({ daftar
 
       <div className="kartu-timesheet__aksi">
         <button type="button" className="btn-primary" disabled={!siap || kerja !== null} onClick={cek}>
-          {kerja === "cek" ? "⏳ Memeriksa…" : "🔍 Cek file timesheet di Drive"}
+          {kerja === "cek" ? <><Simbol e="⏳" /> Memeriksa…</> : <><Simbol e="🔍" /> Cek file timesheet di Drive</>}
         </button>
       </div>
 

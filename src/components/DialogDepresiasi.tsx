@@ -6,6 +6,7 @@ import { buatId } from "../lib/storage";
 import { PresetBarang } from "../lib/basisDataUmur";
 import { FORM_PENYUSUTAN_AWAL, FormPenyusutan, formDariItem, galatForm, itemDariForm, terapkanPreset } from "../lib/penyusutan";
 import { FormDepresiasi } from "./FormDepresiasi";
+import { Simbol } from "./Simbol";
 
 /** Tiga cara dialog dibuka: tawaran otomatis setelah pembelian dicatat, tambah manual, atau ubah barang yang sudah dipantau. */
 export type ModeDialogDepresiasi =
@@ -100,14 +101,14 @@ export const DialogDepresiasi: React.FC<DialogDepresiasiProps> = ({ mode, daftar
       <div className="dep-dialog" onClick={(e) => e.stopPropagation()}>
         <header className="dep-dialog__kepala">
           <span className="dep-dialog__ikon" aria-hidden="true">
-            {mode.jenis === "tawaran" ? "💡" : "📉"}
+            <Simbol e={mode.jenis === "tawaran" ? "💡" : "📉"} />
           </span>
           <div>
             <h3 className="dep-dialog__judul">{judul}</h3>
             {mode.jenis === "tawaran" && <p className="dep-dialog__sub">Aplikasi mengenali pembelian ini sebagai barang yang tidak habis sekali pakai.</p>}
           </div>
           <button type="button" className="dep-dialog__tutup" onClick={onTutup} aria-label="Tutup">
-            ×
+            <Simbol e="✕" />
           </button>
         </header>
 
@@ -120,7 +121,7 @@ export const DialogDepresiasi: React.FC<DialogDepresiasiProps> = ({ mode, daftar
                 <p className="dep-tawaran__alasan">{mode.alasan}</p>
                 {mode.preset && (
                   <p className="dep-tawaran__preset">
-                    <span aria-hidden="true">{mode.preset.ikon}</span> Umur standar: {mode.preset.catatan}
+                    <span aria-hidden="true"><Simbol e={mode.preset.ikon} /></span> Umur standar: {mode.preset.catatan}
                   </p>
                 )}
               </div>

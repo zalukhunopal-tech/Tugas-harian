@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Simbol } from "./Simbol";
 import { Transaksi, BuktiItem } from "../types";
 import { formatRupiah, formatTanggalLengkap } from "../lib/constants";
 
@@ -55,7 +56,7 @@ export const BuktiPreviewModal: React.FC<BuktiPreviewModalProps> = ({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ fontSize: "1.2rem" }}>📎</span>
+              <span style={{ fontSize: "1.2rem" }}><Simbol e="📎" /></span>
               <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800 }}>Bukti Transaksi</h2>
             </div>
             <p style={{ margin: "4px 0 0", fontSize: "0.85rem", color: "var(--muted)" }}>
@@ -72,7 +73,7 @@ export const BuktiPreviewModal: React.FC<BuktiPreviewModalProps> = ({
             aria-label="Tutup"
             style={{ fontSize: "1.4rem", padding: "4px" }}
           >
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
 
@@ -117,7 +118,7 @@ export const BuktiPreviewModal: React.FC<BuktiPreviewModalProps> = ({
                         className="btn-link"
                         style={{ fontSize: "0.78rem", flexShrink: 0, marginLeft: "8px" }}
                       >
-                        Buka di Drive ↗
+                        Buka di Drive <Simbol e="↗" />
                       </a>
                     )}
                   </div>
@@ -125,7 +126,7 @@ export const BuktiPreviewModal: React.FC<BuktiPreviewModalProps> = ({
                   <div style={{ padding: "12px", textAlign: "center", background: "rgba(0,0,0,0.15)" }}>
                     {isPdf ? (
                       <div style={{ padding: "20px" }}>
-                        <div style={{ fontSize: "3rem", marginBottom: "8px" }}>📄</div>
+                        <div style={{ fontSize: "3rem", marginBottom: "8px" }}><Simbol e="📄" /></div>
                         <p style={{ margin: "0 0 10px", fontSize: "0.85rem" }}>Dokumen PDF Bukti</p>
                         {item.driveLink ? (
                           <a
@@ -135,7 +136,7 @@ export const BuktiPreviewModal: React.FC<BuktiPreviewModalProps> = ({
                             className="btn-primary"
                             style={{ padding: "6px 14px", fontSize: "0.8rem", textDecoration: "none" }}
                           >
-                            Lihat Dokumen PDF di Drive ↗
+                            Lihat Dokumen PDF di Drive <Simbol e="↗" />
                           </a>
                         ) : (
                           <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>

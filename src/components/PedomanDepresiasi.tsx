@@ -9,6 +9,8 @@ import {
   RUMUS_DEPRESIASI,
   SUMBER_RISET,
 } from "../lib/pedomanDepresiasi";
+import { Library } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface PedomanDepresiasiProps {
   /** Dipanggil bila pengguna menekan "Pantau" pada satu baris daftar umur standar. */
@@ -18,7 +20,7 @@ interface PedomanDepresiasiProps {
 /** Pedoman ringkas: rumus, kelompok masa manfaat, daftar umur standar, dan sumbernya. Semua bagian bisa dilipat. */
 export const PedomanDepresiasi: React.FC<PedomanDepresiasiProps> = ({ onPakaiPreset }) => (
   <section className="dep-pedoman card" aria-label="Pedoman depresiasi" data-testid="pedoman-depresiasi">
-    <h3 className="dep-pedoman__judul">📚 Pedoman Depresiasi</h3>
+    <h3 className="dep-pedoman__judul"><Simbol ikon={Library} /> Pedoman Depresiasi</h3>
     <p className="dep-pedoman__intro">Rumus dan umur standar yang dipakai aplikasi. Angka sumber berbeda-beda, jadi selalu bisa Anda ubah.</p>
 
     <details className="dep-lipat" data-testid="pedoman-rumus">
@@ -89,7 +91,7 @@ export const PedomanDepresiasi: React.FC<PedomanDepresiasiProps> = ({ onPakaiPre
             {g.daftar.map((p) => (
               <li className="dep-katalog__baris" key={p.id} data-preset-baris={p.id}>
                 <span className="dep-katalog__ikon" aria-hidden="true">
-                  {p.ikon}
+                  <Simbol e={p.ikon} />
                 </span>
                 <div className="dep-katalog__teks">
                   <strong>{p.nama}</strong>

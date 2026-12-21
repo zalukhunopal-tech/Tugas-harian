@@ -8,6 +8,7 @@ import {
   registerBiometric,
   authenticateBiometric,
 } from "../lib/appLock";
+import { Simbol } from "./Simbol";
 
 interface AppLockKelolaModalProps {
   isOpen: boolean;
@@ -223,10 +224,10 @@ export const AppLockKelolaModal: React.FC<AppLockKelolaModalProps> = ({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
           <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "8px" }}>
-            <span>🔒</span> Pengaturan Kunci Aplikasi
+            <span><Simbol e="🔒" /></span> Pengaturan Kunci Aplikasi
           </h3>
-          <button type="button" className="btn-ikon" onClick={onClose} style={{ fontSize: "1.2rem" }}>
-            ✕
+          <button type="button" className="btn-ikon" onClick={onClose} aria-label="Tutup" style={{ fontSize: "1.2rem" }}>
+            <Simbol e="✕" />
           </button>
         </div>
 

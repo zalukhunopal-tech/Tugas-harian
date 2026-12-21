@@ -1,4 +1,6 @@
 import React from "react";
+import { Simbol } from "./Simbol";
+import { Minus } from "lucide-react";
 import { User } from "firebase/auth";
 import { Transaksi } from "../types";
 import { labelKategori } from "../lib/constants";
@@ -108,11 +110,12 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
                 type="button"
                 className="btn-small btn-delete"
                 title="Hapus akun dan datanya dari perangkat ini"
+                aria-label="Hapus akun dan datanya dari perangkat ini"
                 onClick={() => {
                   if (window.confirm(`Hapus akun ${akun.email} dan data lokalnya dari perangkat ini?`)) void onHapusAkun(akun.email || akun.uid);
                 }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             )}
           </div>
@@ -179,7 +182,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
           </div>
 
           <p className="sinkron-sesi" data-kedaluwarsa={statusSesi.kedaluwarsa ? "ya" : "tidak"}>
-            <span aria-hidden="true">{statusSesi.kedaluwarsa ? "⚠️" : "🔒"}</span>
+            <span aria-hidden="true"><Simbol e={statusSesi.kedaluwarsa ? "⚠" : "🔒"} /></span>
             <span>
               {statusSesi.kedaluwarsa
                 ? "Sesi Sinkronisasi 3 Bulan Kedaluwarsa"
@@ -189,10 +192,10 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
 
           {perluPerpanjang && onPerbaruiAksesDrive && (
             <div className="sinkron-peringatan" role="alert" data-testid="perlu-perbarui-akses">
-              <strong>⚡ Akses Google Drive perlu diperbarui</strong>
+              <strong><Simbol e="⚡" /> Akses Google Drive perlu diperbarui</strong>
               <span>Token akses Drive berlaku 1 jam (kebijakan keamanan Google). Data Anda aman; ketuk tombol ini untuk menyambungkan kembali tanpa keluar dari akun.</span>
               <button type="button" className="btn-primary" disabled={googleLoading} onClick={() => void onPerbaruiAksesDrive()}>
-                🔄 {googleLoading ? "Menyambungkan…" : "Perbarui Akses Drive Sekarang (1 Ketukan)"}
+                <Simbol e="🔄" /> {googleLoading ? "Menyambungkan…" : "Perbarui Akses Drive Sekarang (1 Ketukan)"}
               </button>
             </div>
           )}
@@ -218,15 +221,15 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
                     </span>
                     {driveContents.folder.webViewLink && (
                       <a href={driveContents.folder.webViewLink} target="_blank" rel="noreferrer" className="btn-link">
-                        Buka di Drive ↗
+                        Buka di Drive <Simbol e="↗" />
                       </a>
                     )}
                   </div>
                   <div className="gdrive-badge-row">
-                    <span className={`gdrive-badge ${driveContents.sheetPribadi ? "ok" : ""}`}>{driveContents.sheetPribadi ? "✓ Keuangan Pribadi" : "— Keuangan Pribadi"}</span>
-                    <span className={`gdrive-badge ${driveContents.sheetKegiatan ? "ok" : ""}`}>{driveContents.sheetKegiatan ? "✓ Keuangan Kegiatan" : "— Keuangan Kegiatan"}</span>
-                    <span className={`gdrive-badge ${driveContents.fileAset ? "ok" : ""}`}>{driveContents.fileAset ? "✓ Aset.json" : "— Aset.json"}</span>
-                    <span className={`gdrive-badge ${driveContents.fileLaporanKegiatan ? "ok" : ""}`}>{driveContents.fileLaporanKegiatan ? "✓ Laporan Kegiatan.json" : "— Laporan Kegiatan.json"}</span>
+                    <span className={`gdrive-badge ${driveContents.sheetPribadi ? "ok" : ""}`}>{driveContents.sheetPribadi ? <><Simbol e="✓" /> Keuangan Pribadi</> : <><Simbol ikon={Minus} /> Keuangan Pribadi</>}</span>
+                    <span className={`gdrive-badge ${driveContents.sheetKegiatan ? "ok" : ""}`}>{driveContents.sheetKegiatan ? <><Simbol e="✓" /> Keuangan Kegiatan</> : <><Simbol ikon={Minus} /> Keuangan Kegiatan</>}</span>
+                    <span className={`gdrive-badge ${driveContents.fileAset ? "ok" : ""}`}>{driveContents.fileAset ? <><Simbol e="✓" /> Aset.json</> : <><Simbol ikon={Minus} /> Aset.json</>}</span>
+                    <span className={`gdrive-badge ${driveContents.fileLaporanKegiatan ? "ok" : ""}`}>{driveContents.fileLaporanKegiatan ? <><Simbol e="✓" /> Laporan Kegiatan.json</> : <><Simbol ikon={Minus} /> Laporan Kegiatan.json</>}</span>
                   </div>
                 </div>
               ) : (
@@ -244,7 +247,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
                 )}
                 {onPerbaruiAksesDrive && (
                   <button type="button" className="btn-secondary" disabled={googleLoading || memuatDrive} onClick={() => void onPerbaruiAksesDrive()}>
-                    🔄 {googleLoading ? "Memperbarui…" : "Perbarui Akses Drive (1-Klik)"}
+                    <Simbol e="🔄" /> {googleLoading ? "Memperbarui…" : "Perbarui Akses Drive (1-Klik)"}
                   </button>
                 )}
                 <button type="button" className="btn-primary" disabled={memuatDrive} onClick={() => void onTarikDariDrive()}>
@@ -275,7 +278,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
                 }}
                 disabled={googleLoading}
               >
-                ➕ {googleLoading ? "Menghubungkan…" : "Tambah / Masuk Akun Google Lain"}
+                <Simbol e="➕" /> {googleLoading ? "Menghubungkan…" : "Tambah / Masuk Akun Google Lain"}
               </button>
             </section>
 

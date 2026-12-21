@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { Simbol } from "./Simbol";
 import { createPortal } from "react-dom";
 import { X, Sparkles, CheckCircle2, RefreshCw, Search } from "lucide-react";
 import daftarLatihan from "../../public/latihan-ocr/daftar_latihan.json";
@@ -164,7 +165,7 @@ export const ModalLatihanOcr: React.FC<ModalLatihanOcrProps> = ({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "#fff" }}>
-                🧪 Latihan Scan OCR (100 Bukti Transaksi Nyata & Dummy)
+                <Simbol e="🧪" /> Latihan Scan OCR (100 Bukti Transaksi Nyata & Dummy)
               </h3>
               <p style={{ margin: 0, fontSize: "0.8rem", color: "#94a3b8" }}>
                 Koleksi 100 sampel struk belanja, tiket, BBM, kwitansi, paket data & bank transfer
@@ -236,6 +237,7 @@ export const ModalLatihanOcr: React.FC<ModalLatihanOcrProps> = ({
             {kataKunciCari && (
               <button
                 type="button"
+                aria-label="Hapus pencarian"
                 onClick={() => setKataKunciCari("")}
                 style={{
                   position: "absolute",
@@ -247,7 +249,7 @@ export const ModalLatihanOcr: React.FC<ModalLatihanOcrProps> = ({
                   fontSize: "0.8rem",
                 }}
               >
-                ✕
+                <Simbol e="✕" />
               </button>
             )}
           </div>

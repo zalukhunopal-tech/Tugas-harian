@@ -1,0 +1,132 @@
+# Membangun APK Android (Capacitor) dari kode web yang sama dengan PWA, mengikuti pola Titik Tapak.
+#
+# - Push ke main: APK dibangun lalu diterbitkan di GitHub Release `android-latest` repo ini
+#   (unduh: Releases → "Catatan Keuangan Android (APK Terbaru)").
+# - Pull request: APK dibangun dan disimpan sebagai artefak run (7 hari) untuk dicoba sebelum digabung.
+# - Manual: tab Actions → "Bangun APK Android" → Run workflow.
+#
+# Kunci tanda tangan: isi GitHub Secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+# (dan ANDROID_KEY_PASSWORD bila berbeda). Tanpa itu dipakai kunci sementara per build, sehingga APK baru
+# tidak bisa dipasang di atas APK lama (harus copot dulu) dan login Google bawaan Android tidak bisa didaftarkan.
+#
+# Repo ini publik, jadi runner GitHub standar (ubuntu-latest) tidak memakai kuota menit Actions.
+name: Bangun APK Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Capacitor CLI 9 butuh Node 24.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Pasang dependensi (tanpa skrip instalasi)
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      # Sama seperti situs GitHub Pages: vite build tanpa tsc (tipe diperiksa di workflow "Keamanan & uji").
+      - name: Bangun bundel web
+        run: npx vite build
+
+      - name: Salin bundel web dan plugin ke proyek Android
+        run: npx cap sync android
+
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/keuangan-release.p12"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KS"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$KS"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASS"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=${KEY_PASS:-$KEYSTORE_PASS}"
+            } >> "$GITHUB_ENV"
+            echo "Memakai kunci tanda tangan tetap dari GitHub Secrets."
+          else
+            SANDI="$(openssl rand -hex 24)"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias keuangan -keyalg RSA -keysize 4096 \
+              -validity 10000 -storepass "$SANDI" -keypass "$SANDI" -dname "CN=Catatan Keuangan"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$KS"
+              echo "ANDROID_KEYSTORE_PASSWORD=$SANDI"
+              echo "ANDROID_KEY_ALIAS=keuangan"
+              echo "ANDROID_KEY_PASSWORD=$SANDI"
+            } >> "$GITHUB_ENV"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 belum diisi di GitHub Secrets; APK ditandatangani kunci sementara. APK berikutnya tidak bisa dipasang di atas APK ini tanpa mencopotnya dulu."
+          fi
+
+      - name: Kompilasi APK release
+        working-directory: android
+        env:
+          KEUANGAN_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Siapkan berkas APK dan checksum
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist-apk/catatan-keuangan-android.apk
+          (cd dist-apk && sha256sum catatan-keuangan-android.apk > catatan-keuangan-android.apk.sha256)
+          ls -lh dist-apk
+          rm -f "$RUNNER_TEMP/keuangan-release.p12"
+
+      - name: Simpan APK sebagai artefak (pull request dan manual)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catatan-keuangan-android-apk
+          path: dist-apk/
+          retention-days: 7
+
+      - name: Terbitkan APK ke GitHub Release android-latest
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA="$(awk '{print $1}' dist-apk/catatan-keuangan-android.apk.sha256)"
+          CATATAN="APK Android Catatan Keuangan dari commit ${{ github.sha }} (versi 1.0.${{ github.run_number }}).
+
+          SHA-256: ${SHA}"
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest dist-apk/catatan-keuangan-android.apk dist-apk/catatan-keuangan-android.apk.sha256 --clobber
+            gh release edit android-latest --title "Catatan Keuangan Android (APK Terbaru)" --notes "$CATATAN"
+          else
+            gh release create android-latest dist-apk/catatan-keuangan-android.apk dist-apk/catatan-keuangan-android.apk.sha256 \
+              --title "Catatan Keuangan Android (APK Terbaru)" --notes "$CATATAN" --target "${{ github.sha }}"
+          fi

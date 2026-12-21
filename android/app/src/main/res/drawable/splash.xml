@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layar pembuka Android 8-11: latar putih dengan logo di tengah. Android 12+ memakai windowSplashScreen* di styles.xml. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/latar_pembuka" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_logo_kecil" />
+    </item>
+</layer-list>

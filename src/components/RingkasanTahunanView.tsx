@@ -2,6 +2,8 @@ import React, { useState, useMemo } from "react";
 import { Transaksi } from "../types";
 import { formatRupiah, formatAngka, namaBulan, hariIni, labelKategori } from "../lib/constants";
 import { Nominal, TeksLayar } from "./TeksLayar";
+import { Simbol } from "./Simbol";
+import { Scale } from "lucide-react";
 
 interface RingkasanTahunanViewProps {
   transaksi: Transaksi[];
@@ -200,7 +202,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
       <div className="card ringkasan-tahun-header">
         <div className="rt-judul">
           <span className="rt-judul__ikon" aria-hidden="true">
-            📅
+            <Simbol e="📅" />
           </span>
           <div className="rt-judul__teks">
             <h2 className="rt-judul__nama">Ringkasan Keuangan Tahun {tahunPilihan}</h2>
@@ -212,7 +214,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
 
         <div className="rt-pemilih">
           <button type="button" className="btn-ikon" onClick={() => setTahunPilihan((prev) => prev - 1)} title="Tahun Sebelumnya" aria-label="Tahun sebelumnya">
-            ←
+            <Simbol e="←" />
           </button>
           <select className="input-select rt-pemilih__tahun" value={tahunPilihan} onChange={(e) => setTahunPilihan(Number(e.target.value))} aria-label="Pilih tahun">
             {daftarTahunTersedia.map((th) => (
@@ -222,7 +224,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
             ))}
           </select>
           <button type="button" className="btn-ikon" onClick={() => setTahunPilihan((prev) => prev + 1)} title="Tahun Berikutnya" aria-label="Tahun berikutnya">
-            →
+            <Simbol e="→" />
           </button>
         </div>
 
@@ -240,7 +242,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
                 onClick={() => setFilterDana("Semua")}
                 title="Kembali ke Semua Dana (Default)"
               >
-                ✕ Reset
+                <Simbol e="✕" /> Reset
               </button>
             )}
           </div>
@@ -251,7 +253,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
               onClick={() => setFilterDana(filterDana === "Dana Kegiatan" ? "Semua" : "Dana Kegiatan")}
               title={filterDana === "Dana Kegiatan" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Kegiatan"}
             >
-              💼 Dana Kegiatan
+              <Simbol e="💼" /> Dana Kegiatan
             </button>
             <button
               type="button"
@@ -259,7 +261,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
               onClick={() => setFilterDana(filterDana === "Dana Pribadi" ? "Semua" : "Dana Pribadi")}
               title={filterDana === "Dana Pribadi" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Pribadi"}
             >
-              👤 Dana Pribadi
+              <Simbol e="👤" /> Dana Pribadi
             </button>
           </div>
         </div>
@@ -312,7 +314,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
       <div className="card rt-bagian">
         <div className="rt-bagian__kepala">
           <h3 className="rt-bagian__judul">
-            <span aria-hidden="true">📊</span> Rincian 12 Bulan (Tahun {tahunPilihan})
+            <span aria-hidden="true"><Simbol e="📊" /></span> Rincian 12 Bulan (Tahun {tahunPilihan})
             {filterDana !== "Semua" && <span className="dana-badge-aktif">{filterDana}</span>}
           </h3>
           <div className="legenda rt-legenda">
@@ -472,7 +474,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
       <div className="card rt-bagian">
         <div className="rt-bagian__kepala">
           <h3 className="rt-bagian__judul">
-            <span aria-hidden="true">🏷️</span> Total per Kategori Setahun ({tahunPilihan})
+            <span aria-hidden="true"><Simbol e="🏷" /></span> Total per Kategori Setahun ({tahunPilihan})
             {filterDana !== "Semua" && <span className="dana-badge-aktif">{filterDana}</span>}
           </h3>
           <div className="filter-chips chips-dua rt-segmen" role="group" aria-label="Jenis kategori">
@@ -525,7 +527,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
       <div className="card rt-bagian">
         <div className="rt-bagian__kepala">
           <h3 className="rt-bagian__judul judul-perbandingan">
-            <span aria-hidden="true">⚖️</span> Perbandingan Pengeluaran vs Tahun {tahunSebelumnya}
+            <span aria-hidden="true"><Simbol ikon={Scale} /></span> Perbandingan Pengeluaran vs Tahun {tahunSebelumnya}
             {filterDana !== "Semua" && <span className="dana-badge-aktif">{filterDana}</span>}
           </h3>
           <p className="help rt-bagian__ket">
@@ -577,7 +579,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
                           color: hemat ? "#10b981" : "#ef4444",
                         }}
                       >
-                        {Number(row.persen) > 0 ? `▲ +${row.persen}%` : `▼ ${row.persen}%`}
+                        {Number(row.persen) > 0 ? <><Simbol e="▲" /> +{row.persen}%</> : <><Simbol e="▼" /> {row.persen}%</>}
                       </span>
                     ) : row.jmlIni > 0 && row.jmlLalu === 0 ? (
                       <span className="tren-lencana tren-baru" style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>

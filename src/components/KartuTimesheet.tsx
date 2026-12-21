@@ -17,6 +17,8 @@ import {
   tautanTimesheet,
   HasilTimesheet,
 } from "../lib/timesheetDrive";
+import { CalendarDays, Download } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface KartuTimesheetProps {
   kegiatan: DataKegiatan;
@@ -172,7 +174,7 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
   return (
     <div className="card no-print kartu-timesheet" data-testid="kartu-timesheet">
       <div className="kartu-timesheet__judul">
-        <h3>🗓️ Timesheet Uang Harian</h3>
+        <h3><Simbol ikon={CalendarDays} /> Timesheet Uang Harian</h3>
         <p>
           Keterangan kegiatan lapangan dan lokasi tiap hari diambil dari file timesheet di folder Keuangan, lalu dipakai pada daftar
           uang harian di dokumen laporan.
@@ -288,11 +290,11 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
 
       <div className="kartu-timesheet__aksi">
         <button type="button" className="btn-primary" disabled={!siap || sibuk} onClick={tarik}>
-          {kerja === "tarik" ? "⏳ Menarik…" : "⬇️ Tarik dari Drive"}
+          {kerja === "tarik" ? <><Simbol e="⏳" /> Menarik…</> : <><Simbol ikon={Download} /> Tarik dari Drive</>}
         </button>
         {!adaFile && (
           <button type="button" className="btn-secondary" disabled={!siap || sibuk || !batch} onClick={buat} title={batch ? undefined : "Isi nomor batch dulu"}>
-            {kerja === "buat" ? "⏳ Membuat…" : `➕ Buat file timesheet${batch ? ` Batch ${batch}` : ""}`}
+            {kerja === "buat" ? <><Simbol e="⏳" /> Membuat…</> : <><Simbol e="➕" /> {`Buat file timesheet${batch ? ` Batch ${batch}` : ""}`}</>}
           </button>
         )}
         {adaFile && kegiatan.timesheetDibuatApp && (
@@ -303,7 +305,7 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
             onClick={perbarui}
             title="Samakan tanggal dan jumlah di file dengan uang harian yang tercatat. Keterangan dan lokasi yang sudah Anda isi tidak diubah."
           >
-            {kerja === "perbarui" ? "⏳ Memperbarui…" : "🔄 Perbarui tanggal & jumlah ke file"}
+            {kerja === "perbarui" ? <><Simbol e="⏳" /> Memperbarui…</> : <><Simbol e="🔄" /> Perbarui tanggal &amp; jumlah ke file</>}
           </button>
         )}
       </div>

@@ -441,10 +441,10 @@ html[data-tema="jujutsu"] .container:has(.lembar-backdrop) {
 
 /* Judul dengan cahaya berdenyut. */
 html[data-tema="jujutsu"] .topbar h1 {
-  font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Noto Serif", serif;
-  font-weight: 400;
+  font-family: var(--font-judul);
+  font-weight: 700;
   font-size: clamp(1.15rem, 4vw, 1.45rem);
-  letter-spacing: 0.02em;
+  letter-spacing: -0.01em;
   animation: denyut-judul 4s ease-in-out infinite;
   line-height: 1.25;
 }
@@ -576,8 +576,8 @@ html[data-tema="jujutsu"] .folder::after {
 
 html[data-tema="jujutsu"] .card h2,
 html[data-tema="jujutsu"] .folder summary {
-  font-family: "Yuji Syuku", "Hiragino Mincho ProN", serif;
-  font-weight: 400;
+  font-family: var(--font-judul);
+  font-weight: 700;
   font-size: 1rem;
   letter-spacing: normal;
   line-height: 1.35;
@@ -826,7 +826,8 @@ html[data-tema="jujutsu"] .budget {
 }
 
 html[data-tema="jujutsu"] .hari-kepala {
-  font-family: "Yuji Syuku", "Hiragino Mincho ProN", serif;
+  font-family: var(--font-judul);
+  font-weight: 600;
   border-bottom: 1px solid rgba(var(--k1), 0.25);
   background: rgba(var(--k1), 0.06);
 }

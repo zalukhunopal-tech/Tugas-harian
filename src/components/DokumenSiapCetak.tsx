@@ -15,6 +15,8 @@ import {
   simpanUmpanBalikTataLetak,
   PreferensiTataLetak,
 } from "../lib/preferensiTataLetak";
+import { AlertTriangle, ArrowLeftRight, CircleCheck, Info, type LucideIcon } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface DokumenSiapCetakProps {
   /** Transaksi yang sudah disaring dan diurutkan menurut tanggal oleh LaporanView. */
@@ -207,10 +209,10 @@ const LampiranBukti: React.FC<LampiranBuktiProps> = ({ judul, kotak, googleToken
 
 /* ---------- komponen utama ---------- */
 
-const WARNA_PESAN: Record<"sukses" | "error" | "info", { latar: string; teks: string; garis: string; ikon: string }> = {
-  sukses: { latar: "rgba(34, 197, 94, 0.15)", teks: "#16a34a", garis: "#86efac", ikon: "✅" },
-  error: { latar: "rgba(239, 68, 68, 0.15)", teks: "#dc2626", garis: "#fca5a5", ikon: "⚠️" },
-  info: { latar: "rgba(59, 130, 246, 0.15)", teks: "#2563eb", garis: "#bfdbfe", ikon: "ℹ️" },
+const WARNA_PESAN: Record<"sukses" | "error" | "info", { latar: string; teks: string; garis: string; ikon: LucideIcon }> = {
+  sukses: { latar: "rgba(34, 197, 94, 0.15)", teks: "#16a34a", garis: "#86efac", ikon: CircleCheck },
+  error: { latar: "rgba(239, 68, 68, 0.15)", teks: "#dc2626", garis: "#fca5a5", ikon: AlertTriangle },
+  info: { latar: "rgba(59, 130, 246, 0.15)", teks: "#2563eb", garis: "#bfdbfe", ikon: Info },
 };
 
 export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
@@ -411,7 +413,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
             onClick={() => setBukaPengaturan(true)}
             title="Atur kelonggaran kotak tempel, jarak pasangan, dan simpan penilaian preferensi Anda"
           >
-            ⚙️ Preferensi Tata Letak
+            <Simbol e="⚙️" /> Preferensi Tata Letak
           </button>
           <button
             type="button"
@@ -422,7 +424,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
               susunan?.daftarPerdiem ? "Cetak atau simpan sebagai PDF: timesheet lanskap, halaman lain potret" : "Cetak atau simpan sebagai PDF (A4 potret)"
             )}
           >
-            {sedangMemuat.size > 0 ? `Memuat ${sedangMemuat.size} bukti…` : "🖨️ Cetak / Simpan PDF"}
+            {sedangMemuat.size > 0 ? `Memuat ${sedangMemuat.size} bukti…` : <><Simbol e="🖨️" /> Cetak / Simpan PDF</>}
           </button>
           {aksiWord && (
             <button
@@ -432,7 +434,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
               disabled={aksiWord.sedang}
               title="Dokumen Word dengan susunan yang sama: timesheet lanskap, halaman lain potret (A4, margin 2 cm, Arial 11)"
             >
-              {aksiWord.sedang ? "⏳ Menyusun Word..." : "📄 Unduh Laporan Word (.docx)"}
+              {aksiWord.sedang ? <><Simbol e="⏳" /> Menyusun Word...</> : <><Simbol e="📄" /> Unduh Laporan Word (.docx)</>}
             </button>
           )}
         </div>
@@ -469,13 +471,14 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}>⚙️ Pengaturan &amp; Preferensi Tata Letak</h3>
+                <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700 }}><Simbol e="⚙️" /> Pengaturan &amp; Preferensi Tata Letak</h3>
                 <button
                   type="button"
                   onClick={() => setBukaPengaturan(false)}
+                  aria-label="Tutup"
                   style={{ background: "transparent", border: "none", fontSize: "1.2rem", cursor: "pointer", color: "#64748b" }}
                 >
-                  ✕
+                  <Simbol e="✕" />
                 </button>
               </div>
 
@@ -506,7 +509,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                       onChange={(e) => setPref({ ...pref, jarakPasanganMm: Number(e.target.value) || 0 })}
                       style={{ width: "100%", padding: "6px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
                     />
-                    <small style={{ color: "#64748b" }}>Bawaan: 5 mm (foto ↔ tempel)</small>
+                    <small style={{ color: "#64748b" }}>Bawaan: 5 mm (foto <Simbol ikon={ArrowLeftRight} /> tempel)</small>
                   </label>
                   <label>
                     Jarak Antar Transaksi (mm):
@@ -552,6 +555,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                           key={bintang}
                           type="button"
                           onClick={() => setSkorRating(bintang)}
+                          aria-label={`${bintang} bintang`}
                           style={{
                             background: skorRating >= bintang ? "#fbbf24" : "#e2e8f0",
                             border: "none",
@@ -561,7 +565,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                             fontSize: "1rem",
                           }}
                         >
-                          ★
+                          <Simbol e="★" />
                         </button>
                       ))}
                       <span style={{ marginLeft: "8px", alignSelf: "center", color: "#475569" }}>
@@ -612,7 +616,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
 
               {statusSimpan && (
                 <div style={{ background: "#f0fdf4", color: "#166534", padding: "8px 12px", borderRadius: "4px", fontSize: "0.85rem", marginBottom: "12px" }}>
-                  ✓ {statusSimpan}
+                  <Simbol e="✓" /> {statusSimpan}
                 </div>
               )}
 
@@ -631,7 +635,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                   onClick={handleSimpanPreferensi}
                   style={{ padding: "8px 14px", backgroundColor: "#2563eb", color: "#ffffff", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: 600 }}
                 >
-                  💾 Simpan Preferensi &amp; Umpan Balik
+                  <Simbol e="💾" /> Simpan Preferensi &amp; Umpan Balik
                 </button>
               </div>
             </div>
@@ -647,7 +651,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
               border: `1px solid ${WARNA_PESAN[aksiWord.pesan.tipe].garis}`,
             }}
           >
-            <span>{WARNA_PESAN[aksiWord.pesan.tipe].ikon}</span>
+            <span><Simbol ikon={WARNA_PESAN[aksiWord.pesan.tipe].ikon} /></span>
             <span style={{ fontWeight: 600 }}>{aksiWord.pesan.teks}</span>
           </div>
         )}

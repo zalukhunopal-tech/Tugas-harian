@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Simbol } from "./Simbol";
 import { createPortal } from "react-dom";
 import {
   RefreshCw,
@@ -818,7 +819,7 @@ export const KameraStrukModal: React.FC<KameraStrukModalProps> = ({
               border: "1px solid rgba(255, 255, 255, 0.15)",
             }}
           >
-            <div style={{ fontSize: "2rem", marginBottom: "8px" }}>📷</div>
+            <div style={{ fontSize: "2rem", marginBottom: "8px" }}><Simbol e="📷" /></div>
             <h4 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Akses Kamera Terkendala</h4>
             <p style={{ margin: "0 0 16px", fontSize: "0.8rem", color: "rgba(255, 255, 255, 0.75)", lineHeight: 1.4 }}>
               {kameraError}
@@ -830,7 +831,7 @@ export const KameraStrukModal: React.FC<KameraStrukModalProps> = ({
                 onClick={() => fallbackInputRef.current?.click()}
                 style={{ fontSize: "0.85rem", padding: "10px 16px" }}
               >
-                📱 Buka Kamera Bawaan HP
+                <Simbol e="📱" /> Buka Kamera Bawaan HP
               </button>
               <button
                 type="button"
@@ -838,7 +839,7 @@ export const KameraStrukModal: React.FC<KameraStrukModalProps> = ({
                 onClick={() => fallbackInputRef.current?.click()}
                 style={{ fontSize: "0.85rem", padding: "8px 16px" }}
               >
-                🖼️ Pilih Foto dari Galeri
+                <Simbol e="🖼" /> Pilih Foto dari Galeri
               </button>
             </div>
           </div>
@@ -1114,7 +1115,7 @@ export const KameraStrukModal: React.FC<KameraStrukModalProps> = ({
                 marginTop: "2px",
               }}
             >
-              💡 Tips: Ketuk layar untuk fokus · Gunakan tombol 1.5x / 2x agar tulisan nota makin besar &amp; jelas
+              <Simbol e="💡" /> Tips: Ketuk layar untuk fokus · Gunakan tombol 1.5x / 2x agar tulisan nota makin besar &amp; jelas
             </div>
           </>
         ) : null}

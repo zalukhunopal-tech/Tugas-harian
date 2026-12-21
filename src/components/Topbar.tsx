@@ -2,6 +2,8 @@ import React from "react";
 import { KarakterId, Transaksi } from "../types";
 import { KARAKTER, formatRupiah, namaBulanPendek } from "../lib/constants";
 import { KarakterAnimasi } from "./KarakterAnimasi";
+import { Simbol } from "./Simbol";
+import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
 interface TopbarProps {
   karakter: KarakterId;
@@ -69,14 +71,14 @@ export const Topbar: React.FC<TopbarProps> = ({
             aria-label="Bulan sebelumnya"
             onClick={() => geserBulan(-1)}
           >
-            ‹
+            <Simbol ikon={ChevronLeft} />
           </button>
           <label className="bulan-label">
             <span className="bulan-tahun" id="bulan-tahun">
               {tahun}
             </span>
             <span className="bulan-nama" id="bulan-nama">
-              {teksBulan} ▾
+              {teksBulan} <Simbol ikon={ChevronDown} />
             </span>
             <input
               type="month"
@@ -95,7 +97,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             aria-label="Bulan berikutnya"
             onClick={() => geserBulan(1)}
           >
-            ›
+            <Simbol ikon={ChevronRight} />
           </button>
         </div>
       </div>

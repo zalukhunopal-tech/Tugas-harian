@@ -3,6 +3,8 @@ import { AppLockConfig, KarakterId } from "../types";
 import { verifyPin, authenticateBiometric } from "../lib/appLock";
 import { muatTotp, perluKodeTotp, periksaDanCatatTotp, sisaDetikKunci } from "../lib/totp";
 import { KarakterAnimasi } from "./KarakterAnimasi";
+import { Fingerprint } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface AppLockModalProps {
   config: AppLockConfig;
@@ -213,7 +215,7 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "6px" }}>
-          <span style={{ fontSize: "1.4rem" }}>🔒</span>
+          <span style={{ fontSize: "1.4rem" }}><Simbol e="🔒" /></span>
           <h2 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 800 }}>Aplikasi Terkunci</h2>
         </div>
         {tahap === "totp" ? (
@@ -448,7 +450,7 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
               marginTop: "4px",
             }}
           >
-            <span style={{ fontSize: "1.2rem" }}>👆</span>
+            <span style={{ fontSize: "1.2rem" }}><Simbol ikon={Fingerprint} /></span>
             <span>Gunakan Sidik Jari / Face ID</span>
           </button>
         )}

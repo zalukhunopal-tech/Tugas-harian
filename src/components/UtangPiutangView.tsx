@@ -2,6 +2,8 @@ import React, { useState, useMemo } from "react";
 import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
+import { Simbol } from "./Simbol";
+import { Wallet } from "lucide-react";
 
 interface UtangPiutangViewProps {
   daftar: ItemHutangPiutang[];
@@ -262,7 +264,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
             {ringkasan.jumlahJatuhTempo} Catatan
           </div>
           <div style={{ fontSize: "0.78rem", color: ringkasan.jumlahJatuhTempo > 0 ? "#ef4444" : "var(--text-muted)", marginTop: "4px" }}>
-            {ringkasan.jumlahJatuhTempo > 0 ? "⚠️ Segera tindak lanjuti!" : "Tidak ada yang lewat batas"}
+            {ringkasan.jumlahJatuhTempo > 0 ? <><Simbol e="⚠" /> Segera tindak lanjuti!</> : "Tidak ada yang lewat batas"}
           </div>
         </div>
       </div>
@@ -288,7 +290,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 fontSize: "1.75rem",
               }}
             >
-              🔍
+              <Simbol e="🔍" />
             </div>
             <h3 style={{ margin: "0 0 6px" }}>Belum Ada Catatan Utang / Piutang</h3>
             <p className="help" style={{ margin: "0 auto 16px", maxWidth: "420px" }}>
@@ -309,7 +311,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 padding: "4px 12px",
               }}
             >
-              <span style={{ opacity: 0.7 }}>🔍</span>
+              <span style={{ opacity: 0.7 }}><Simbol e="🔍" /></span>
               <input
                 type="search"
                 value={cariTeks}
@@ -341,7 +343,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 gap: "6px",
               }}
             >
-              <span>➕</span> Buat Catatan Pertama
+              <span><Simbol e="➕" /></span> Buat Catatan Pertama
             </button>
           </div>
         ) : (
@@ -360,7 +362,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 fontSize: "1.75rem",
               }}
             >
-              🔍
+              <Simbol e="🔍" />
             </div>
             <h3 style={{ margin: "0 0 6px" }}>Catatan Tidak Ditemukan</h3>
             <p className="help" style={{ margin: "0 auto 18px", maxWidth: "420px" }}>
@@ -385,7 +387,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 onClick={handleBukaTambah}
                 style={{ padding: "8px 20px", borderRadius: "10px", fontWeight: 700 }}
               >
-                ➕ Tambah Catatan
+                <Simbol e="➕" /> Tambah Catatan
               </button>
             </div>
           </div>
@@ -446,7 +448,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                             color: "#10b981",
                           }}
                         >
-                          ✓ Lunas
+                          <Simbol e="✓" /> Lunas
                         </span>
                       ) : isJatuhTempo ? (
                         <span
@@ -460,7 +462,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                             border: "1px solid #ef4444",
                           }}
                         >
-                          ⚠️ Lewat Jatuh Tempo ({item.jatuhTempo})
+                          <Simbol e="⚠" /> Lewat Jatuh Tempo ({item.jatuhTempo})
                         </span>
                       ) : (
                         <span
@@ -569,9 +571,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                             className="btn-ikon"
                             onClick={() => handleHapusSatuCicilan(item, c.id)}
                             title="Hapus cicilan"
+                            aria-label="Hapus cicilan"
                             style={{ fontSize: "0.85rem", padding: "2px 6px" }}
                           >
-                            ✕
+                            <Simbol e="✕" />
                           </button>
                         </div>
                       ))}
@@ -600,7 +603,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                           onClick={() => handleBukaModalCicilan(item)}
                           style={{ fontSize: "0.85rem", padding: "6px 12px" }}
                         >
-                          ➕ Bayar Cicilan
+                          <Simbol e="➕" /> Bayar Cicilan
                         </button>
                         <button
                           type="button"
@@ -608,7 +611,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                           onClick={() => handleTandaiLunas(item)}
                           style={{ fontSize: "0.85rem", padding: "6px 12px" }}
                         >
-                          ✓ Tandai Lunas
+                          <Simbol e="✓" /> Tandai Lunas
                         </button>
                       </>
                     )}
@@ -671,7 +674,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                 cursor: "pointer",
               }}
             >
-              <span>➕</span> Tambah Catatan
+              <span><Simbol e="➕" /></span> Tambah Catatan
             </button>
           </div>
         </div>
@@ -709,10 +712,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>💳</span> {editItem ? "Ubah Utang / Piutang" : "Catat Utang / Piutang Baru"}
+                <span><Simbol e="💳" /></span> {editItem ? "Ubah Utang / Piutang" : "Catat Utang / Piutang Baru"}
               </h3>
-              <button type="button" className="btn-ikon" onClick={() => setModalFormBuka(false)}>
-                ✕
+              <button type="button" className="btn-ikon" onClick={() => setModalFormBuka(false)} aria-label="Tutup">
+                <Simbol e="✕" />
               </button>
             </div>
 
@@ -835,10 +838,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
               <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                <span>💰</span> Tambah Cicilan untuk {modalCicilanItem.namaOrang}
+                <span><Simbol ikon={Wallet} /></span> Tambah Cicilan untuk {modalCicilanItem.namaOrang}
               </h3>
-              <button type="button" className="btn-ikon" onClick={() => setModalCicilanItem(null)}>
-                ✕
+              <button type="button" className="btn-ikon" onClick={() => setModalCicilanItem(null)} aria-label="Tutup">
+                <Simbol e="✕" />
               </button>
             </div>
 

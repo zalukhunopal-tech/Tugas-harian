@@ -59,6 +59,8 @@ body {
   margin: 0;
   font-family: var(--font-teks);
   font-size: 15px;
+  /* Angka selebar sama supaya nominal rupiah sejajar rapi di daftar dan kartu. */
+  font-variant-numeric: tabular-nums;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -11575,3 +11577,11 @@ button {
 }
 
 
+
+/* Ikon garis seragam (src/components/Simbol.tsx): pengganti emoji, sebaris dengan teks. */
+.ikon-simbol {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.18em;
+  stroke-width: 2;
+}

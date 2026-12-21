@@ -2,6 +2,8 @@ import React, { useState, useMemo } from "react";
 import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
+import { Simbol } from "./Simbol";
+import { PartyPopper, Rocket } from "lucide-react";
 
 interface TargetTabunganViewProps {
   daftarTarget: TargetTabunganItem[];
@@ -205,7 +207,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
             {ringkasan.persenGlobal}% Terpenuhi
           </div>
           <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "4px" }}>
-            {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai 🎉
+            {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai <Simbol ikon={PartyPopper} />
           </div>
         </div>
       </div>
@@ -236,14 +238,14 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
           onClick={handleBukaTambah}
           style={{ display: "flex", alignItems: "center", gap: "6px" }}
         >
-          <span>🎯</span> + Target Tabungan Baru
+          <span><Simbol e="🎯" /></span> + Target Tabungan Baru
         </button>
       </div>
 
       {/* Daftar Kartu Target Tabungan */}
       {daftarDenganProgres.length === 0 ? (
         <div className="card" style={{ padding: "36px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "8px" }}>🎯</div>
+          <div style={{ fontSize: "2rem", marginBottom: "8px" }}><Simbol e="🎯" /></div>
           <h3 style={{ margin: "0 0 6px" }}>Belum Ada Target Tabungan</h3>
           <p className="help" style={{ margin: "0 0 16px" }}>
             Tentukan tujuan tabungan Anda (misal: Dana Darurat, Beli Rumah, Kendaraan, atau Liburan)
@@ -278,7 +280,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
               >
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
-                    <span style={{ fontSize: "1.2rem" }}>🎯</span>
+                    <span style={{ fontSize: "1.2rem" }}><Simbol e="🎯" /></span>
                     <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}>{target.nama}</h3>
 
                     {isTercapai ? (
@@ -292,7 +294,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                           color: "#10b981",
                         }}
                       >
-                        🎉 Target Tercapai!
+                        <Simbol ikon={PartyPopper} /> Target Tercapai!
                       </span>
                     ) : isLewatTenggat ? (
                       <span
@@ -306,7 +308,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                           border: "1px solid #ef4444",
                         }}
                       >
-                        ⚠️ Lewat Tenggat ({target.tenggat})
+                        <Simbol e="⚠" /> Lewat Tenggat ({target.tenggat})
                       </span>
                     ) : (
                       <span
@@ -355,7 +357,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                 >
                   <span>
                     {isTercapai
-                      ? "Selamat! Sasaran tabungan Anda telah terpenuhi 🚀"
+                      ? <>Selamat! Sasaran tabungan Anda telah terpenuhi <Simbol ikon={Rocket} /></>
                       : `Kurang ${formatRupiah(sisa)} lagi`}
                   </span>
                   <span style={{ fontWeight: 700, color: isTercapai ? "#10b981" : "var(--text)" }}>
@@ -436,7 +438,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                       onClick={() => onBukaTambahTabungan(target.id, target.nama)}
                       style={{ fontSize: "0.85rem", padding: "6px 12px", display: "flex", alignItems: "center", gap: "6px" }}
                     >
-                      <span>➕</span> Tabung Sekarang
+                      <span><Simbol e="➕" /></span> Tabung Sekarang
                     </button>
                   )}
                 </div>
@@ -501,10 +503,10 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>🎯</span> {editItem ? "Ubah Target Tabungan" : "Buat Target Tabungan Baru"}
+                <span><Simbol e="🎯" /></span> {editItem ? "Ubah Target Tabungan" : "Buat Target Tabungan Baru"}
               </h3>
-              <button type="button" className="btn-ikon" onClick={() => setModalFormBuka(false)}>
-                ✕
+              <button type="button" className="btn-ikon" onClick={() => setModalFormBuka(false)} aria-label="Tutup">
+                <Simbol e="✕" />
               </button>
             </div>
 

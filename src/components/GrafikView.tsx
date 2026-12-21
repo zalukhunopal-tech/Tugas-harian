@@ -4,6 +4,7 @@ import { formatRupiah, formatAngka, namaBulan, namaBulanPendek, KATEGORI, labelK
 import { RingkasanTahunanView } from "./RingkasanTahunanView";
 import { dapatkanInfoKategori } from "../lib/kategoriIcon";
 import { TeksLayar } from "./TeksLayar";
+import { Simbol } from "./Simbol";
 
 interface GrafikViewProps {
   transaksi: Transaksi[];
@@ -112,7 +113,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
           onClick={() => setSubTab("grafik")}
           style={{ minHeight: "44px", fontWeight: 700 }}
         >
-          📊 Grafik &amp; Anggaran
+          <Simbol e="📊" /> Grafik &amp; Anggaran
         </button>
         <button
           type="button"
@@ -122,7 +123,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
           onClick={() => setSubTab("tahunan")}
           style={{ minHeight: "44px", fontWeight: 700 }}
         >
-          📅 Ringkasan Tahunan
+          <Simbol e="📅" /> Ringkasan Tahunan
         </button>
       </div>
 
@@ -150,7 +151,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                     }}
                     title="Kembali ke Semua Dana (Default)"
                   >
-                    ✕ Reset
+                    <Simbol e="✕" /> Reset
                   </button>
                 )}
               </div>
@@ -165,7 +166,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                   }}
                   title={filterDana === "Dana Kegiatan" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Kegiatan"}
                 >
-                  💼 Dana Kegiatan
+                  <Simbol e="💼" /> Dana Kegiatan
                 </button>
                 <button
                   type="button"
@@ -177,7 +178,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                   }}
                   title={filterDana === "Dana Pribadi" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Pribadi"}
                 >
-                  👤 Dana Pribadi
+                  <Simbol e="👤" /> Dana Pribadi
                 </button>
               </div>
             </div>
@@ -531,9 +532,9 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                     <div style={{ display: "flex", justifyContent: "space-between", marginTop: "4px", fontSize: "0.75rem" }}>
                       <span style={{ color: barColor, fontWeight: 700 }}>
                         {isOver
-                          ? `⚠️ Melewati batas ${formatRupiah(terpakai - batas)} (${Math.round(persen)}%)`
+                          ? <><Simbol e="⚠" /> {`Melewati batas ${formatRupiah(terpakai - batas)} (${Math.round(persen)}%)`}</>
                           : isWarning
-                          ? `⚡ Waspada mencapai ${Math.round(persen)}% (Sisa ${formatRupiah(batas - terpakai)})`
+                          ? <><Simbol e="⚡" /> {`Waspada mencapai ${Math.round(persen)}% (Sisa ${formatRupiah(batas - terpakai)})`}</>
                           : `${Math.round(persen)}% terpakai (Sisa ${formatRupiah(batas - terpakai)})`}
                       </span>
                     </div>

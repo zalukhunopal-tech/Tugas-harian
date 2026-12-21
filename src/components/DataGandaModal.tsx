@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Transaksi } from "../types";
 import { formatRupiah, formatTanggalPanjang } from "../lib/constants";
 import { KelompokGanda, waktuDariId } from "../lib/dataGanda";
+import { Simbol } from "./Simbol";
 
 interface KartuDataGandaProps {
   jumlahKelompok: number;
@@ -17,7 +18,7 @@ const gayaKotakPilihan: React.CSSProperties = { width: "20px", height: "20px", m
 /** Peringatan di Riwayat: ada catatan yang tampak tercatat dua kali. Hanya tampil bila ada. */
 export const KartuDataGanda: React.FC<KartuDataGandaProps> = ({ jumlahKelompok, jumlahLebih, onPeriksa, onAbaikan }) => (
   <div className="card kartu-mencurigakan" role="alert" data-testid="kartu-data-ganda">
-    <strong>⚠️ {jumlahLebih} catatan kemungkinan tercatat dua kali</strong>
+    <strong><Simbol e="⚠" /> {jumlahLebih} catatan kemungkinan tercatat dua kali</strong>
     <p>
       Ada {jumlahKelompok} kelompok catatan dengan tanggal, jumlah, dan uraian yang sama. Biasanya satu transaksi yang diketik dua kali
       atau terbaca ulang dari Drive. Periksa, lalu hapus salinan yang tidak perlu.
@@ -112,7 +113,7 @@ export const DataGandaModal: React.FC<DataGandaModalProps> = ({ kelompok, onHapu
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
           <h3 style={{ margin: 0, fontSize: "1.1rem" }}>Periksa data ganda</h3>
           <button type="button" className="btn-ikon" onClick={onTutup} aria-label="Tutup" style={{ fontSize: "1.2rem" }}>
-            ✕
+            <Simbol e="✕" />
           </button>
         </div>
         <p className="help" style={{ marginTop: 0 }}>

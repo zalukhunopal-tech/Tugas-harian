@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   Clock,
 } from "lucide-react";
+import { Simbol } from "./Simbol";
 
 interface LembarDetailTransaksiProps {
   transaksi: Transaksi | null;
@@ -286,7 +287,7 @@ export const LembarDetailTransaksi: React.FC<LembarDetailTransaksiProps> = ({
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
                 <span style={{ fontSize: "0.88rem", fontWeight: 800 }}>
-                  📎 Bukti Transaksi ({buktiList.length})
+                  <Simbol e="📎" /> Bukti Transaksi ({buktiList.length})
                 </span>
                 {buktiList.length > 0 && (
                   <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>

@@ -16,7 +16,7 @@ export default defineConfig({
         description:
           "Aplikasi pencatatan keuangan harian, pelacakan aset (emas, kripto, JMO, investasi), anggaran, dan sinkronisasi Google Sheets.",
         theme_color: "#060a18",
-        background_color: "#060a18",
+        background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",

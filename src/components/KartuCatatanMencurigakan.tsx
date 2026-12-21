@@ -1,6 +1,7 @@
 import React from "react";
 import { Transaksi } from "../types";
 import { formatRupiah, labelKategori } from "../lib/constants";
+import { Simbol } from "./Simbol";
 
 interface KartuCatatanMencurigakanProps {
   daftar: Transaksi[];
@@ -17,7 +18,7 @@ export const KartuCatatanMencurigakan: React.FC<KartuCatatanMencurigakanProps> =
   const contoh = daftar.slice(0, 3);
   return (
     <div className="card kartu-mencurigakan" role="alert" data-testid="kartu-mencurigakan">
-      <strong>⚠️ {daftar.length} catatan yang kemungkinan bukan buatan Anda</strong>
+      <strong><Simbol e="⚠" /> {daftar.length} catatan yang kemungkinan bukan buatan Anda</strong>
       <p>
         Pemasukan Dana Kegiatan dengan kategori bukan "Penerimaan Dana" (total {formatRupiah(total)}). Biasanya ini sisa baris
         file timesheet yang salah terbaca sebagai transaksi.

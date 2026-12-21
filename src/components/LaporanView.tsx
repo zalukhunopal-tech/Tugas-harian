@@ -12,7 +12,8 @@ import {
   labelKategori,
 } from "../lib/constants";
 import { bacaJsonStorage, tulisStorage } from "../lib/storage";
-import { Pencil } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
+import { Simbol } from "./Simbol";
 import { DokumenSiapCetak } from "./DokumenSiapCetak";
 import { KartuPenyelesaianDana } from "./KartuPenyelesaianDana";
 import { KartuTimesheet } from "./KartuTimesheet";
@@ -557,7 +558,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
       <div className="card no-print" style={{ marginBottom: "20px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}>📋 Parameter Laporan</h2>
+            <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}><Simbol e="📋" /> Parameter Laporan</h2>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--muted)" }}>
               Saring pembukuan berdasarkan jenis dana, rentang tanggal, dan kegiatan lapangan.
             </p>
@@ -569,7 +570,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               onClick={handleUnduhCSV}
               style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.85rem", padding: "8px 14px" }}
             >
-              📊 Unduh CSV
+              <Simbol e="📊" /> Unduh CSV
             </button>
           </div>
         </div>
@@ -678,7 +679,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                     onClick={() => void sinkronTimesheetDrive(false)}
                     title="Periksa file timesheet baru (mis. Batch 5) atau pembaruan di folder Keuangan Google Drive"
                   >
-                    {sedangCekTimesheet ? "⏳ Membaca Timesheet…" : "🔄 Sinkron Timesheet Drive"}
+                    {sedangCekTimesheet ? <><Simbol e="⏳" /> Membaca Timesheet…</> : <><Simbol e="🔄" /> Sinkron Timesheet Drive</>}
                   </button>
                 )}
               </div>
@@ -699,7 +700,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                 <option value="">Semua Kegiatan Lapangan</option>
                 {daftarPilihan.map((k) => (
                   <option key={k.id} value={k.id}>
-                    📌 {k.nama} ({k.lokasi || "Lokasi tidak dicatat"})
+                    {k.nama} ({k.lokasi || "Lokasi tidak dicatat"})
                   </option>
                 ))}
               </select>
@@ -761,7 +762,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "1.2rem" }}>📝</span>
+                <span style={{ fontSize: "1.2rem" }}><Simbol e="📝" /></span>
                 <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
                   Dokumen Word SPJ WiMIS &amp; Pengurutan Bukti
                 </h3>
@@ -791,7 +792,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                   setPanelWiMISBuka(!panelWiMISBuka);
                 }}
               >
-                {panelWiMISBuka ? "Tutup ▲" : "Buka Urutan ▼"}
+                {panelWiMISBuka ? <>Tutup <Simbol e="▲" /></> : <>Buka Urutan <Simbol e="▼" /></>}
               </button>
             </div>
           </div>
@@ -841,7 +842,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                       style={{ fontSize: "0.74rem", color: "var(--muted)" }}
                       title="Kembalikan urutan otomatis berdasarkan kelompok lalu tanggal"
                     >
-                      ↺ Kembalikan ke Urutan Standar
+                      <Simbol ikon={RotateCcw} /> Kembalikan ke Urutan Standar
                     </button>
                   )}
                 </div>
@@ -906,8 +907,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                                   onClick={() => handleGeserUrutanWiMIS(item.id, "atas")}
                                   style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === 0 ? 0.3 : 1 }}
                                   title="Geser ke atas"
+                                  aria-label="Geser ke atas"
                                 >
-                                  ▲
+                                  <Simbol e="▲" />
                                 </button>
                                 <button
                                   type="button"
@@ -916,8 +918,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                                   onClick={() => handleGeserUrutanWiMIS(item.id, "bawah")}
                                   style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === transaksiPengeluaranTerurut.length - 1 ? 0.3 : 1 }}
                                   title="Geser ke bawah"
+                                  aria-label="Geser ke bawah"
                                 >
-                                  ▼
+                                  <Simbol e="▼" />
                                 </button>
                               </div>
                             </td>
@@ -1070,7 +1073,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               gap: "10px",
             }}
           >
-            <span style={{ fontSize: "1.4rem" }}>⚠️</span>
+            <span style={{ fontSize: "1.4rem" }}><Simbol e="⚠️" /></span>
             <div style={{ fontSize: "0.86rem" }}>
               <strong>Perhatian Kelengkapan Dokumen:</strong> Terdapat{" "}
               <strong>{pengeluaranTanpaBukti.length} transaksi pengeluaran</strong> dalam laporan ini yang{" "}

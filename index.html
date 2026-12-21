@@ -17,9 +17,6 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Yuji+Syuku&display=swap">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     try {
@@ -31,7 +28,12 @@
   </script>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!-- Layar pembuka: putih dengan logo di tengah, tampil sampai aplikasi selesai dimuat (React menggantinya). -->
+    <div class="layar-pembuka" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#ffffff;z-index:9999">
+      <img src="/icon.svg" alt="Catatan Keuangan" width="112" height="112" style="width:112px;height:112px">
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

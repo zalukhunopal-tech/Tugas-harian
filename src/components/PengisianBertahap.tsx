@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { Simbol } from "./Simbol";
+import { Circle } from "lucide-react";
 import { dapatkanInfoKategori } from "../lib/kategoriIcon";
 import { labelKategori } from "../lib/constants";
 import { KETENTUAN_DANA_KEGIATAN, KetentuanPeringatan } from "../lib/ketentuanKegiatan";
@@ -63,7 +65,7 @@ export const PenunjukLangkah: React.FC<{
                 aria-current={i === aktif ? "step" : undefined}
                 aria-label={`Langkah ${i + 1}: ${l.label}`}
               >
-                <span className="bertahap-langkah__nomor">{status === "selesai" ? "✓" : i + 1}</span>
+                <span className="bertahap-langkah__nomor">{status === "selesai" ? <Simbol e="✓" /> : i + 1}</span>
                 <span className="bertahap-langkah__label">{l.label}</span>
               </button>
             </li>
@@ -128,7 +130,8 @@ export interface BarisRingkasan {
   langkah: LangkahBertahap;
 }
 
-const ikonPrasyarat = (p: Prasyarat) => (p.terpenuhi ? "✓" : p.tingkat === "wajib" ? "!" : "○");
+const ikonPrasyarat = (p: Prasyarat): React.ReactNode =>
+  p.terpenuhi ? <Simbol e="✓" /> : p.tingkat === "wajib" ? "!" : <Simbol ikon={Circle} ukuran={8} />;
 
 export const PeriksaKelengkapan: React.FC<{
   ringkasan: BarisRingkasan[];

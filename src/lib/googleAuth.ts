@@ -6,7 +6,20 @@ import {
   onAuthStateChanged,
   User,
 } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
 import firebaseConfig from "../../firebase-applet-config.json";
+
+/**
+ * Di APK Android (Capacitor) Google menolak login lewat jendela popup di dalam aplikasi, jadi tombol
+ * masuk memberi pesan yang jelas, bukan galat samar. Login bawaan Android menyusul (perlu SHA-1 kunci APK
+ * terdaftar di Firebase). Versi web (PWA) tidak terpengaruh.
+ */
+export const PESAN_LOGIN_APK_BELUM_AKTIF =
+  "Masuk Google di aplikasi Android belum aktif. Untuk sementara, sinkron Drive lewat versi web (PWA).";
+
+function tolakLoginDiApk(): void {
+  if (Capacitor.isNativePlatform()) throw new Error(PESAN_LOGIN_APK_BELUM_AKTIF);
+}
 
 export const SCOPES = [
   "https://www.googleapis.com/auth/drive",
@@ -221,6 +234,7 @@ export const perbaruiTokenDrive = async (options?: {
 
   // Hanya jalankan pembaharuan jika interaktif (dipicu gestur klik pengguna langsung)
   if (options?.interactive) {
+    tolakLoginDiApk();
     isSigningIn = true;
     try {
       const dynamicProvider = new GoogleAuthProvider();
@@ -320,6 +334,7 @@ export const googleSignIn = async (options?: {
   forceSelectAccount?: boolean;
 }): Promise<{ user: User; accessToken: string } | null> => {
   try {
+    tolakLoginDiApk();
     isSigningIn = true;
     const dynamicProvider = new GoogleAuthProvider();
     for (const scope of SCOPES) {
