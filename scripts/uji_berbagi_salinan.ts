@@ -4,7 +4,7 @@
  */
 import { Transaksi } from "../src/types";
 import { SENSOR, bacaSalinan, susunSalinan } from "../src/lib/berbagiSalinan";
-import { tafsirkanJawaban } from "../src/lib/akunTitikTapak";
+import { pesanGagalServer, tafsirkanJawaban } from "../src/lib/akunTitikTapak";
 
 let gagal = 0;
 function cek(nama: string, kondisi: boolean, rincian?: unknown) {
@@ -82,6 +82,11 @@ const ok = tafsirkanJawaban(
 );
 cek("berhasil", ok.status === "berhasil" && ok.akun.nama === "Uji" && ok.akun.email === "u@example.com");
 cek("token sesi Titik Tapak tidak disimpan", ok.status === "berhasil" && !JSON.stringify(ok.akun).includes("abc"));
+
+cek("token tidak cocok disebut jelas", /tidak cocok/.test(pesanGagalServer("Token tidak cocok. Samakan VITE_GDRIVE_TOKEN")));
+cek("server belum dipasang disebut jelas", /belum dipasang/.test(pesanGagalServer("TITIK_TAPAK_TOKEN belum diatur. Jalankan")));
+cek("HTTP galat menyebut alamat", /VITE_TITIK_TAPAK_URL/.test(pesanGagalServer("HTTP 404")));
+cek("pesan lain diteruskan", /menolak: Aneh/.test(pesanGagalServer("Aneh")));
 
 if (gagal > 0) {
   console.log(`\n${gagal} uji gagal`);

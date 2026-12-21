@@ -71,11 +71,32 @@ export type HasilMasuk =
   | { status: "perlu-kode" }
   | { status: "gagal"; pesan: string };
 
+/**
+ * Jawaban `sukses: false` dari server Titik Tapak: sebutkan penyebabnya bila dikenali, supaya pemilik aplikasi tahu apa
+ * yang harus dibetulkan (dulu semuanya tampil sebagai "server tidak bisa dihubungi").
+ */
+export function pesanGagalServer(pesanServer: unknown): string {
+  const p = typeof pesanServer === "string" ? pesanServer.trim() : "";
+  if (/token tidak cocok/i.test(p)) {
+    return "Kunci server Titik Tapak di aplikasi ini tidak cocok (GitHub Secrets VITE_TITIK_TAPAK_TOKEN). Samakan dengan kunci TITIK_TAPAK_TOKEN di Apps Script Titik Tapak.";
+  }
+  if (/TITIK_TAPAK_TOKEN belum diatur/i.test(p)) {
+    return "Server Titik Tapak di alamat ini belum dipasang (kuncinya belum diatur). Periksa GitHub Secrets VITE_TITIK_TAPAK_URL.";
+  }
+  if (/sibuk|penguncian|lock/i.test(p)) {
+    return "Server Titik Tapak sedang sibuk. Coba lagi sebentar.";
+  }
+  if (/^HTTP \d+/.test(p)) {
+    return `Server Titik Tapak menjawab ${p}. Periksa alamat di GitHub Secrets VITE_TITIK_TAPAK_URL (harus berakhiran /exec).`;
+  }
+  return p ? `Server Titik Tapak menolak: ${p.slice(0, 160)}` : "Server Titik Tapak sedang tidak bisa dihubungi. Coba lagi sebentar.";
+}
+
 /** Ubah jawaban server Titik Tapak menjadi hasil yang dipahami layar masuk (logika murni, mudah diuji). */
 export function tafsirkanJawaban(res: Record<string, unknown> | null | undefined, email: string, adaKode: boolean): HasilMasuk {
   if (!res || typeof res !== "object") return { status: "gagal", pesan: "Server Titik Tapak tidak menjawab. Coba lagi." };
   if (res.sukses !== true) {
-    return { status: "gagal", pesan: "Server Titik Tapak sedang tidak bisa dihubungi. Coba lagi sebentar." };
+    return { status: "gagal", pesan: pesanGagalServer(res.pesan) };
   }
   if (res.terkunci === true) {
     return { status: "gagal", pesan: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." };
@@ -146,12 +167,17 @@ export async function masukDenganTitikTapak(email: string, kataSandi: string, ko
       body: JSON.stringify({ action: "masuk_akun", token: TOKEN_SERVER, email: e, kataSandi, ...(kode ? { kodeTotp: kode } : {}) }),
       signal: ctrl.signal,
     });
+    if (!resp.ok) return tafsirkanJawaban({ sukses: false, pesan: `HTTP ${resp.status}` }, e, Boolean(kode));
     const teks = await resp.text();
     let data: Record<string, unknown> | null = null;
     try {
       data = JSON.parse(teks);
     } catch {
-      data = null;
+      // Halaman HTML (bukan JSON) biasanya berarti alamat Web App salah atau aksesnya bukan "Siapa saja".
+      return {
+        status: "gagal",
+        pesan: "Alamat server Titik Tapak tidak menjawab dengan benar. Periksa GitHub Secrets VITE_TITIK_TAPAK_URL (alamat Web App berakhiran /exec).",
+      };
     }
     return tafsirkanJawaban(data, e, Boolean(kode));
   } catch {
