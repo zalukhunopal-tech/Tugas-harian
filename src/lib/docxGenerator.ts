@@ -20,7 +20,7 @@ import {
   PageOrientation,
 } from "docx";
 import { Transaksi, ProfilPelapor, DataKegiatan, DokumenPendukungItem } from "../types";
-import { formatRupiah, formatAngka } from "./constants";
+import { formatRupiahIdr, formatAngka } from "./constants";
 import { RingkasanPenyelesaian } from "./penyelesaianDana";
 import { DaftarPerdiemDokumen } from "./timesheet";
 import { ambilByteBukti, buktiPdf, GambarDokumen, pasDalamKotak, siapkanGambarDokumen, SumberGambar } from "./gambarDokumen";
@@ -163,7 +163,7 @@ function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
             cantSplit: true,
             children: [
               sel([teks(label, { warna: "334155" })], 65, { isi: i % 2 ? "F8FAFC" : "FFFFFF" }),
-              sel([teks(formatRupiah(nilai), { rata: AlignmentType.RIGHT, warna: "111111" })], 35, { isi: i % 2 ? "F8FAFC" : "FFFFFF" }),
+              sel([teks(formatRupiahIdr(nilai), { rata: AlignmentType.RIGHT, warna: "111111" })], 35, { isi: i % 2 ? "F8FAFC" : "FFFFFF" }),
             ],
           })
       ),
@@ -171,7 +171,7 @@ function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
         cantSplit: true,
         children: [
           sel([teks("Total pengeluaran yang diakui", { tebal: true, ukuran: 21 })], 65, { isi: "EEF2F7", atas: garisTebal }),
-          sel([teks(formatRupiah(p.totalDiakui), { tebal: true, ukuran: 21, rata: AlignmentType.RIGHT })], 35, { isi: "EEF2F7", atas: garisTebal }),
+          sel([teks(formatRupiahIdr(p.totalDiakui), { tebal: true, ukuran: 21, rata: AlignmentType.RIGHT })], 35, { isi: "EEF2F7", atas: garisTebal }),
         ],
       }),
       new TableRow({
@@ -180,7 +180,7 @@ function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
           sel(
             [
               teks(p.labelStatus.toUpperCase(), { tebal: true, warna: w.teks, ukuran: 19, spasi: 10 }),
-              teks(formatRupiah(p.jumlahStatus), { tebal: true, warna: w.teks, ukuran: 34 }),
+              teks(formatRupiahIdr(p.jumlahStatus), { tebal: true, warna: w.teks, ukuran: 34 }),
               teks(rumusPenyelesaian(p), { warna: "475569", ukuran: 17 }),
             ],
             100,
@@ -1712,7 +1712,7 @@ export async function buatDokumenLaporanKegiatanDocx(
         spacing: { after: 60 },
         children: [
           new TextRun({
-            text: `${kel.transaksi.length} bukti pengeluaran · Subtotal ${formatRupiah(kel.subtotal)}`,
+            text: `${kel.transaksi.length} bukti pengeluaran · Subtotal ${formatRupiahIdr(kel.subtotal)}`,
             italics: true,
             font: "Arial",
             size: 19,
@@ -1772,7 +1772,7 @@ export async function buatDokumenLaporanKegiatanDocx(
           tabStops: [{ type: AlignmentType.RIGHT, position: convertMillimetersToTwip(lanskapAkomodasi ? 240 : 170) }],
           children: [
             new TextRun({ text: `No. ${blok.nomor}   ${trx.deskripsi}`, bold: true, underline: {}, font: "Arial", size: 22, color: "111111" }),
-            new TextRun({ text: `\t${formatRupiah(trx.jumlah)}`, bold: true, underline: {}, font: "Arial", size: 22, color: "111111" }),
+            new TextRun({ text: `\t${formatRupiahIdr(trx.jumlah)}`, bold: true, underline: {}, font: "Arial", size: 22, color: "111111" }),
           ],
         })
       );

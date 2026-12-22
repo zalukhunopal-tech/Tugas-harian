@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 /** Logo Google Drive (enam bidang warna resmi). */
 export const LogoDrive: React.FC<{ ukuran?: number }> = ({ ukuran = 64 }) => (
@@ -71,18 +72,19 @@ export const TombolSinkron: React.FC<TombolSinkronProps> = ({ tersambung, sibuk 
   const selesai = useCallback(async () => {
     bersihkanTahan();
     setStatus("proses");
-    try {
-      navigator.vibrate?.([30, 40, 30]);
-    } catch {
-      /* getaran tidak didukung */
-    }
+    mainkanUmpanBalik("tahan");
     let ok = false;
     try {
       ok = await onSelesaiTahan();
     } catch {
       ok = false;
     }
-    if (ok) setTerakhir(new Date());
+    if (ok) {
+      setTerakhir(new Date());
+      mainkanUmpanBalik("sukses");
+    } else {
+      mainkanUmpanBalik("peringatan");
+    }
     setStatus(ok ? "berhasil" : "gagal");
     if (timerPulih.current !== null) window.clearTimeout(timerPulih.current);
     timerPulih.current = window.setTimeout(() => setStatus("diam"), ok ? 6000 : 7000);
@@ -94,11 +96,7 @@ export const TombolSinkron: React.FC<TombolSinkronProps> = ({ tersambung, sibuk 
     mulaiAt.current = Date.now();
     setSisaDetik(Math.ceil(durasiMs / 1000));
     setStatus("menahan");
-    try {
-      navigator.vibrate?.(15);
-    } catch {
-      /* getaran tidak didukung */
-    }
+    mainkanUmpanBalik("ketuk");
     timerHitung.current = window.setInterval(() => {
       setSisaDetik(Math.max(1, Math.ceil((durasiMs - (Date.now() - mulaiAt.current)) / 1000)));
     }, 120);

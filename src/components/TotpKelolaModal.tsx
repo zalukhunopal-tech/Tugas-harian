@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { PilihanNeo } from "./PilihanNeo";
 import type { User } from "firebase/auth";
 import type { KeuanganDriveContents } from "../lib/gdriveSync";
 import { adalahEmail } from "../lib/berbagi";
@@ -218,9 +219,10 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
           <form onSubmit={handleNonaktifkan}>
             <div
               id="totp-status"
-              style={{ padding: "12px 14px", borderRadius: "12px", background: "rgba(16, 185, 129, 0.12)", border: "1px solid #10b981", marginBottom: "14px" }}
+              className="saya-status-box is-aktif"
+              style={{ marginBottom: "14px" }}
             >
-              <div style={{ fontWeight: 700, color: "#10b981" }}><Simbol e="✓" /> Aktif</div>
+              <div style={{ fontWeight: 800, color: "var(--masuk)" }}><Simbol e="✓" /> Aktif</div>
               <div style={{ fontSize: "0.85rem", overflowWrap: "anywhere" }}>
                 Akun tertaut: <strong>{tersimpan.email || "—"}</strong>
               </div>
@@ -229,13 +231,16 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
 
             <div className="form-group" style={{ marginBottom: "14px" }}>
               <label htmlFor="totp-interval">Minta kode</label>
-              <select id="totp-interval" value={interval} onChange={(e) => ubahInterval(e.target.value as IntervalTotp)}>
-                {(Object.keys(LABEL_INTERVAL) as IntervalTotp[]).map((k) => (
-                  <option key={k} value={k}>
-                    {LABEL_INTERVAL[k]}
-                  </option>
-                ))}
-              </select>
+              <PilihanNeo
+                id="totp-interval"
+                ariaLabel="Minta kode"
+                value={interval}
+                options={(Object.keys(LABEL_INTERVAL) as IntervalTotp[]).map((k) => ({
+                  value: k,
+                  label: LABEL_INTERVAL[k],
+                }))}
+                onChange={(v) => ubahInterval(v as IntervalTotp)}
+              />
               <span className="help" style={{ fontSize: "0.75rem" }}>
                 Kode diminta setelah PIN atau sidik jari berhasil.
               </span>
@@ -254,7 +259,7 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
                 placeholder="000000"
                 style={{ textAlign: "center", fontSize: "1.3rem", letterSpacing: "6px" }}
               />
-              {sisaKunci > 0 && <span className="help" style={{ color: "#f87171" }}>Dikunci sementara: {sisaKunci} detik.</span>}
+              {sisaKunci > 0 && <span className="help" style={{ color: "var(--keluar)" }}>Dikunci sementara: {sisaKunci} detik.</span>}
             </div>
 
             <div style={{ display: "flex", gap: "10px" }}>
@@ -347,13 +352,16 @@ export const TotpKelolaModal: React.FC<TotpKelolaModalProps> = ({ isOpen, onClos
 
                 <div className="form-group" style={{ marginBottom: "14px" }}>
                   <label htmlFor="totp-interval-baru">Minta kode</label>
-                  <select id="totp-interval-baru" value={interval} onChange={(e) => setIntervalPilihan(e.target.value as IntervalTotp)}>
-                    {(Object.keys(LABEL_INTERVAL) as IntervalTotp[]).map((k) => (
-                      <option key={k} value={k}>
-                        {LABEL_INTERVAL[k]}
-                      </option>
-                    ))}
-                  </select>
+                  <PilihanNeo
+                    id="totp-interval-baru"
+                    ariaLabel="Minta kode"
+                    value={interval}
+                    options={(Object.keys(LABEL_INTERVAL) as IntervalTotp[]).map((k) => ({
+                      value: k,
+                      label: LABEL_INTERVAL[k],
+                    }))}
+                    onChange={(v) => setIntervalPilihan(v as IntervalTotp)}
+                  />
                 </div>
               </>
             ) : (

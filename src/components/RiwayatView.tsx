@@ -16,12 +16,13 @@ import {
 import { BuktiPreviewModal } from "./BuktiPreviewModal";
 import { UtangPiutangView } from "./UtangPiutangView";
 import { TargetTabunganView } from "./TargetTabunganView";
-import { UbinKategori, ChipKategori } from "../lib/kategoriIcon";
 import { LembarDetailTransaksi } from "./LembarDetailTransaksi";
-import { Edit2, Trash2 } from "lucide-react";
+import { PilihanNeo } from "./PilihanNeo";
 import { pesanHapusPerdiem } from "../lib/perdiemOtomatis";
 import { hitungTotalHarian } from "../lib/totalHarian";
-import { Simbol } from "./Simbol";
+import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
+import { formatUangPreferensi, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 interface RiwayatViewProps {
   transaksi: Transaksi[];
@@ -50,13 +51,20 @@ interface RiwayatViewProps {
   subTabAwal?: "transaksi" | "utang_piutang" | "target_tabungan";
   googleToken?: string;
   onPerbaruiAksesDrive?: () => void | Promise<void>;
+  preferensi?: PreferensiAplikasi;
 }
 
+/**
+ * Tab Riwayat (Transaksi, Utang & Piutang, Target Tabungan):
+ * - Bebas simbol/ikon sepenuhnya (tipografi Neo-Brutalism solid yang tajam).
+ * - Lencana notifikasi Utang Piutang & Target Tabungan di sudut kanan atas tombol tab.
+ * - Transaksi per hari terlipat di balik kartu overview harian; ketuk overview untuk membuka rincian.
+ * - Pembedaan tegas Dana Pribadi (Biru Kobalt) vs Dana Kegiatan (Kuning SPJ + status prasyarat klaim).
+ */
 export const RiwayatView: React.FC<RiwayatViewProps> = ({
   transaksi,
   bulanTerpilih,
   anggaran,
-  syncStatus,
   onEdit,
   onDelete,
   onGeserBulan,
@@ -74,14 +82,18 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   onBukaTambahTabungan,
   subTabAwal = "transaksi",
   googleToken,
-  onPerbaruiAksesDrive,
   bacaSaja = false,
+  preferensi,
 }) => {
+  const pref = preferensi ?? muatPreferensiAplikasi();
   const [subTab, setSubTab] = useState<"transaksi" | "utang_piutang" | "target_tabungan">(subTabAwal);
   const [transaksiDetail, setTransaksiDetail] = useState<Transaksi | null>(null);
   const [menuLongPress, setMenuLongPress] = useState<Transaksi | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef<boolean>(false);
+
+  // Set tanggal yang rincian hariannya sedang dibuka (bawaan kosong = semua hari tampil sebagai overview ringkas)
+  const [hariTerbuka, setHariTerbuka] = useState<Record<string, boolean>>({});
 
   const handleTouchStart = (item: Transaksi) => {
     longPressTriggeredRef.current = false;
@@ -89,11 +101,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = window.setTimeout(() => {
       longPressTriggeredRef.current = true;
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try {
-          navigator.vibrate(40);
-        } catch (_) {}
-      }
+      mainkanUmpanBalik("tahan");
       setMenuLongPress(item);
     }, 500);
   };
@@ -104,6 +112,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
       longPressTimerRef.current = null;
     }
   };
+
   // Filter States
   const [filterDana, setFilterDana] = useState<string>("");
   const [cariTeks, setCariTeks] = useState<string>("");
@@ -114,26 +123,22 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   const [filterStatusTalangan, setFilterStatusTalangan] = useState<string>("");
   const [panelSaringBuka, setPanelSaringBuka] = useState<boolean>(false);
 
-  const [talanganBuka, setTalanganBuka] = useState<boolean>(true);
+  const [talanganBuka, setTalanganBuka] = useState<boolean>(false);
   const [transaksiLihatBukti, setTransaksiLihatBukti] = useState<Transaksi | null>(null);
 
-  // Daftar Kategori Unik dari semua transaksi & konstanta
   const daftarKategoriTersedia = useMemo(() => {
     const set = new Set<string>();
-    // Tambahkan dari konstanta
     KATEGORI["Dana Pribadi"].pengeluaran.forEach((k) => set.add(k));
     KATEGORI["Dana Pribadi"].pemasukan.forEach((k) => set.add(k));
     KATEGORI["Dana Kegiatan"].pengeluaran.forEach((k) => set.add(k));
     KATEGORI["Dana Kegiatan"].pemasukan.forEach((k) => set.add(k));
     set.add("Pindah Dana");
-    // Tambahkan dari data transaksi nyata
     transaksi.forEach((t) => {
       if (t.kategori && t.kategori.trim()) set.add(t.kategori.trim());
     });
     return Array.from(set).sort();
   }, [transaksi]);
 
-  // Saldo keseluruhan per dana (sepanjang waktu - Pindah Dana ikut memengaruhi saldo per dana)
   const hitungSaldoKumulatif = (dana: NamaDana) => {
     const trx = transaksi.filter((p) => p.dana === dana);
     const masuk = trx.filter((p) => p.jenis === "pemasukan").reduce((s, p) => s + p.jumlah, 0);
@@ -141,7 +146,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     return masuk - keluar;
   };
 
-  // Arus bulan ini per dana (Kategori Pindah Dana TIDAK dihitung sebagai pemasukan/pengeluaran)
   const hitungArusBulan = (dana: NamaDana) => {
     const trx = transaksi.filter(
       (p) => p.dana === dana && p.tanggal.startsWith(bulanTerpilih) && p.kategori !== "Pindah Dana"
@@ -156,10 +160,20 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   const arusPribadi = hitungArusBulan("Dana Pribadi");
   const arusKegiatan = hitungArusBulan("Dana Kegiatan");
 
+  const ringkasKlaimBulanKegiatan = useMemo(() => {
+    const list = transaksi.filter(
+      (p) => p.dana === "Dana Kegiatan" && p.tanggal.startsWith(bulanTerpilih) && p.kategori !== "Pindah Dana"
+    );
+    let siap = 0;
+    for (const item of list) {
+      if (ringkasStatusKlaimKegiatan(item).siapKlaim) siap++;
+    }
+    return { siap, total: list.length };
+  }, [transaksi, bulanTerpilih]);
+
   const [thBln, blBln] = bulanTerpilih.split("-").map(Number);
   const teksNamaBulan = namaBulan.format(new Date(thBln, blBln - 1, 1));
 
-  // Daftar talangan yang belum diganti (sepanjang waktu)
   const daftarTalanganBelum = useMemo(() => {
     return transaksi.filter((t) => t.isTalangan && t.statusTalangan !== "sudah_diganti");
   }, [transaksi]);
@@ -168,7 +182,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     return daftarTalanganBelum.reduce((sum, t) => sum + t.jumlah, 0);
   }, [daftarTalanganBelum]);
 
-  // Apakah saringan kustom sedang aktif?
   const saringanAktif = Boolean(
     cariTeks.trim() ||
       filterKategori ||
@@ -180,6 +193,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   );
 
   const resetSemuaSaringan = () => {
+    mainkanUmpanBalik("ketuk");
     setCariTeks("");
     setFilterKategori("");
     setFilterMetode("");
@@ -189,21 +203,14 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     setFilterDana("");
   };
 
-  // Filter Transaksi berdasarkan pencarian dan parameter
   const transaksiDifilter = useMemo(() => {
     const q = cariTeks.trim().toLowerCase();
 
     return transaksi.filter((t) => {
-      // 1. Saring Dana
       if (filterDana && t.dana !== filterDana) return false;
-
-      // 2. Saring Kategori
       if (filterKategori && t.kategori !== filterKategori) return false;
-
-      // 3. Saring Metode Bayar
       if (filterMetode && t.metode !== filterMetode) return false;
 
-      // 4. Saring Status Talangan
       if (filterStatusTalangan === "semua_talangan" && !t.isTalangan) return false;
       if (filterStatusTalangan === "belum_diganti" && (!t.isTalangan || t.statusTalangan === "sudah_diganti")) {
         return false;
@@ -212,7 +219,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         return false;
       }
 
-      // 5. Saring Rentang Tanggal atau Bulan Terpilih
       if (filterTglMulai || filterTglSelesai) {
         if (filterTglMulai && t.tanggal < filterTglMulai) return false;
         if (filterTglSelesai && t.tanggal > filterTglSelesai) return false;
@@ -220,19 +226,12 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         if (!t.tanggal.startsWith(bulanTerpilih)) return false;
       }
 
-      // 6. Kotak Pencarian: Uraian, Catatan, Sumber/Tujuan, Kaitan Kegiatan, dan Keterangan Talangan
       if (q) {
-        const teksDeskripsi = (t.deskripsi || "").toLowerCase();
-        const teksCatatan = (t.catatan || "").toLowerCase();
-        const teksKaitan = (t.kaitan || "").toLowerCase();
-        const teksTalangan = (t.talanganUntuk || "").toLowerCase();
-
         const cocok =
-          teksDeskripsi.includes(q) ||
-          teksCatatan.includes(q) ||
-          teksKaitan.includes(q) ||
-          teksTalangan.includes(q);
-
+          (t.deskripsi || "").toLowerCase().includes(q) ||
+          (t.catatan || "").toLowerCase().includes(q) ||
+          (t.kaitan || "").toLowerCase().includes(q) ||
+          (t.talanganUntuk || "").toLowerCase().includes(q);
         if (!cocok) return false;
       }
 
@@ -250,20 +249,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     bulanTerpilih,
   ]);
 
-  // Total Pemasukan dan Pengeluaran hasil saringan (Kategori Pindah Dana TIDAK dihitung)
-  const totalSaringMasuk = useMemo(() => {
-    return transaksiDifilter
-      .filter((t) => t.jenis === "pemasukan" && t.kategori !== "Pindah Dana")
-      .reduce((s, t) => s + t.jumlah, 0);
-  }, [transaksiDifilter]);
-
-  const totalSaringKeluar = useMemo(() => {
-    return transaksiDifilter
-      .filter((t) => t.jenis === "pengeluaran" && t.kategori !== "Pindah Dana")
-      .reduce((s, t) => s + t.jumlah, 0);
-  }, [transaksiDifilter]);
-
-  // Kelompokkan per tanggal (descending)
   const perHariMap = new Map<string, Transaksi[]>();
   for (const t of transaksiDifilter) {
     const list = perHariMap.get(t.tanggal) || [];
@@ -272,7 +257,21 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   }
   const daftarTanggal = Array.from(perHariMap.keys()).sort((a, b) => b.localeCompare(a));
 
-  // Anggaran pengeluaran hari ini (Kategori Pindah Dana tidak dihitung)
+  const semuaHariTerbuka = daftarTanggal.length > 0 && daftarTanggal.every((t) => Boolean(hariTerbuka[t]));
+
+  const toggleHari = (tgl: string) => {
+    mainkanUmpanBalik("ketuk");
+    setHariTerbuka((prev) => ({ ...prev, [tgl]: !prev[tgl] }));
+  };
+
+  const toggleSemuaHari = () => {
+    mainkanUmpanBalik("ketuk");
+    const targetBuka = !semuaHariTerbuka;
+    const next: Record<string, boolean> = {};
+    for (const t of daftarTanggal) next[t] = targetBuka;
+    setHariTerbuka(next);
+  };
+
   const tglHariIni = hariIni();
   const keluarHariIni = transaksi
     .filter((t) => t.tanggal === tglHariIni && t.jenis === "pengeluaran" && t.kategori !== "Pindah Dana")
@@ -281,71 +280,92 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   const persenAnggaran = anggaran > 0 ? (keluarHariIni / anggaran) * 100 : 0;
   const lebih = keluarHariIni > anggaran;
 
-  // Nama bulan lalu untuk tombol
   const [th, bl] = bulanTerpilih.split("-").map(Number);
   const tglBulanLalu = new Date(th, bl - 2, 1);
   const labelBulanLalu = `${namaBulanPendek.format(tglBulanLalu)} ${tglBulanLalu.getFullYear()}`;
 
-  const jumlahOverdueUtang = useMemo(() => {
+  // Hitungan notifikasi sudut kanan atas untuk Utang & Piutang
+  const { jumlahOverdueUtang, jumlahAktifUtang } = useMemo(() => {
     const today = hariIni();
-    return (daftarUtangPiutang || []).filter((item) => {
+    let overdue = 0;
+    let aktif = 0;
+    for (const item of daftarUtangPiutang || []) {
       const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
       const sisa = Math.max(0, item.jumlah - totalCicilan);
-      return sisa > 0 && item.jatuhTempo < today;
-    }).length;
+      if (sisa > 0) {
+        aktif++;
+        if (item.jatuhTempo < today) overdue++;
+      }
+    }
+    return { jumlahOverdueUtang: overdue, jumlahAktifUtang: aktif };
   }, [daftarUtangPiutang]);
+
+  const badgeUtang = jumlahOverdueUtang > 0 ? jumlahOverdueUtang : jumlahAktifUtang;
+  const badgeTarget = daftarTargetTabungan.length;
+
+  const formatNominalBertanda = (nominal: number, jenis: "pemasukan" | "pengeluaran") => {
+    const nilai = jenis === "pemasukan" ? Math.abs(nominal) : -Math.abs(nominal);
+    if (pref.mataUang === "IDR") {
+      return `${nilai >= 0 ? "+" : "−"}Rp${formatAngka(Math.abs(nilai))}`;
+    }
+    return formatUangPreferensi(nilai, { preferensi: pref, bertanda: true });
+  };
 
   return (
     <section className="view" id="view-riwayat" data-view="riwayat">
-      {/* Sub-Tabs Navigasi Riwayat: Transaksi, Utang & Piutang, Target Tabungan */}
-      <div className="filter-chips no-print" style={{ marginBottom: "16px" }} role="tablist">
+      {/* Sub-Tabs Navigasi Riwayat: 0 Simbol + Lencana Notifikasi di Sudut Kanan Atas */}
+      <div className="riwayat-subtabs no-print" role="tablist">
         <button
           type="button"
-          className="chip"
+          className="chip riwayat-subtab"
           aria-checked={subTab === "transaksi"}
           role="tab"
-          onClick={() => setSubTab("transaksi")}
-          style={{ minHeight: "44px", fontWeight: 700 }}
+          onClick={() => {
+            mainkanUmpanBalik("ketuk");
+            setSubTab("transaksi");
+          }}
         >
-          <Simbol e="📝" /> Riwayat Transaksi
+          <span>{teks("tab_transaksi", pref.bahasa)}</span>
         </button>
         <button
           type="button"
-          className="chip"
+          className={`chip riwayat-subtab${jumlahOverdueUtang > 0 ? " is-alert" : ""}`}
           aria-checked={subTab === "utang_piutang"}
           role="tab"
-          onClick={() => setSubTab("utang_piutang")}
-          style={{
-            minHeight: "44px",
-            fontWeight: 700,
-            borderColor: jumlahOverdueUtang > 0 ? "#ef4444" : undefined,
+          onClick={() => {
+            mainkanUmpanBalik("ketuk");
+            setSubTab("utang_piutang");
           }}
         >
-          <Simbol e="💳" /> Utang &amp; Piutang
-          {jumlahOverdueUtang > 0 && (
+          <span>{teks("tab_utang", pref.bahasa)}</span>
+          {badgeUtang > 0 && (
             <span
-              style={{
-                marginLeft: "6px",
-                padding: "2px 7px",
-                borderRadius: "10px",
-                background: "#ef4444",
-                color: "#fff",
-                fontSize: "0.75rem",
-              }}
+              className={`tab-badge-corner ${jumlahOverdueUtang > 0 ? "tab-badge-corner--danger" : "tab-badge-corner--info"}`}
+              aria-label={jumlahOverdueUtang > 0 ? `${jumlahOverdueUtang} lewat jatuh tempo` : `${badgeUtang} catatan aktif`}
             >
-              {jumlahOverdueUtang}
+              {badgeUtang}
             </span>
           )}
         </button>
         <button
           type="button"
-          className="chip"
+          className="chip riwayat-subtab"
           aria-checked={subTab === "target_tabungan"}
           role="tab"
-          onClick={() => setSubTab("target_tabungan")}
-          style={{ minHeight: "44px", fontWeight: 700 }}
+          onClick={() => {
+            mainkanUmpanBalik("ketuk");
+            setSubTab("target_tabungan");
+          }}
         >
-          <Simbol e="🎯" /> Target Tabungan {daftarTargetTabungan.length > 0 ? `(${daftarTargetTabungan.length})` : ""}
+          <span>{teks("tab_target", pref.bahasa)}</span>
+          {badgeTarget > 0 && (
+            <span
+              className="tab-badge-corner tab-badge-corner--pink"
+              aria-label={`${badgeTarget} target tabungan`}
+            >
+              {badgeTarget}
+            </span>
+          )}
         </button>
       </div>
 
@@ -365,12 +385,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         />
       ) : (
         <>
-          <BannerUmurBarang daftar={daftarPenyusutan} onBuka={onBukaUmurBarang} />
+          <BannerUmurBarang daftar={daftarPenyusutan} onBuka={onBukaUmurBarang} tanpaSimbol />
           {rutinBelumDicatat.length > 0 && onTerapkanRutin && (
             <section className="rutin-banner no-print" role="status" aria-label="Transaksi rutin belum dicatat" data-testid="banner-rutin">
-              <span className="rutin-banner__ikon" aria-hidden="true">
-                <Simbol e="🔔" />
-              </span>
               <div className="rutin-banner__isi">
                 <strong>
                   {rutinBelumDicatat.length} transaksi rutin bulan ini belum dicatat
@@ -383,703 +400,572 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                   {rutinBelumDicatat.length > 3 ? `, dan ${rutinBelumDicatat.length - 3} lainnya` : ""}
                 </span>
               </div>
-              <button type="button" className="btn-primary rutin-banner__aksi" data-aksi="catat-rutin" onClick={onTerapkanRutin}>
+              <button
+                type="button"
+                className="btn-primary rutin-banner__aksi"
+                data-aksi="catat-rutin"
+                onClick={() => {
+                  mainkanUmpanBalik("simpan");
+                  onTerapkanRutin();
+                }}
+              >
                 Catat sekarang
               </button>
             </section>
           )}
 
-      {/* Card Ringkasan Saldo per Dana */}
-      <section className="balances" aria-label="Saldo per dana">
-        <div className="balance" data-dana="Dana Pribadi">
-          <span className="stat-label">Saldo Dana Pribadi</span>
-          <span className={`balance-value ${saldoPribadi < 0 ? "negative" : ""}`}>
-            {formatRupiah(saldoPribadi)}
-          </span>
-          <div className="balance-flow">
-            <span className="balance-flow-period">{teksNamaBulan}:</span>
-            <span className="balance-flow-row flow-in">masuk {formatRupiah(arusPribadi.masuk)}</span>
-            <span className="balance-flow-row flow-out">keluar {formatRupiah(arusPribadi.keluar)}</span>
-          </div>
-        </div>
-        <div className="balance" data-dana="Dana Kegiatan">
-          <span className="stat-label">Saldo Dana Kegiatan</span>
-          <span className={`balance-value ${saldoKegiatan < 0 ? "negative" : ""}`}>
-            {formatRupiah(saldoKegiatan)}
-          </span>
-          <div className="balance-flow">
-            <span className="balance-flow-period">{teksNamaBulan}:</span>
-            <span className="balance-flow-row flow-in">masuk {formatRupiah(arusKegiatan.masuk)}</span>
-            <span className="balance-flow-row flow-out">keluar {formatRupiah(arusKegiatan.keluar)}</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Banner / Card Daftar Talangan yang Belum Diganti (Requirement 2) */}
-      {daftarTalanganBelum.length > 0 && (
-        <section
-          className="card"
-          style={{
-            marginBottom: "16px",
-            border: "1.5px solid var(--keluar)",
-            background: "color-mix(in srgb, var(--keluar) 8%, var(--surface))",
-            padding: "14px 16px",
-            borderRadius: "14px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              cursor: "pointer",
-              userSelect: "none",
-            }}
-            onClick={() => setTalanganBuka((prev) => !prev)}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "1.3rem" }}><Simbol e="🤝" /></span>
-              <div>
-                <h3 style={{ margin: 0, fontSize: "0.95rem", color: "var(--keluar)", fontWeight: 700 }}>
-                  Daftar Talangan Belum Diganti ({daftarTalanganBelum.length} transaksi)
-                </h3>
-                <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
-                  Total yang perlu diganti:{" "}
-                  <strong style={{ color: "var(--keluar)", fontWeight: 800 }}>
-                    {formatRupiah(totalTalanganBelum)}
-                  </strong>
-                </span>
-              </div>
-            </div>
+          {/* Kartu Ringkasan Saldo per Dana: Pembedaan Tegas Dana Pribadi (Biru Kobalt) vs Dana Kegiatan (Kuning SPJ) */}
+          <section className="balances" aria-label="Saldo per dana">
             <button
               type="button"
-              className="btn-ikon"
-              style={{ fontSize: "1.1rem", background: "none", border: "none", cursor: "pointer" }}
-              aria-label={talanganBuka ? "Tutup rincian talangan" : "Buka rincian talangan"}
-            >
-              {talanganBuka ? <Simbol e="▲" /> : <Simbol e="▼" />}
-            </button>
-          </div>
-
-          {talanganBuka && (
-            <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
-              {daftarTalanganBelum.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "8px 12px",
-                    background: "var(--surface)",
-                    borderRadius: "10px",
-                    border: "1px solid var(--border)",
-                    flexWrap: "wrap",
-                    gap: "8px",
-                  }}
-                >
-                  <div style={{ minWidth: "180px", flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>
-                      {item.deskripsi}
-                    </div>
-                    <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-                      <span><Simbol e="📅" /> {item.tanggal}</span> · <span><Simbol e="🏷" /> {labelKategori(item.kategori)}</span> ·{" "}
-                      <span><Simbol e="💼" /> {item.dana}</span>
-                      {item.talanganUntuk && (
-                        <span style={{ color: "var(--accent)", marginLeft: "4px" }}>
-                          ({item.talanganUntuk})
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span style={{ fontWeight: 800, fontSize: "0.95rem", color: "var(--keluar)" }}>
-                      {formatRupiah(item.jumlah)}
-                    </span>
-                    {onToggleStatusTalangan && (
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        style={{
-                          fontSize: "0.76rem",
-                          padding: "4px 10px",
-                          borderRadius: "8px",
-                          background: "#16a34a",
-                          borderColor: "#16a34a",
-                        }}
-                        onClick={() => onToggleStatusTalangan(item.id)}
-                        title="Tandai talangan ini telah diganti / lunas"
-                      >
-                        <Simbol e="✓" /> Tandai Lunas
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Saringan Cepat Dana */}
-      <div className="filter-chips" role="radiogroup" aria-label="Saring dana">
-        <button
-          type="button"
-          className="chip"
-          data-dana=""
-          aria-checked={filterDana === ""}
-          role="radio"
-          onClick={() => setFilterDana("")}
-        >
-          Semua dana
-        </button>
-        <button
-          type="button"
-          className="chip"
-          data-dana="Dana Pribadi"
-          aria-checked={filterDana === "Dana Pribadi"}
-          role="radio"
-          onClick={() => setFilterDana("Dana Pribadi")}
-        >
-          Dana Pribadi
-        </button>
-        <button
-          type="button"
-          className="chip"
-          data-dana="Dana Kegiatan"
-          aria-checked={filterDana === "Dana Kegiatan"}
-          role="radio"
-          onClick={() => setFilterDana("Dana Kegiatan")}
-        >
-          Dana Kegiatan
-        </button>
-      </div>
-
-      {/* Section Kotak Pencarian & Saringan Riwayat (Requirement 1) */}
-      <section
-        className="card card-cari-saring"
-        style={{
-          marginBottom: "16px",
-          padding: "14px 16px",
-          borderRadius: "14px",
-          border: saringanAktif ? "1.5px solid var(--accent)" : "1px solid var(--border)",
-          background: "var(--surface)",
-        }}
-      >
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <div style={{ position: "relative", flex: 1 }}>
-            <input
-              type="search"
-              placeholder="Cari uraian, catatan, sumber/tujuan, kaitan kegiatan..."
-              value={cariTeks}
-              onChange={(e) => setCariTeks(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                fontSize: "0.88rem",
-                borderRadius: "10px",
-                border: "1px solid var(--border)",
-                background: "var(--background)",
-                color: "var(--text)",
+              className={`balance balance--pribadi${filterDana === "Dana Pribadi" ? " is-terpilih" : ""}`}
+              data-dana="Dana Pribadi"
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setFilterDana((prev) => (prev === "Dana Pribadi" ? "" : "Dana Pribadi"));
               }}
-            />
-            {cariTeks && (
+            >
+              <div className="balance-head">
+                <span className="dana-tag dana-tag--pribadi">PRIBADI</span>
+                <span className="stat-label">{teks("dana_pribadi", pref.bahasa)}</span>
+              </div>
+              <span className={`balance-value ${saldoPribadi < 0 ? "negative" : ""}`}>
+                {formatRupiah(saldoPribadi, { ringkas: pref.formatRingkas })}
+              </span>
+              <div className="balance-flow">
+                <span className="balance-flow-period">{teksNamaBulan}:</span>
+                <span className="balance-flow-row flow-in">masuk {formatRupiah(arusPribadi.masuk, { ringkas: pref.formatRingkas })}</span>
+                <span className="balance-flow-row flow-out">keluar {formatRupiah(arusPribadi.keluar, { ringkas: pref.formatRingkas })}</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className={`balance balance--kegiatan${filterDana === "Dana Kegiatan" ? " is-terpilih" : ""}`}
+              data-dana="Dana Kegiatan"
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setFilterDana((prev) => (prev === "Dana Kegiatan" ? "" : "Dana Kegiatan"));
+              }}
+            >
+              <div className="balance-head">
+                <span className="dana-tag dana-tag--kegiatan">KEGIATAN</span>
+                <span className="stat-label">{teks("dana_kegiatan", pref.bahasa)}</span>
+              </div>
+              <span className={`balance-value ${saldoKegiatan < 0 ? "negative" : ""}`}>
+                {formatRupiah(saldoKegiatan, { ringkas: pref.formatRingkas })}
+              </span>
+              <div className="balance-flow">
+                <span className="balance-flow-period">{teksNamaBulan}:</span>
+                <span className="balance-flow-row flow-in">masuk {formatRupiah(arusKegiatan.masuk, { ringkas: pref.formatRingkas })}</span>
+                <span className="balance-flow-row flow-out">keluar {formatRupiah(arusKegiatan.keluar, { ringkas: pref.formatRingkas })}</span>
+                {ringkasKlaimBulanKegiatan.total > 0 && (
+                  <span className="balance-flow-row flow-spj">
+                    SPJ siap klaim: {ringkasKlaimBulanKegiatan.siap}/{ringkasKlaimBulanKegiatan.total}
+                  </span>
+                )}
+              </div>
+            </button>
+          </section>
+
+          {/* Kartu Daftar Talangan Belum Diganti (0 Simbol, 100% Solid) */}
+          {daftarTalanganBelum.length > 0 && (
+            <section className="card riwayat-talangan-card">
               <button
                 type="button"
-                aria-label="Hapus pencarian"
-                onClick={() => setCariTeks("")}
-                style={{
-                  position: "absolute",
-                  right: "10px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "transparent",
-                  border: "none",
-                  fontSize: "0.9rem",
-                  color: "var(--text-muted)",
-                  cursor: "pointer",
+                className="riwayat-talangan-toggle"
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  setTalanganBuka((prev) => !prev);
                 }}
               >
-                <Simbol e="✕" />
+                <div className="riwayat-talangan-head">
+                  <span className="dana-tag dana-tag--danger">TALANGAN</span>
+                  <div>
+                    <h3 className="riwayat-talangan-judul">
+                      Talangan Belum Diganti ({daftarTalanganBelum.length})
+                    </h3>
+                    <span className="riwayat-talangan-sub">
+                      Total: <strong>{formatRupiah(totalTalanganBelum)}</strong>
+                    </span>
+                  </div>
+                </div>
+                <span className="riwayat-toggle-pill">{talanganBuka ? "Tutup" : "Lihat"}</span>
               </button>
-            )}
-          </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{
-              padding: "8px 12px",
-              fontSize: "0.84rem",
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              borderColor: panelSaringBuka ? "var(--accent)" : "var(--border)",
-            }}
-            onClick={() => setPanelSaringBuka((prev) => !prev)}
-            title="Buka / Tutup Filter Lengkap"
-          >
-            <span><Simbol e="⚙" /> Filter</span>
-            <span style={{ fontSize: "0.72rem" }}>{panelSaringBuka ? <Simbol e="▲" /> : <Simbol e="▼" />}</span>
-          </button>
-          {saringanAktif && (
+
+              {talanganBuka && (
+                <div className="riwayat-talangan-list">
+                  {daftarTalanganBelum.map((item) => (
+                    <div key={item.id} className="riwayat-talangan-item">
+                      <div className="riwayat-talangan-item-info">
+                        <div className="riwayat-talangan-item-desc">{item.deskripsi}</div>
+                        <div className="riwayat-talangan-item-meta">
+                          {item.tanggal} · {labelKategori(item.kategori)} · {item.dana}
+                          {item.talanganUntuk ? ` (${item.talanganUntuk})` : ""}
+                        </div>
+                      </div>
+                      <div className="riwayat-talangan-item-kanan">
+                        <span className="riwayat-talangan-nominal">{formatRupiah(item.jumlah)}</span>
+                        {onToggleStatusTalangan && (
+                          <button
+                            type="button"
+                            className="btn-primary btn-lunas-talangan"
+                            onClick={() => {
+                              mainkanUmpanBalik("sukses");
+                              onToggleStatusTalangan(item.id);
+                            }}
+                          >
+                            Tandai LUNAS
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Saringan Cepat Dana (3 kolom seragam, 0 simbol) */}
+          <div className="filter-chips riwayat-dana-chips" role="radiogroup" aria-label="Saring dana">
             <button
               type="button"
-              className="btn-secondary"
-              onClick={resetSemuaSaringan}
-              style={{
-                padding: "8px 12px",
-                fontSize: "0.84rem",
-                fontWeight: 700,
-                color: "var(--keluar)",
-                borderColor: "var(--border)",
+              className="chip"
+              data-dana=""
+              aria-checked={filterDana === ""}
+              role="radio"
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setFilterDana("");
               }}
-              title="Reset Semua Saringan"
             >
-              <Simbol e="✕" /> Reset
+              {teks("semua_dana", pref.bahasa)}
             </button>
-          )}
-        </div>
-
-        {/* Panel Filter Terperinci: Kategori, Metode Bayar, Rentang Tanggal, Talangan */}
-        {panelSaringBuka && (
-          <div
-            style={{
-              marginTop: "12px",
-              paddingTop: "12px",
-              borderTop: "1px dashed var(--border)",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: "10px",
-            }}
-          >
-            <div>
-              <label style={{ fontSize: "0.78rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>
-                Kategori
-              </label>
-              <select
-                value={filterKategori}
-                onChange={(e) => setFilterKategori(e.target.value)}
-                style={{ width: "100%", padding: "7px 10px", fontSize: "0.82rem" }}
-              >
-                <option value="">Semua Kategori</option>
-                {daftarKategoriTersedia.map((kat) => (
-                  <option key={kat} value={kat}>
-                    {labelKategori(kat)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>
-                Metode Bayar
-              </label>
-              <select
-                value={filterMetode}
-                onChange={(e) => setFilterMetode(e.target.value)}
-                style={{ width: "100%", padding: "7px 10px", fontSize: "0.82rem" }}
-              >
-                <option value="">Semua Metode</option>
-                {METODE_BAYAR.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>
-                Tanggal Mulai
-              </label>
-              <input
-                type="date"
-                value={filterTglMulai}
-                onChange={(e) => setFilterTglMulai(e.target.value)}
-                style={{ width: "100%", padding: "6px 10px", fontSize: "0.82rem" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>
-                Tanggal Selesai
-              </label>
-              <input
-                type="date"
-                value={filterTglSelesai}
-                onChange={(e) => setFilterTglSelesai(e.target.value)}
-                style={{ width: "100%", padding: "6px 10px", fontSize: "0.82rem" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>
-                Status Talangan
-              </label>
-              <select
-                value={filterStatusTalangan}
-                onChange={(e) => setFilterStatusTalangan(e.target.value)}
-                style={{ width: "100%", padding: "7px 10px", fontSize: "0.82rem" }}
-              >
-                <option value="">Semua Status</option>
-                <option value="semua_talangan">Semua Talangan</option>
-                <option value="belum_diganti">Talangan Belum Diganti</option>
-                <option value="sudah_diganti">Talangan Sudah Diganti</option>
-              </select>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Anggaran Harian Meter */}
-      <div className="budget" id="kartu-anggaran">
-        <div className="budget-row">
-          <span className="budget-judul">Anggaran pengeluaran hari ini</span>
-          <span className="budget-nilai" id="anggaran-ringkas">
-            {anggaran > 0 ? `batas ${formatRupiah(anggaran)}` : "belum diatur"}
-          </span>
-        </div>
-        {anggaran > 0 && (
-          <div id="status-anggaran" className={`budget-status ${lebih ? "over" : ""}`}>
-            <div
-              className="meter"
-              role="progressbar"
-              aria-labelledby="teks-anggaran"
-              aria-valuenow={Math.round(persenAnggaran)}
-              aria-valuemin={0}
-              aria-valuemax={100}
+            <button
+              type="button"
+              className="chip chip--pribadi"
+              data-dana="Dana Pribadi"
+              aria-checked={filterDana === "Dana Pribadi"}
+              role="radio"
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setFilterDana("Dana Pribadi");
+              }}
             >
-              <div
-                className="meter-fill"
-                id="meter-anggaran"
-                style={{ width: `${Math.min(100, Math.max(0, persenAnggaran))}%` }}
-              />
-            </div>
-            <p id="teks-anggaran" className="budget-text">
-              {lebih
-                ? <><Simbol e="⚠" /> {`Hari ini melebihi anggaran ${formatRupiah(
-                    keluarHariIni - anggaran
-                  )} (${Math.round(persenAnggaran)}%)`}</>
-                : `Hari ini terpakai ${formatRupiah(keluarHariIni)} (${Math.round(
-                    persenAnggaran
-                  )}%), sisa ${formatRupiah(anggaran - keluarHariIni)}`}
-            </p>
+              {teks("dana_pribadi", pref.bahasa)}
+            </button>
+            <button
+              type="button"
+              className="chip chip--kegiatan"
+              data-dana="Dana Kegiatan"
+              aria-checked={filterDana === "Dana Kegiatan"}
+              role="radio"
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setFilterDana("Dana Kegiatan");
+              }}
+            >
+              {teks("dana_kegiatan", pref.bahasa)}
+            </button>
           </div>
-        )}
-      </div>
 
-      {/* Daftar Transaksi per Hari */}
-      <div id="daftar-hari" className="daftar-hari">
-        {daftarTanggal.map((tgl) => {
-          const itemHari = perHariMap.get(tgl) || [];
-          // Total bersih hari itu (perdiem tidak dihitung sebagai pengeluaran; lihat lib/totalHarian.ts).
-          const { masuk: masukHari, keluar: keluarHari, bersih: bersihHari } = hitungTotalHarian(itemHari);
-
-          const [y, m, d] = tgl.split("-").map(Number);
-          const dObj = new Date(y, m - 1, d);
-
-          return (
-            <section key={tgl} className="hari">
-              <div className="hari-kepala">
-                <span>
-                  <strong>
-                    {d} {namaBulanPendek.format(dObj)}
-                  </strong>{" "}
-                  <span className="hari-nama">· {namaHari.format(dObj)}</span>
-                </span>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    marginLeft: "auto",
-                    fontVariantNumeric: "tabular-nums",
-                  }}
+          {/* Kotak Pencarian & Saringan Riwayat (0 Simbol + Custom Neo Dropdown) */}
+          <section className={`card card-cari-saring${saringanAktif ? " is-aktif" : ""}`}>
+            <div className="riwayat-cari-baris">
+              <div className="riwayat-cari-input-wrap">
+                <input
+                  type="search"
+                  placeholder="Cari uraian, catatan, sumber/tujuan, kegiatan..."
+                  value={cariTeks}
+                  onChange={(e) => setCariTeks(e.target.value)}
+                  className="riwayat-cari-input"
+                />
+                {cariTeks && (
+                  <button
+                    type="button"
+                    aria-label="Hapus pencarian"
+                    className="riwayat-cari-hapus"
+                    onClick={() => {
+                      mainkanUmpanBalik("ketuk");
+                      setCariTeks("");
+                    }}
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className={`btn-secondary riwayat-filter-btn${panelSaringBuka ? " is-open" : ""}`}
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  setPanelSaringBuka((prev) => !prev);
+                }}
+              >
+                {panelSaringBuka ? "Tutup Filter" : "Filter"}
+              </button>
+              {saringanAktif && (
+                <button
+                  type="button"
+                  className="btn-secondary riwayat-reset-btn"
+                  onClick={resetSemuaSaringan}
                 >
-                  {(masukHari > 0 || keluarHari > 0) && (
-                    <span
-                      className="hari-total-bersih"
-                      title={`Pemasukan ${formatRupiah(masukHari)} − pengeluaran ${formatRupiah(keluarHari)} (uang harian tidak dihitung sebagai pengeluaran)`}
-                      style={{
-                        color: bersihHari > 0 ? "var(--masuk)" : bersihHari < 0 ? "var(--keluar)" : "var(--muted)",
-                        fontWeight: 700,
-                        fontSize: "0.82rem",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {bersihHari > 0 ? "+" : bersihHari < 0 ? "−" : ""}Rp{formatAngka(Math.abs(bersihHari))}
-                    </span>
-                  )}
+                  Reset
+                </button>
+              )}
+            </div>
+
+            {panelSaringBuka && (
+              <div className="riwayat-filter-grid">
+                <div>
+                  <label className="riwayat-filter-label">Kategori</label>
+                  <PilihanNeo
+                    value={filterKategori}
+                    onChange={setFilterKategori}
+                    ariaLabel="Saring kategori"
+                    tanpaSimbol
+                    options={[
+                      { value: "", label: "Semua Kategori" },
+                      ...daftarKategoriTersedia.map((kat) => ({
+                        value: kat,
+                        label: labelKategori(kat),
+                      })),
+                    ]}
+                  />
+                </div>
+
+                <div>
+                  <label className="riwayat-filter-label">Metode Bayar</label>
+                  <PilihanNeo
+                    value={filterMetode}
+                    onChange={setFilterMetode}
+                    ariaLabel="Saring metode bayar"
+                    tanpaSimbol
+                    options={[
+                      { value: "", label: "Semua Metode" },
+                      ...METODE_BAYAR.map((m) => ({ value: m, label: m })),
+                    ]}
+                  />
+                </div>
+
+                <div>
+                  <label className="riwayat-filter-label" htmlFor="filter-tgl-mulai">
+                    Tanggal Mulai
+                  </label>
+                  <input
+                    id="filter-tgl-mulai"
+                    type="date"
+                    value={filterTglMulai}
+                    onChange={(e) => setFilterTglMulai(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="riwayat-filter-label" htmlFor="filter-tgl-selesai">
+                    Tanggal Selesai
+                  </label>
+                  <input
+                    id="filter-tgl-selesai"
+                    type="date"
+                    value={filterTglSelesai}
+                    onChange={(e) => setFilterTglSelesai(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="riwayat-filter-label">Status Talangan</label>
+                  <PilihanNeo
+                    value={filterStatusTalangan}
+                    onChange={setFilterStatusTalangan}
+                    ariaLabel="Saring status talangan"
+                    tanpaSimbol
+                    options={[
+                      { value: "", label: "Semua Status" },
+                      { value: "semua_talangan", label: "Semua Talangan" },
+                      { value: "belum_diganti", label: "Talangan Belum Diganti" },
+                      { value: "sudah_diganti", label: "Talangan Sudah Diganti" },
+                    ]}
+                  />
                 </div>
               </div>
+            )}
+          </section>
 
-              <ul className="expense-list" style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
-                {itemHari.map((item) => {
-                  return (
-                    <li
-                      key={item.id}
-                      className="kartu-transaksi-bertingkat"
-                      onClick={() => {
-                        if (longPressTriggeredRef.current) {
-                          longPressTriggeredRef.current = false;
-                          return;
-                        }
-                        if (bacaSaja) return;
-                        setTransaksiDetail(item);
-                      }}
-                      onTouchStart={() => handleTouchStart(item)}
-                      onTouchMove={handleTouchEndOrMove}
-                      onTouchEnd={handleTouchEndOrMove}
-                      onTouchCancel={handleTouchEndOrMove}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "44px minmax(0, 1fr) auto",
-                        gap: "12px",
-                        alignItems: "flex-start",
-                        padding: "12px 14px",
-                        borderRadius: "16px",
-                        marginBottom: "8px",
-                        borderLeft: `3px solid ${
-                          item.jenis === "pemasukan" ? "var(--masuk)" : "var(--keluar)"
-                        }`,
-                        background: "var(--surface)",
-                        borderTop: "1px solid var(--border)",
-                        borderRight: "1px solid var(--border)",
-                        borderBottom: "1px solid var(--border)",
-                        position: "relative",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {/* Kolom 1: Ikon 44 px */}
-                      <UbinKategori kategori={item.kategori} ukuran={44} sudut={14} ukuranIkon={22} />
+          {/* Anggaran Harian Meter (0 Simbol + Stempel HEMAT!) */}
+          <div className="budget" id="kartu-anggaran">
+            <div className="budget-row">
+              <span className="budget-judul">Anggaran pengeluaran hari ini</span>
+              <div className="budget-kanan">
+                {anggaran > 0 && !lebih && (
+                  <span className="stempel-pop stempel-pop--kuning">HEMAT!</span>
+                )}
+                {anggaran > 0 && lebih && (
+                  <span className="stempel-pop stempel-pop--merah">MELEBIHI</span>
+                )}
+                <span className="budget-nilai" id="anggaran-ringkas">
+                  {anggaran > 0 ? `batas ${formatRupiah(anggaran)}` : "belum diatur"}
+                </span>
+              </div>
+            </div>
+            {anggaran > 0 && (
+              <div id="status-anggaran" className={`budget-status ${lebih ? "over" : ""}`}>
+                <div
+                  className="meter"
+                  role="progressbar"
+                  aria-labelledby="teks-anggaran"
+                  aria-valuenow={Math.round(persenAnggaran)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="meter-fill"
+                    id="meter-anggaran"
+                    style={{ width: `${Math.min(100, Math.max(0, persenAnggaran))}%` }}
+                  />
+                </div>
+                <p id="teks-anggaran" className="budget-text">
+                  {lebih
+                    ? `Hari ini melebihi anggaran ${formatRupiah(keluarHariIni - anggaran)} (${Math.round(persenAnggaran)}%)`
+                    : `Hari ini terpakai ${formatRupiah(keluarHariIni)} (${Math.round(persenAnggaran)}%), sisa ${formatRupiah(anggaran - keluarHariIni)}`}
+                </p>
+              </div>
+            )}
+          </div>
 
-                      {/* Kolom 2: Isi bertingkat (min-width: 0) */}
-                      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
-                        {/* Baris 1: Uraian tebal, maks 2 baris lalu "…" */}
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            fontSize: "0.93rem",
-                            lineHeight: 1.35,
-                            color: "var(--text)",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                            wordBreak: "break-word",
-                          }}
-                        >
-                          {item.deskripsi}
-                        </div>
+          {/* Header Daftar Harian + Tombol Buka/Tutup Semua */}
+          {daftarTanggal.length > 0 && (
+            <div className="riwayat-harian-toolbar no-print">
+              <span className="riwayat-harian-hint">{teks("ringkasan_harian", pref.bahasa)}</span>
+              <button
+                type="button"
+                className="riwayat-harian-semua-btn"
+                onClick={toggleSemuaHari}
+              >
+                {semuaHariTerbuka ? teks("tutup_semua", pref.bahasa) : teks("buka_semua", pref.bahasa)}
+              </button>
+            </div>
+          )}
 
-                        {/* Baris 2: Chip kategori, teks kecil abu "Dana Pribadi · QRIS", chip "📎 1 bukti" */}
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: "6px 8px",
-                            marginTop: "2px",
-                          }}
-                        >
-                          {item.tersensor ? (
-                            <span className="label-sensor" aria-label="Label disembunyikan">*****</span>
-                          ) : (
-                            <ChipKategori kategori={item.kategori} />
-                          )}
-                          <span
-                            style={{
-                              fontSize: "0.78rem",
-                              color: "var(--muted)",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {[item.dana, item.metode].filter(Boolean).join(" · ")}
-                          </span>
-                          {(() => {
-                            const pantauan = daftarPenyusutan.find((x) => x.transaksiId === item.id);
-                            const hasilUmur = pantauan ? hitungPenyusutan(pantauan, hariIni()) : null;
-                            return hasilUmur ? <LencanaUmur hasil={hasilUmur} /> : null;
-                          })()}
-                          {item.bukti && item.bukti.length > 0 && (
-                            <span
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "3px",
-                                padding: "2px 7px",
-                                borderRadius: "999px",
-                                fontSize: "0.74rem",
-                                fontWeight: 600,
-                                background: "color-mix(in srgb, var(--accent) 14%, var(--surface))",
-                                color: "var(--accent)",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              <Simbol e="📎" /> {item.bukti.length} bukti
-                            </span>
-                          )}
-                          {item.isTalangan && (
-                            <span
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "3px",
-                                padding: "2px 7px",
-                                borderRadius: "999px",
-                                fontSize: "0.72rem",
-                                fontWeight: 600,
-                                background:
-                                  item.statusTalangan === "sudah_diganti"
-                                    ? "rgba(34,197,94,0.12)"
-                                    : "rgba(239,68,68,0.12)",
-                                color:
-                                  item.statusTalangan === "sudah_diganti"
-                                    ? "var(--masuk)"
-                                    : "var(--keluar)",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {item.statusTalangan === "sudah_diganti" ? <><Simbol e="✓" /> Lunas</> : <><Simbol e="⏳" /> Talangan</>}
-                            </span>
-                          )}
-                        </div>
+          {/* Daftar Transaksi per Hari: Overview Terlipat di Depan, Ketuk untuk Rincian (0 Simbol) */}
+          <div id="daftar-hari" className="daftar-hari">
+            {daftarTanggal.map((tgl) => {
+              const itemHari = perHariMap.get(tgl) || [];
+              const { masuk: masukHari, keluar: keluarHari, bersih: bersihHari } = hitungTotalHarian(itemHari);
+              const jumlahPribadi = itemHari.filter((x) => x.dana === "Dana Pribadi").length;
+              const jumlahKegiatan = itemHari.filter((x) => x.dana === "Dana Kegiatan").length;
+              const terbuka = Boolean(hariTerbuka[tgl]);
 
-                        {/* Baris 3 (bila ada): Sumber/Tujuan atau Kaitan Kegiatan */}
-                        {item.kaitan && (
-                          <div
-                            style={{
-                              fontSize: "0.8rem",
-                              color: "var(--muted)",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              lineHeight: 1.35,
-                              marginTop: "1px",
-                            }}
-                            title={item.kaitan}
-                          >
-                            {item.kaitan}
-                          </div>
-                        )}
+              const [y, m, d] = tgl.split("-").map(Number);
+              const dObj = new Date(y, m - 1, d);
 
-                        {/* Baris 4 (bila ada): Catatan miring */}
-                        {item.catatan && (
-                          <div
-                            style={{
-                              fontSize: "0.78rem",
-                              fontStyle: "italic",
-                              color: "var(--muted)",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              lineHeight: 1.35,
-                              marginTop: "1px",
-                            }}
-                            title={item.catatan}
-                          >
-                            {item.catatan}
-                          </div>
-                        )}
+              return (
+                <section key={tgl} className={`hari hari-overview-card${terbuka ? " is-terbuka" : ""}`} data-tanggal={tgl}>
+                  <button
+                    type="button"
+                    className="hari-overview-btn"
+                    aria-expanded={terbuka}
+                    onClick={() => toggleHari(tgl)}
+                  >
+                    <div className="hari-overview-atas">
+                      <div className="hari-overview-tgl">
+                        <strong>
+                          {d} {namaBulanPendek.format(dObj)}
+                        </strong>{" "}
+                        <span className="hari-nama">· {namaHari.format(dObj)}</span>
+                        <span className="hari-overview-jml">{itemHari.length} transaksi</span>
                       </div>
-
-                      {/* Kolom 3: Nominal */}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-end",
-                          justifyContent: "flex-start",
-                          flexShrink: 0,
-                          whiteSpace: "nowrap",
-                        }}
+                      <span
+                        className={`hari-total-bersih ${bersihHari > 0 ? "is-masuk" : bersihHari < 0 ? "is-keluar" : ""}`}
+                        title={`Pemasukan ${formatRupiah(masukHari)} − pengeluaran ${formatRupiah(keluarHari)}`}
                       >
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            fontSize: "0.95rem",
-                            fontVariantNumeric: "tabular-nums",
-                            whiteSpace: "nowrap",
-                            lineHeight: 1.35,
-                            color: item.jenis === "pemasukan" ? "var(--masuk)" : "var(--keluar)",
-                          }}
-                        >
-                          {item.tersensor
-                            ? "Rp *****"
-                            : item.jenis === "pemasukan"
-                              ? `+Rp${formatAngka(item.jumlah)}`
-                              : `−Rp${formatAngka(item.jumlah)}`}
+                        {bersihHari > 0
+                          ? formatNominalBertanda(bersihHari, "pemasukan")
+                          : bersihHari < 0
+                            ? formatNominalBertanda(Math.abs(bersihHari), "pengeluaran")
+                            : formatRupiah(0)}
+                      </span>
+                    </div>
+
+                    <div className="hari-overview-bawah">
+                      <div className="hari-overview-metrik">
+                        <span className="hari-overview-label">Masuk</span>
+                        <strong className="hari-overview-val is-masuk">
+                          {formatRupiah(masukHari, { ringkas: pref.formatRingkas })}
+                        </strong>
+                      </div>
+                      <div className="hari-overview-metrik">
+                        <span className="hari-overview-label">Keluar</span>
+                        <strong className="hari-overview-val is-keluar">
+                          {formatRupiah(keluarHari, { ringkas: pref.formatRingkas })}
+                        </strong>
+                      </div>
+                      <div className="hari-overview-aksi">
+                        <div className="hari-overview-dana-tags">
+                          {jumlahPribadi > 0 && <span className="dana-mini dana-mini--pribadi">Pribadi {jumlahPribadi}</span>}
+                          {jumlahKegiatan > 0 && <span className="dana-mini dana-mini--kegiatan">Kegiatan {jumlahKegiatan}</span>}
+                        </div>
+                        <span className={`hari-overview-cue${terbuka ? " is-buka" : ""}`}>
+                          {terbuka ? teks("tutup_rincian", pref.bahasa) : teks("lihat_rincian", pref.bahasa)}
                         </span>
                       </div>
+                    </div>
+                  </button>
 
-                      {/* Tombol Aksi PC Hover */}
-                      <div className="pc-hover-actions" hidden={bacaSaja}>
-                        <button
-                          type="button"
-                          className="btn-icon-hover"
-                          title="Ubah transaksi"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEdit(item);
-                          }}
-                        >
-                          <Edit2 size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon-hover btn-delete-hover"
-                          title="Hapus transaksi"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const isPindah = item.kategori === "Pindah Dana" || Boolean(item.pasanganId);
-                            const pesan = isPindah
-                              ? `Transaksi "${item.deskripsi}" merupakan transaksi Pindah Dana. Menghapus transaksi ini juga akan otomatis menghapus transaksi pasangannya di dana terkait. Lanjutkan?`
-                              : pesanHapusPerdiem(item, transaksi) ??
-                                `Hapus transaksi "${item.deskripsi}" (${item.jenis === "pemasukan" ? "+" : "−"}Rp${formatAngka(item.jumlah)})?`;
-                            if (window.confirm(pesan)) {
-                              onDelete(item.id);
-                            }
-                          }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+                  {terbuka && (
+                    <ul className="expense-list riwayat-detail-list">
+                      {itemHari.map((item) => {
+                        const adalahKegiatan = item.dana === "Dana Kegiatan";
+                        const statusKlaim = adalahKegiatan && item.kategori !== "Pindah Dana"
+                          ? ringkasStatusKlaimKegiatan(item)
+                          : null;
+                        const pantauan = daftarPenyusutan.find((x) => x.transaksiId === item.id);
+                        const hasilUmur = pantauan ? hitungPenyusutan(pantauan, hariIni()) : null;
 
-      {daftarTanggal.length === 0 && (
-        <p id="kosong" className="empty">
-          {saringanAktif
-            ? "Tidak ada transaksi yang cocok dengan kriteria pencarian dan saringan."
-            : "Belum ada transaksi pada bulan ini."}
-        </p>
-      )}
+                        return (
+                          <li
+                            key={item.id}
+                            className={`kartu-transaksi-bertingkat kartu-transaksi-tanpa-simbol ${
+                              adalahKegiatan ? "is-kegiatan" : "is-pribadi"
+                            } ${item.jenis === "pemasukan" ? "is-masuk" : "is-keluar"}`}
+                            onClick={() => {
+                              if (longPressTriggeredRef.current) {
+                                longPressTriggeredRef.current = false;
+                                return;
+                              }
+                              if (bacaSaja) return;
+                              mainkanUmpanBalik("ketuk");
+                              setTransaksiDetail(item);
+                            }}
+                            onTouchStart={() => handleTouchStart(item)}
+                            onTouchMove={handleTouchEndOrMove}
+                            onTouchEnd={handleTouchEndOrMove}
+                            onTouchCancel={handleTouchEndOrMove}
+                          >
+                            <div className="trx-tanpa-simbol-isi">
+                              <div className="trx-tanpa-simbol-desc">{item.deskripsi}</div>
 
-      {/* Navigasi Bulan Lalu */}
-      {!filterTglMulai && !filterTglSelesai && (
-        <div className="actions tengah">
-          <button
-            type="button"
-            id="bulan-lalu"
-            className="btn-secondary btn-pil"
-            onClick={() => onGeserBulan(-1)}
-          >
-            {labelBulanLalu} <Simbol e="←" />
-          </button>
-        </div>
-      )}
+                              <div className="trx-tanpa-simbol-meta">
+                                <span className={`dana-tag ${adalahKegiatan ? "dana-tag--kegiatan" : "dana-tag--pribadi"}`}>
+                                  {adalahKegiatan ? "KEGIATAN" : "PRIBADI"}
+                                </span>
+                                {item.tersensor ? (
+                                  <span className="label-sensor" aria-label="Label disembunyikan">*****</span>
+                                ) : (
+                                  <span className="trx-kat-pill">{labelKategori(item.kategori)}</span>
+                                )}
+                                {item.metode && <span className="trx-metode-teks">{item.metode}</span>}
+                                {hasilUmur && <LencanaUmur hasil={hasilUmur} tanpaSimbol />}
+                                {item.bukti && item.bukti.length > 0 && (
+                                  <span className="trx-bukti-pill">{item.bukti.length} bukti</span>
+                                )}
+                                {statusKlaim && statusKlaim.totalWajib > 0 && (
+                                  <span className={`trx-klaim-pill ${statusKlaim.siapKlaim ? "is-siap" : "is-kurang"}`}>
+                                    {statusKlaim.siapKlaim
+                                      ? "SIAP KLAIM"
+                                      : `PRASYARAT ${statusKlaim.terpenuhi}/${statusKlaim.totalWajib}`}
+                                  </span>
+                                )}
+                                {item.isTalangan && (
+                                  <span
+                                    className={`trx-talangan-pill ${
+                                      item.statusTalangan === "sudah_diganti" ? "is-lunas" : "is-belum"
+                                    }`}
+                                  >
+                                    {item.statusTalangan === "sudah_diganti" ? "LUNAS" : "Talangan"}
+                                  </span>
+                                )}
+                              </div>
+
+                              {item.kaitan && (
+                                <div className="trx-baris-kaitan" title={item.kaitan}>
+                                  {item.kaitan}
+                                </div>
+                              )}
+                              {item.catatan && (
+                                <div className="trx-baris-catatan" title={item.catatan}>
+                                  {item.catatan}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="trx-tanpa-simbol-kanan">
+                              <span
+                                className={`trx-tanpa-simbol-nominal ${
+                                  item.jenis === "pemasukan" ? "is-masuk" : "is-keluar"
+                                }`}
+                              >
+                                {item.tersensor ? "Rp *****" : formatNominalBertanda(item.jumlah, item.jenis)}
+                              </span>
+                              {!bacaSaja && (
+                                <div className="trx-aksi-teks no-print">
+                                  <button
+                                    type="button"
+                                    className="btn-small"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      mainkanUmpanBalik("ketuk");
+                                      onEdit(item);
+                                    }}
+                                  >
+                                    Ubah
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-small btn-delete"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const isPindah = item.kategori === "Pindah Dana" || Boolean(item.pasanganId);
+                                      const pesan = isPindah
+                                        ? `Transaksi "${item.deskripsi}" merupakan transaksi Pindah Dana. Menghapus transaksi ini juga akan otomatis menghapus transaksi pasangannya di dana terkait. Lanjutkan?`
+                                        : pesanHapusPerdiem(item, transaksi) ??
+                                          `Hapus transaksi "${item.deskripsi}" (${item.jenis === "pemasukan" ? "+" : "−"}Rp${formatAngka(item.jumlah)})?`;
+                                      if (window.confirm(pesan)) {
+                                        mainkanUmpanBalik("hapus");
+                                        onDelete(item.id);
+                                      }
+                                    }}
+                                  >
+                                    Hapus
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+
+          {daftarTanggal.length === 0 && (
+            <p id="kosong" className="empty">
+              {saringanAktif
+                ? "Tidak ada transaksi yang cocok dengan kriteria pencarian dan saringan."
+                : "Belum ada transaksi pada bulan ini."}
+            </p>
+          )}
+
+          {/* Navigasi Bulan Lalu (0 Simbol) */}
+          {!filterTglMulai && !filterTglSelesai && (
+            <div className="actions tengah">
+              <button
+                type="button"
+                id="bulan-lalu"
+                className="btn-secondary btn-pil"
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  onGeserBulan(-1);
+                }}
+              >
+                Lihat {labelBulanLalu}
+              </button>
+            </div>
+          )}
         </>
       )}
 
-      {/* Lembar Detail Transaksi (Bottom Sheet di HP / Dialog di PC) */}
       <LembarDetailTransaksi
         transaksi={transaksiDetail}
         isOpen={Boolean(transaksiDetail)}
@@ -1091,7 +977,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         daftarTransaksi={transaksi}
       />
 
-      {/* Menu Tekan Lama (Long Press) di HP */}
+      {/* Menu Tekan Lama (Long Press) di HP — 0 Simbol */}
       {menuLongPress && (
         <div
           className="lembar-backdrop"
@@ -1104,58 +990,30 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="lembar-drag-handle" onClick={() => setMenuLongPress(null)}>
-              <div
-                style={{
-                  width: "40px",
-                  height: "5px",
-                  borderRadius: "999px",
-                  backgroundColor: "var(--border)",
-                }}
-              />
+              <div className="lembar-drag-bar" />
             </div>
             <h3 style={{ margin: "4px 0 2px", fontSize: "1.05rem", fontWeight: 800 }}>
               {menuLongPress.deskripsi}
             </h3>
             <p style={{ margin: "0 0 16px", fontSize: "0.85rem", color: "var(--muted)" }}>
-              {menuLongPress.jenis === "pemasukan" ? "+" : "−"}Rp{formatAngka(menuLongPress.jumlah)} · {labelKategori(menuLongPress.kategori)}
+              {formatNominalBertanda(menuLongPress.jumlah, menuLongPress.jenis)} · {labelKategori(menuLongPress.kategori)} · {menuLongPress.dana}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <button
                 type="button"
                 className="btn-primary"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
-                  padding: "12px",
-                  fontWeight: 700,
-                }}
                 onClick={() => {
                   const trx = menuLongPress;
                   setMenuLongPress(null);
+                  mainkanUmpanBalik("ketuk");
                   onEdit(trx);
                 }}
               >
-                <Edit2 size={18} />
-                <span>Ubah Transaksi</span>
+                Ubah Transaksi
               </button>
               <button
                 type="button"
                 className="btn-danger"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
-                  padding: "12px",
-                  background: "rgba(239, 68, 68, 0.12)",
-                  color: "#ef4444",
-                  border: "1px solid #ef4444",
-                  borderRadius: "10px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
                 onClick={() => {
                   const trx = menuLongPress;
                   setMenuLongPress(null);
@@ -1165,17 +1023,16 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                     : pesanHapusPerdiem(trx, transaksi) ??
                       `Hapus transaksi "${trx.deskripsi}" (${trx.jenis === "pemasukan" ? "+" : "−"}Rp${formatAngka(trx.jumlah)})?`;
                   if (window.confirm(pesan)) {
+                    mainkanUmpanBalik("hapus");
                     onDelete(trx.id);
                   }
                 }}
               >
-                <Trash2 size={18} />
-                <span>Hapus Transaksi</span>
+                Hapus Transaksi
               </button>
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ padding: "10px" }}
                 onClick={() => setMenuLongPress(null)}
               >
                 Batal

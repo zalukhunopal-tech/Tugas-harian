@@ -362,3 +362,90 @@ export function cekKetentuanTransaksi(
 
   return hasil;
 }
+
+export interface ButirPrasyaratKlaim {
+  label: string;
+  terpenuhi: boolean;
+  wajib: boolean;
+}
+
+export interface StatusKlaimKegiatan {
+  siapKlaim: boolean;
+  terpenuhi: number;
+  totalWajib: number;
+  butir: ButirPrasyaratKlaim[];
+}
+
+/**
+ * Ringkasan cepat kelengkapan bukti & prasyarat klaim untuk satu transaksi Dana Kegiatan
+ * (berlaku baik untuk pengeluaran maupun pemasukan/penerimaan dana kegiatan).
+ */
+export function ringkasStatusKlaimKegiatan(
+  trx: Partial<Transaksi>,
+  kegiatan?: DataKegiatan | null
+): StatusKlaimKegiatan {
+  if ((trx.dana || "Dana Kegiatan") !== "Dana Kegiatan" || trx.kategori === "Pindah Dana") {
+    return { siapKlaim: true, terpenuhi: 0, totalWajib: 0, butir: [] };
+  }
+
+  const buktiAda = (trx.bukti?.length ?? 0) > 0;
+  const kaitanAda = Boolean(trx.kaitan?.trim() || trx.kegiatanId || trx.detailKegiatan?.kegiatanId);
+  const justifikasiValid =
+    trx.detailKegiatan?.jenisBukti === "Bukti tidak lengkap" &&
+    Boolean(trx.detailKegiatan?.perluSuratJustifikasi && trx.detailKegiatan?.alasanJustifikasi?.trim());
+  const adalahPerdiem = trx.kategori === "Perdiem";
+
+  const butir: ButirPrasyaratKlaim[] = [];
+
+  if (trx.jenis === "pemasukan") {
+    butir.push({
+      label: "Bukti transfer / slip pencairan dana kegiatan",
+      terpenuhi: buktiAda,
+      wajib: true,
+    });
+    butir.push({
+      label: "Nama kegiatan / kaitan proyek tercatat jelas",
+      terpenuhi: kaitanAda,
+      wajib: true,
+    });
+  } else {
+    butir.push({
+      label: adalahPerdiem
+        ? "Rincian uang harian (jumlah hari & tarif) atau bukti pendukung"
+        : "Bukti transaksi (kuitansi, nota, tiket, struk, atau surat justifikasi)",
+      terpenuhi: adalahPerdiem ? Boolean(trx.jumlah && trx.jumlah > 0) : buktiAda || justifikasiValid,
+      wajib: true,
+    });
+    butir.push({
+      label: "Kaitan nama kegiatan terhubung untuk Dokumen SPJ",
+      terpenuhi: kaitanAda,
+      wajib: true,
+    });
+
+    const peringatan = cekKetentuanTransaksi(trx, kegiatan ?? undefined).filter((p) => p.tipe === "peringatan");
+    for (const p of peringatan) {
+      butir.push({
+        label: p.pesan,
+        terpenuhi: false,
+        wajib: true,
+      });
+    }
+    if (peringatan.length === 0) {
+      butir.push({
+        label: "Ketentuan khusus kategori SPJ terpenuhi",
+        terpenuhi: true,
+        wajib: true,
+      });
+    }
+  }
+
+  const wajibList = butir.filter((b) => b.wajib);
+  const terpenuhi = wajibList.filter((b) => b.terpenuhi).length;
+  return {
+    siapKlaim: terpenuhi === wajibList.length,
+    terpenuhi,
+    totalWajib: wajibList.length,
+    butir,
+  };
+}
+

@@ -6,19 +6,59 @@ import {
   onAuthStateChanged,
   User,
 } from "firebase/auth";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import firebaseConfig from "../../firebase-applet-config.json";
 
-/**
- * Di APK Android (Capacitor) Google menolak login lewat jendela popup di dalam aplikasi, jadi tombol
- * masuk memberi pesan yang jelas, bukan galat samar. Login bawaan Android menyusul (perlu SHA-1 kunci APK
- * terdaftar di Firebase). Versi web (PWA) tidak terpengaruh.
- */
-export const PESAN_LOGIN_APK_BELUM_AKTIF =
-  "Masuk Google di aplikasi Android belum aktif. Untuk sementara, sinkron Drive lewat versi web (PWA).";
+/** URL jembatan halaman login PWA resmi yang dibuka Chrome sistem dari APK Android. */
+export const URL_JEMBATAN_AUTH_APK = "https://zalukhunopal-tech.github.io/Tugas-harian/";
 
-function tolakLoginDiApk(): void {
-  if (Capacitor.isNativePlatform()) throw new Error(PESAN_LOGIN_APK_BELUM_AKTIF);
+/** Dipertahankan untuk kompatibilitas ekspor lama; login APK kini aktif lewat GoogleAuthAndroidPlugin. */
+export const PESAN_LOGIN_APK_BELUM_AKTIF =
+  "Perbarui APK Android ke versi terbaru agar login Google Drive bawaan aktif.";
+
+interface HasilPluginAuthAndroid {
+  accessToken: string;
+  uid?: string;
+  email?: string;
+  displayName?: string;
+  photoURL?: string;
+}
+
+interface GoogleAuthAndroidBridge {
+  mulaiLogin(opsi: {
+    baseUrl?: string;
+    loginHint?: string;
+    prompt?: string;
+  }): Promise<HasilPluginAuthAndroid>;
+  batalkanLogin(): Promise<void>;
+}
+
+const GoogleAuthAndroid = registerPlugin<GoogleAuthAndroidBridge>("GoogleAuthAndroid");
+
+async function loginLewatPluginAndroid(opsi?: {
+  loginHint?: string;
+  prompt?: string;
+}): Promise<{ user: User; accessToken: string }> {
+  if (!Capacitor.isPluginAvailable("GoogleAuthAndroid")) {
+    throw new Error(PESAN_LOGIN_APK_BELUM_AKTIF);
+  }
+  const res = await GoogleAuthAndroid.mulaiLogin({
+    baseUrl: URL_JEMBATAN_AUTH_APK,
+    loginHint: opsi?.loginHint,
+    prompt: opsi?.prompt,
+  });
+  if (!res?.accessToken) {
+    throw new Error("Token akses Google Drive tidak diterima dari browser.");
+  }
+  const email = (res.email || opsi?.loginHint || "").trim();
+  const uid = (res.uid || email || `android-${Date.now()}`).trim();
+  const userObj = {
+    uid,
+    email: email || null,
+    displayName: res.displayName || email || "Pengguna Google",
+    photoURL: res.photoURL || null,
+  } as User;
+  return { user: userObj, accessToken: res.accessToken };
 }
 
 export const SCOPES = [
@@ -290,36 +330,48 @@ export const perbaruiTokenDrive = async (options?: {
 
   // Hanya jalankan pembaharuan jika interaktif (dipicu gestur klik pengguna langsung)
   if (options?.interactive) {
-    tolakLoginDiApk();
     isSigningIn = true;
     try {
-      const dynamicProvider = new GoogleAuthProvider();
-      for (const scope of SCOPES) {
-        dynamicProvider.addScope(scope);
-      }
-      if (emailHint) {
-        dynamicProvider.setCustomParameters({ login_hint: emailHint });
+      let userHasil: User;
+      let tokenBaru: string;
+
+      if (Capacitor.isNativePlatform()) {
+        const resApk = await loginLewatPluginAndroid({
+          loginHint: emailHint,
+          prompt: emailHint ? undefined : "select_account",
+        });
+        userHasil = resApk.user;
+        tokenBaru = resApk.accessToken;
       } else {
-        dynamicProvider.setCustomParameters({ prompt: "select_account" });
+        const dynamicProvider = new GoogleAuthProvider();
+        for (const scope of SCOPES) {
+          dynamicProvider.addScope(scope);
+        }
+        if (emailHint) {
+          dynamicProvider.setCustomParameters({ login_hint: emailHint });
+        } else {
+          dynamicProvider.setCustomParameters({ prompt: "select_account" });
+        }
+
+        const result = await signInWithPopup(auth, dynamicProvider);
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        if (!credential?.accessToken) {
+          throw new Error("Gagal memperoleh token akses baru dari Google");
+        }
+        userHasil = result.user;
+        tokenBaru = credential.accessToken;
       }
 
-      const result = await signInWithPopup(auth, dynamicProvider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (!credential?.accessToken) {
-        throw new Error("Gagal memperoleh token akses baru dari Google");
-      }
-
-      const tokenBaru = credential.accessToken;
       const sekarang = Date.now();
-      const emailHasil = result.user.email || emailHint || "";
-      const idHasil = buatIdAkun(emailHasil || result.user.uid);
+      const emailHasil = userHasil.email || emailHint || "";
+      const idHasil = buatIdAkun(emailHasil || userHasil.uid);
       migrasiDataLokalKeAkun(idHasil);
 
       const akunUpdate: AkunGoogleTersimpan = {
-        uid: result.user.uid,
+        uid: userHasil.uid,
         email: emailHasil,
-        displayName: result.user.displayName || aktif?.displayName || null,
-        photoURL: result.user.photoURL || aktif?.photoURL || null,
+        displayName: userHasil.displayName || aktif?.displayName || null,
+        photoURL: userHasil.photoURL || aktif?.photoURL || null,
         terakhirAktif: sekarang,
         token: tokenBaru,
         tokenTime: sekarang,
@@ -430,26 +482,38 @@ export const googleSignIn = async (options?: {
   forceSelectAccount?: boolean;
 }): Promise<{ user: User; accessToken: string } | null> => {
   try {
-    tolakLoginDiApk();
     isSigningIn = true;
-    const dynamicProvider = new GoogleAuthProvider();
-    for (const scope of SCOPES) {
-      dynamicProvider.addScope(scope);
-    }
-    // Jika ganti akun / tambah akun, minta Google menampilkan pemilih akun
-    if (options?.forceSelectAccount) {
-      dynamicProvider.setCustomParameters({ prompt: "select_account" });
+    let userHasil: User;
+    let tokenHasil: string;
+
+    if (Capacitor.isNativePlatform()) {
+      const resApk = await loginLewatPluginAndroid({
+        prompt: options?.forceSelectAccount ? "select_account" : undefined,
+      });
+      userHasil = resApk.user;
+      tokenHasil = resApk.accessToken;
+    } else {
+      const dynamicProvider = new GoogleAuthProvider();
+      for (const scope of SCOPES) {
+        dynamicProvider.addScope(scope);
+      }
+      // Jika ganti akun / tambah akun, minta Google menampilkan pemilih akun
+      if (options?.forceSelectAccount) {
+        dynamicProvider.setCustomParameters({ prompt: "select_account" });
+      }
+
+      const result = await signInWithPopup(auth, dynamicProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (!credential?.accessToken) {
+        throw new Error("Gagal memperoleh access token dari Google Auth");
+      }
+      userHasil = result.user;
+      tokenHasil = credential.accessToken;
     }
 
-    const result = await signInWithPopup(auth, dynamicProvider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error("Gagal memperoleh access token dari Google Auth");
-    }
-
-    cachedAccessToken = credential.accessToken;
+    cachedAccessToken = tokenHasil;
     const sekarang = Date.now();
-    const idAkun = buatIdAkun(result.user.email || result.user.uid);
+    const idAkun = buatIdAkun(userHasil.email || userHasil.uid);
     cachedAccessTokenAkunId = idAkun;
 
     // Migrasi data lama ke partisi akun ini jika belum pernah
@@ -457,10 +521,10 @@ export const googleSignIn = async (options?: {
 
     // Daftarkan ke multi-akun
     const akunBaru: AkunGoogleTersimpan = {
-      uid: result.user.uid,
-      email: result.user.email || "",
-      displayName: result.user.displayName,
-      photoURL: result.user.photoURL,
+      uid: userHasil.uid,
+      email: userHasil.email || "",
+      displayName: userHasil.displayName,
+      photoURL: userHasil.photoURL,
       terakhirAktif: sekarang,
       token: cachedAccessToken,
       tokenTime: sekarang,
@@ -476,7 +540,7 @@ export const googleSignIn = async (options?: {
       console.warn("Gagal menyimpan sesi Google ke storage:", e);
     }
 
-    return { user: result.user, accessToken: cachedAccessToken };
+    return { user: userHasil, accessToken: cachedAccessToken };
   } catch (error: any) {
     console.error("Sign in error:", error);
     throw error;

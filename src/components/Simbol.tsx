@@ -50,7 +50,7 @@ interface PropsSimbol {
   label?: string;
 }
 
-/** Ikon garis seragam. Dekoratif (aria-hidden) kecuali diberi `label`. */
+/** Ikon garis Neo-Brutalism seragam (tebal 2.4px). Dekoratif (aria-hidden) kecuali diberi `label`. */
 export function Simbol({ e, ikon, className, ukuran, label }: PropsSimbol): React.ReactElement | null {
   const Ikon = ikon ?? ikonUntukSimbol(e);
   if (!Ikon) {
@@ -60,7 +60,9 @@ export function Simbol({ e, ikon, className, ukuran, label }: PropsSimbol): Reac
     <Ikon
       className={`ikon-simbol${className ? ` ${className}` : ""}`}
       size={ukuran ?? "1.1em"}
-      strokeWidth={2}
+      strokeWidth={2.4}
+      strokeLinecap="square"
+      strokeLinejoin="miter"
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? "img" : undefined}

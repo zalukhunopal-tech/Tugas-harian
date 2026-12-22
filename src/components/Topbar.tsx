@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { KarakterId, Transaksi } from "../types";
-import { formatRupiah, namaBulanPendek } from "../lib/constants";
+import { formatRupiah } from "../lib/constants";
 import { ambilInisialNama } from "../lib/fotoProfil";
+import { lokalBahasa, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { Simbol } from "./Simbol";
-import { ChevronLeft, ChevronRight, ChevronDown, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 
 export interface ProfilTopbar {
   nama: string;
@@ -21,6 +23,7 @@ interface TopbarProps {
   memuatDrive?: boolean;
   profilPengguna?: ProfilTopbar;
   onBukaAkun?: () => void;
+  preferensi?: PreferensiAplikasi;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -30,7 +33,9 @@ export const Topbar: React.FC<TopbarProps> = ({
   transaksi,
   profilPengguna,
   onBukaAkun,
+  preferensi,
 }) => {
+  const pref = preferensi ?? muatPreferensiAplikasi();
   const [fotoGagal, setFotoGagal] = useState(false);
 
   useEffect(() => {
@@ -38,6 +43,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   }, [profilPengguna?.foto]);
 
   const geserBulan = (delta: number) => {
+    mainkanUmpanBalik("ketuk");
     const [th, bl] = bulanTerpilih.split("-").map(Number);
     const d = new Date(th, bl - 1 + delta, 1);
     const baru = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -46,11 +52,11 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   const [tahun, bulanAngka] = bulanTerpilih.split("-").map(Number);
   const tanggalObj = new Date(tahun, bulanAngka - 1, 1);
-  // Bulan terpilih ditulis lengkap (mis. "Desember"); bulan tetangga tetap singkat.
-  const teksBulan = new Intl.DateTimeFormat("id-ID", { month: "long" }).format(tanggalObj);
-  // Nama bulan tetangga (sebelum dan sesudah) ditampilkan di kiri-kanan pemilih supaya jelas ke mana panah membawa.
-  const bulanSebelum = namaBulanPendek.format(new Date(tahun, bulanAngka - 2, 1));
-  const bulanSesudah = namaBulanPendek.format(new Date(tahun, bulanAngka, 1));
+  const lokal = lokalBahasa(pref.bahasa);
+  const teksBulan = new Intl.DateTimeFormat(lokal, { month: "long" }).format(tanggalObj);
+  const fmtPendek = new Intl.DateTimeFormat(lokal, { month: "short" });
+  const bulanSebelum = fmtPendek.format(new Date(tahun, bulanAngka - 2, 1));
+  const bulanSesudah = fmtPendek.format(new Date(tahun, bulanAngka, 1));
 
   // Hitung ringkasan bulan terpilih (Kategori Pindah Dana tidak dihitung sebagai pemasukan/pengeluaran)
   const transaksiBulan = transaksi.filter((t) => t.tanggal.startsWith(bulanTerpilih));
@@ -63,6 +69,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   const saldoBulan = totalMasuk - totalKeluar;
 
   const fotoValid = Boolean(profilPengguna?.foto && !fotoGagal);
+  const ringkas = pref.formatRingkas;
 
   return (
     <header className="topbar">
@@ -71,7 +78,10 @@ export const Topbar: React.FC<TopbarProps> = ({
           <button
             type="button"
             className="topbar-profil-btn"
-            onClick={() => onBukaAkun?.()}
+            onClick={() => {
+              mainkanUmpanBalik("ketuk");
+              onBukaAkun?.();
+            }}
             aria-label={`Buka menu akun ${profilPengguna.nama}`}
             title="Buka menu Akun & ganti foto profil"
           >
@@ -80,15 +90,15 @@ export const Topbar: React.FC<TopbarProps> = ({
                 <img
                   src={profilPengguna.foto}
                   alt=""
-                  width={36}
-                  height={36}
+                  width={38}
+                  height={38}
                   decoding="async"
                   onError={() => setFotoGagal(true)}
                 />
               ) : profilPengguna.nama ? (
                 <span className="topbar-profil-inisial">{ambilInisialNama(profilPengguna.nama)}</span>
               ) : (
-                <UserRound size={17} strokeWidth={2.1} />
+                <UserRound size={17} strokeWidth={2.4} />
               )}
             </span>
             <span className="topbar-profil-info">
@@ -96,15 +106,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               <span className="topbar-profil-email">{profilPengguna.email}</span>
             </span>
             <span className={`topbar-profil-status${profilPengguna.driveTerhubung ? " is-terhubung" : ""}`}>
-              {profilPengguna.driveTerhubung ? (
-                <>
-                  <span className="topbar-profil-titik" aria-hidden="true" />
-                  <span>Drive</span>
-                </>
-              ) : (
-                <span>Akun</span>
-              )}
-              <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
+              {profilPengguna.driveTerhubung ? teks("topbar_drive", pref.bahasa) : teks("topbar_akun", pref.bahasa)}
             </span>
           </button>
         </div>
@@ -133,8 +135,9 @@ export const Topbar: React.FC<TopbarProps> = ({
             <span className="bulan-tahun" id="bulan-tahun">
               {tahun}
             </span>
+            {/* Simbol panah gulir ke bawah dihapus sesuai permintaan; kotak tetap dapat diketuk untuk memilih bulan */}
             <span className="bulan-nama" id="bulan-nama">
-              {teksBulan} <Simbol ikon={ChevronDown} />
+              {teksBulan}
             </span>
             <input
               type="month"
@@ -142,7 +145,10 @@ export const Topbar: React.FC<TopbarProps> = ({
               aria-label="Pilih bulan"
               value={bulanTerpilih}
               onChange={(e) => {
-                if (e.target.value) onPilihBulan(e.target.value);
+                if (e.target.value) {
+                  mainkanUmpanBalik("ketuk");
+                  onPilihBulan(e.target.value);
+                }
               }}
             />
           </label>
@@ -168,25 +174,25 @@ export const Topbar: React.FC<TopbarProps> = ({
 
       <div className="topbar-row ringkasan-bulan">
         <div className="ringkasan-bulan-stats">
-          <div className="stat-bulan">
-            <span className="stat-label">Pengeluaran</span>
+          <div className="stat-bulan stat-bulan--keluar">
+            <span className="stat-label">{teks("topbar_keluar", pref.bahasa)}</span>
             <span className="stat-value" id="keluar-bulan">
-              {formatRupiah(totalKeluar)}
+              {formatRupiah(totalKeluar, { ringkas })}
             </span>
           </div>
-          <div className="stat-bulan">
-            <span className="stat-label">Pemasukan</span>
+          <div className="stat-bulan stat-bulan--masuk">
+            <span className="stat-label">{teks("topbar_masuk", pref.bahasa)}</span>
             <span className="stat-value" id="masuk-bulan">
-              {formatRupiah(totalMasuk)}
+              {formatRupiah(totalMasuk, { ringkas })}
             </span>
           </div>
-          <div className="stat-bulan">
-            <span className="stat-label">Saldo</span>
+          <div className="stat-bulan stat-bulan--saldo">
+            <span className="stat-label">{teks("topbar_saldo", pref.bahasa)}</span>
             <span
               className={`stat-value ${saldoBulan < 0 ? "negative" : ""}`}
               id="saldo-bulan"
             >
-              {formatRupiah(saldoBulan)}
+              {formatRupiah(saldoBulan, { ringkas })}
             </span>
           </div>
         </div>

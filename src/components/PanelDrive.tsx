@@ -137,7 +137,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
     <section className="sinkron" data-testid="panel-sinkron" aria-label="Sinkronisasi data dengan Google Drive">
       <header className="sinkron-kepala">
         <h3 className="sinkron-judul">Sinkronisasi Data</h3>
-        <p className="sinkron-sub">Folder Keuangan di Google Drive</p>
+        <p className="sinkron-sub">Folder Keuangan di Google Drive · APK Android &amp; PWA</p>
       </header>
 
       <TombolSinkron tersambung={Boolean(googleUser)} sibuk={memuatDrive || googleLoading} onSelesaiTahan={sinkronkan} />

@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Callback aman login Google Drive untuk APK Android dari browser sistem -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="catatankeuangan" android:host="auth-callback" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -35,10 +43,15 @@
         </provider>
     </application>
 
-    <!-- Izin visibilitas paket Android 11+ agar Capacitor WebView dapat membuka aplikasi kamera bawaan HP -->
+    <!-- Izin visibilitas paket Android 11+ agar Capacitor dapat membuka kamera bawaan HP dan browser sistem -->
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
@@ -53,4 +66,6 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Membuka pemasang Android untuk APK baru dari menu Akun (selalu dengan konfirmasi pengguna) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Umpan balik getar (haptic) pada interaksi aplikasi -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

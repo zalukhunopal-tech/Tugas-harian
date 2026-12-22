@@ -1,36 +1,47 @@
 <!DOCTYPE html>
-<html lang="id" data-tema="jujutsu" data-karakter="gojo">
+<html lang="id" data-tema="neobrutalism" data-mode="siang" data-font="jakarta" data-ukuran-teks="normal">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Catatan Keuangan Harian</title>
-  <meta name="description" content="Aplikasi pencatatan keuangan harian, pelacakan aset (emas, kripto, JMO, investasi), anggaran, grafik tren, sinkronisasi Google Sheets, dan tema Jujutsu Kaisen.">
+  <meta name="description" content="Aplikasi pencatatan keuangan harian, pemisahan Dana Pribadi dan Dana Kegiatan (SPJ), pelacakan aset (emas, kripto, JMO, investasi), grafik tren, dan sinkronisasi Google Drive.">
   <meta property="og:title" content="Catatan Keuangan Harian">
-  <meta property="og:description" content="Aplikasi pencatatan keuangan harian, pelacakan aset (emas, kripto, JMO, investasi), anggaran, grafik tren, sinkronisasi Google Sheets, dan tema Jujutsu Kaisen.">
+  <meta property="og:description" content="Aplikasi pencatatan keuangan harian, pemisahan Dana Pribadi dan Dana Kegiatan (SPJ), pelacakan aset (emas, kripto, JMO, investasi), grafik tren, dan sinkronisasi Google Drive.">
   
   <!-- PWA & Mobile Web App Meta -->
-  <meta name="theme-color" content="#060a18">
+  <meta name="theme-color" content="#FFD43B">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Keuangan">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     try {
-      const tema = localStorage.getItem("keuangan-tema");
-      if (tema) document.documentElement.dataset.tema = tema;
-      const karakter = localStorage.getItem("keuangan-karakter");
-      if (karakter) document.documentElement.dataset.karakter = karakter;
+      document.documentElement.dataset.tema = "neobrutalism";
+      const raw = localStorage.getItem("keuangan-preferensi-aplikasi");
+      const pref = raw ? JSON.parse(raw) : {};
+      const modePref = pref.modeTampilan || "siang";
+      const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const mode = modePref === "sistem" ? (dark ? "malam" : "siang") : modePref;
+      document.documentElement.dataset.mode = mode === "malam" ? "malam" : "siang";
+      if (pref.gayaFont) document.documentElement.dataset.font = pref.gayaFont;
+      if (pref.ukuranTeks) document.documentElement.dataset.ukuranTeks = pref.ukuranTeks;
+      if (pref.hematGerak) document.documentElement.dataset.hematGerak = "ya";
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", mode === "malam" ? "#13151B" : "#FFD43B");
     } catch (e) {}
   </script>
 </head>
 <body>
   <div id="root">
-    <!-- Layar pembuka: putih dengan logo di tengah, tampil sampai aplikasi selesai dimuat (React menggantinya). -->
-    <div class="layar-pembuka" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#ffffff;z-index:9999">
+    <!-- Layar pembuka solid tanpa transparansi sampai React terpasang -->
+    <div class="layar-pembuka" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#FAF5E8;z-index:9999">
       <img src="/icon.svg" alt="Catatan Keuangan" width="112" height="112" style="width:112px;height:112px">
     </div>
   </div>

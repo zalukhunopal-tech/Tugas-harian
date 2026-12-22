@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { DataKegiatan, ProfilPelapor, Transaksi } from "../types";
-import { formatAngka, formatRupiah, KELOMPOK_DANA_KEGIATAN, labelKategori } from "../lib/constants";
+import { formatAngka, formatRupiahIdr, KELOMPOK_DANA_KEGIATAN, labelKategori } from "../lib/constants";
+import { PilihanNeo } from "./PilihanNeo";
 import { KATEGORI_PERDIEM, RingkasanPenyelesaian } from "../lib/penyelesaianDana";
 import { KartuPenyelesaianDana } from "./KartuPenyelesaianDana";
 import { KotakTempel, perkirakanHalamanTempel, ringkasKotak, susunKotakTempel } from "../lib/lembarTempel";
@@ -210,9 +211,9 @@ const LampiranBukti: React.FC<LampiranBuktiProps> = ({ judul, kotak, googleToken
 /* ---------- komponen utama ---------- */
 
 const WARNA_PESAN: Record<"sukses" | "error" | "info", { latar: string; teks: string; garis: string; ikon: LucideIcon }> = {
-  sukses: { latar: "rgba(34, 197, 94, 0.15)", teks: "#16a34a", garis: "#86efac", ikon: CircleCheck },
-  error: { latar: "rgba(239, 68, 68, 0.15)", teks: "#dc2626", garis: "#fca5a5", ikon: AlertTriangle },
-  info: { latar: "rgba(59, 130, 246, 0.15)", teks: "#2563eb", garis: "#bfdbfe", ikon: Info },
+  sukses: { latar: "#DDFCEB", teks: "#0F6B46", garis: "#141414", ikon: CircleCheck },
+  error: { latar: "#FFE2DF", teks: "#B42318", garis: "#141414", ikon: AlertTriangle },
+  info: { latar: "#DBEAFE", teks: "#1D4ED8", garis: "#141414", ikon: Info },
 };
 
 export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
@@ -526,15 +527,18 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                   </label>
                   <label>
                     Susunan Pasangan Bawaan:
-                    <select
-                      value={pref.posisiPasanganDefault}
-                      onChange={(e) => setPref({ ...pref, posisiPasanganDefault: e.target.value as any })}
-                      style={{ width: "100%", padding: "6px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                    >
-                      <option value="otomatis">Otomatis (Adaptif)</option>
-                      <option value="samping">Berdampingan (Kiri-Kanan)</option>
-                      <option value="bawah">Vertikal (Atas-Bawah)</option>
-                    </select>
+                    <div style={{ marginTop: "4px" }}>
+                      <PilihanNeo
+                        ariaLabel="Susunan Pasangan Bawaan"
+                        value={pref.posisiPasanganDefault}
+                        options={[
+                          { value: "otomatis", label: "Otomatis (Adaptif)" },
+                          { value: "samping", label: "Berdampingan (Kiri-Kanan)" },
+                          { value: "bawah", label: "Vertikal (Atas-Bawah)" },
+                        ]}
+                        onChange={(v) => setPref({ ...pref, posisiPasanganDefault: v as any })}
+                      />
+                    </div>
                     <small style={{ color: "#64748b" }}>Urutan baca: digital dahulu</small>
                   </label>
                 </div>
@@ -558,7 +562,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                           aria-label={`${bintang} bintang`}
                           style={{
                             background: skorRating >= bintang ? "#fbbf24" : "#e2e8f0",
-                            border: "none",
+                            border: "2px solid #141414",
                             borderRadius: "4px",
                             padding: "4px 8px",
                             cursor: "pointer",
@@ -577,27 +581,33 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                     <label>
                       Posisi Pasangan:
-                      <select
-                        value={kepuasanPosisi}
-                        onChange={(e) => setKepuasanPosisi(e.target.value as any)}
-                        style={{ width: "100%", padding: "5px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                      >
-                        <option value="puas">Puas</option>
-                        <option value="kurang_puas">Kurang Pas</option>
-                        <option value="perlu_perbaikan">Perlu Perbaikan</option>
-                      </select>
+                      <div style={{ marginTop: "4px" }}>
+                        <PilihanNeo
+                          ariaLabel="Posisi Pasangan"
+                          value={kepuasanPosisi}
+                          options={[
+                            { value: "puas", label: "Puas" },
+                            { value: "kurang_puas", label: "Kurang Pas" },
+                            { value: "perlu_perbaikan", label: "Perlu Perbaikan" },
+                          ]}
+                          onChange={(v) => setKepuasanPosisi(v as any)}
+                        />
+                      </div>
                     </label>
                     <label>
                       Ruang Tempel Fisik:
-                      <select
-                        value={kecukupanRuang}
-                        onChange={(e) => setKecukupanRuang(e.target.value as any)}
-                        style={{ width: "100%", padding: "5px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                      >
-                        <option value="pas">Pas &amp; Sesuai Kertas</option>
-                        <option value="terlalu_sempit">Terlalu Sempit</option>
-                        <option value="terlalu_longgar">Terlalu Longgar</option>
-                      </select>
+                      <div style={{ marginTop: "4px" }}>
+                        <PilihanNeo
+                          ariaLabel="Ruang Tempel Fisik"
+                          value={kecukupanRuang}
+                          options={[
+                            { value: "pas", label: "Pas & Sesuai Kertas" },
+                            { value: "terlalu_sempit", label: "Terlalu Sempit" },
+                            { value: "terlalu_longgar", label: "Terlalu Longgar" },
+                          ]}
+                          onChange={(v) => setKecukupanRuang(v as any)}
+                        />
+                      </div>
                     </label>
                   </div>
 
@@ -753,21 +763,21 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
               {!adalahKegiatan && saldo && (
                 <div className="dsc-baris dsc-baris--ringkas">
                   <span className="dsc-uraian__utama">Saldo awal (sebelum periode)</span>
-                  <span className="dsc-jumlah">{formatRupiah(saldo.awal)}</span>
+                  <span className="dsc-jumlah">{formatRupiahIdr(saldo.awal)}</span>
                 </div>
               )}
               <div className="dsc-baris dsc-baris--ringkas">
                 <span className="dsc-uraian__utama">Total penerimaan</span>
-                <span className="dsc-jumlah">{formatRupiah(totalMasuk)}</span>
+                <span className="dsc-jumlah">{formatRupiahIdr(totalMasuk)}</span>
               </div>
               <div className="dsc-baris dsc-baris--ringkas">
                 <span className="dsc-uraian__utama">Total pengeluaran</span>
-                <span className="dsc-jumlah">{formatRupiah(totalKeluar)}</span>
+                <span className="dsc-jumlah">{formatRupiahIdr(totalKeluar)}</span>
               </div>
               {!adalahKegiatan && saldo && (
                 <div className="dsc-baris dsc-baris--ringkas">
                   <span className="dsc-uraian__utama">Saldo akhir periode</span>
-                  <span className="dsc-jumlah">{formatRupiah(saldo.akhir)}</span>
+                  <span className="dsc-jumlah">{formatRupiahIdr(saldo.akhir)}</span>
                 </div>
               )}
             </div>

@@ -47,11 +47,14 @@ const TEKS_LENCANA: Record<TingkatUmur, string> = {
 };
 
 /** Lencana kecil bernyala (merah/kuning) untuk barang yang sisanya ≤ 30%. */
-export const LencanaUmur: React.FC<{ hasil: HasilPenyusutan }> = ({ hasil }) => {
+export const LencanaUmur: React.FC<{ hasil: HasilPenyusutan; tanpaSimbol?: boolean }> = ({
+  hasil,
+  tanpaSimbol = false,
+}) => {
   if (!hasil.perluPeringatan) return null;
   return (
     <span className="umur-lencana" data-tingkat={hasil.tingkat} data-testid="lencana-umur" title={`Sisa ${formatPersen(hasil.persenTerendah)}: ${TEKS_LENCANA[hasil.tingkat]}`}>
-      <Simbol e="⚠" /> {formatPersen(hasil.persenTerendah)} · {TEKS_LENCANA[hasil.tingkat]}
+      {!tanpaSimbol && <Simbol e="⚠" />} {formatPersen(hasil.persenTerendah)} · {TEKS_LENCANA[hasil.tingkat]}
     </span>
   );
 };
@@ -113,10 +116,17 @@ interface BannerUmurBarangProps {
   onBuka?: () => void;
   /** Maksimal barang yang ditulis di banner; sisanya diringkas. */
   maks?: number;
+  /** Hilangkan ikon peringatan bila tampil di dalam Tab Riwayat. */
+  tanpaSimbol?: boolean;
 }
 
 /** Banner di dashboard bila ada barang yang sisa umur atau nilainya ≤ 30%. */
-export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({ daftar, onBuka, maks = 3 }) => {
+export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({
+  daftar,
+  onBuka,
+  maks = 3,
+  tanpaSimbol = false,
+}) => {
   const peringatan = itemPerluPeringatan(daftar, hariIni());
   if (peringatan.length === 0) return null;
   const terparah = peringatan[0].hasil.tingkat;
@@ -124,7 +134,7 @@ export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({ daftar, onBu
     <section className="umur-banner no-print" role="alert" data-testid="banner-umur" data-tingkat={terparah} aria-label="Peringatan depresiasi aset">
       <div className="umur-banner__kepala">
         <strong>
-          <Simbol e="⚠️" /> {peringatan.length} barang mendekati batas umur pakai (≤ {AMBANG_PERINGATAN}%)
+          {!tanpaSimbol && <Simbol e="⚠️" />} {peringatan.length} barang mendekati batas umur pakai (≤ {AMBANG_PERINGATAN}%)
         </strong>
         {onBuka && (
           <button type="button" className="btn-small" onClick={onBuka}>
@@ -137,7 +147,7 @@ export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({ daftar, onBu
           <li key={item.id} data-testid="banner-umur-item">
             <div className="umur-banner__baris">
               <span className="umur-banner__nama">{item.nama}</span>
-              <LencanaUmur hasil={hasil} />
+              <LencanaUmur hasil={hasil} tanpaSimbol={tanpaSimbol} />
             </div>
             <BilahUmur persen={hasil.persenTerendah} tingkat={hasil.tingkat} label={`Sisa ${item.nama}`} />
           </li>

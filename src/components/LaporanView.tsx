@@ -12,14 +12,16 @@ import {
   labelKategori,
 } from "../lib/constants";
 import { bacaJsonStorage, tulisStorage } from "../lib/storage";
-import { Pencil, RotateCcw } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Pencil, Printer, RotateCcw } from "lucide-react";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 import { DokumenSiapCetak } from "./DokumenSiapCetak";
 import { KartuPenyelesaianDana } from "./KartuPenyelesaianDana";
 import { KartuTimesheet } from "./KartuTimesheet";
 import { KartuTimesheetDrive } from "./KartuTimesheetDrive";
 import { hitungPenyelesaian, kegiatanBerjalanDalam, susunTransaksiPenyelesaian, transaksiKegiatan } from "../lib/penyelesaianDana";
-import { CATATAN_SPJ_FISIK } from "../lib/ketentuanKegiatan";
+import { CATATAN_SPJ_FISIK, ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { satukanKegiatanKembar } from "../lib/kegiatanSama";
 import { buatDokumenLaporanKegiatanDocx, unduhFileBlob } from "../lib/docxGenerator";
 import {
@@ -463,6 +465,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
       const periodeStr = `${kegiatanTerpilih.tanggalMulai}_sd_${kegiatanTerpilih.tanggalSelesai}`;
       const namaFileUnduhan = `Laporan Keuangan – ${kegiatanTerpilih.nama} – ${periodeStr}.docx`;
       unduhFileBlob(blob, namaFileUnduhan);
+      mainkanUmpanBalik("sukses");
 
       // Simpan atau perbarui file di Drive jika Google Token tersedia
       if (googleToken) {
@@ -552,26 +555,128 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     adaPraKegiatan ? ` (termasuk pengeluaran pra-kegiatan sebelum ${formatTanggalPanjang(tglMulai)})` : ""
   }`;
 
+  const ringkasKlaimLaporan = useMemo(() => {
+    const trxKeg = transaksiLaporan.filter((t) => t.dana === "Dana Kegiatan" && t.kategori !== "Pindah Dana");
+    let siap = 0;
+    let kurang = 0;
+    for (const t of trxKeg) {
+      const st = ringkasStatusKlaimKegiatan(t, kegiatanTerpilih);
+      if (st.siapKlaim) siap += 1;
+      else kurang += 1;
+    }
+    return { total: trxKeg.length, siap, kurang };
+  }, [transaksiLaporan, kegiatanTerpilih]);
+
   return (
     <div className="laporan-container" style={{ width: "100%" }}>
+      {/* ===== HERO DOKUMEN SPJ · UNDUH WORD / PDF / CSV ===== */}
+      <div className="dok-spj-hero no-print">
+        <div className="dok-spj-hero__head">
+          <div>
+            <span className="dok-spj-hero__eyebrow">
+              {dana === "Dana Kegiatan" ? "DOKUMEN SPJ · DANA KEGIATAN" : `DOKUMEN KEUANGAN · ${dana.toUpperCase()}`}
+            </span>
+            <h2 className="dok-spj-hero__judul">
+              {kegiatanTerpilih ? kegiatanTerpilih.nama : judulLaporan}
+            </h2>
+            <p className="dok-spj-hero__sub">
+              Himpun pemasukan, pengeluaran, bukti kuitansi, dan prasyarat klaim menjadi dokumen siap unduh.
+            </p>
+          </div>
+          {dana === "Dana Kegiatan" && ringkasKlaimLaporan.total > 0 && (
+            <span
+              className={`stempel-pop ${
+                ringkasKlaimLaporan.kurang === 0 ? "stempel-pop--mint" : "stempel-pop--kuning"
+              }`}
+            >
+              {ringkasKlaimLaporan.kurang === 0
+                ? "SPJ LENGKAP!"
+                : `KLAIM ${ringkasKlaimLaporan.siap}/${ringkasKlaimLaporan.total}`}
+            </span>
+          )}
+        </div>
+
+        <div className="dok-spj-hero__ringkas">
+          <div className="dok-spj-hero__box dok-spj-hero__box--masuk">
+            <span>Pemasukan</span>
+            <strong>+{formatRupiah(totalPenerimaan)}</strong>
+          </div>
+          <div className="dok-spj-hero__box dok-spj-hero__box--keluar">
+            <span>Pengeluaran</span>
+            <strong>-{formatRupiah(totalPengeluaran)}</strong>
+          </div>
+          <div className="dok-spj-hero__box dok-spj-hero__box--sisa">
+            <span>Sisa / Saldo</span>
+            <strong>{formatRupiah(saldoAkhir)}</strong>
+          </div>
+        </div>
+
+        <div className="dok-spj-hero__aksi">
+          {dana === "Dana Kegiatan" && (
+            <button
+              type="button"
+              className="btn-primary dok-spj-btn-utama"
+              disabled={sedangProsesDocx || !kegiatanTerpilih}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                void handleUnduhDocx();
+              }}
+              title={
+                kegiatanTerpilih
+                  ? "Unduh Dokumen SPJ lengkap (.docx) beserta bukti & checklist"
+                  : "Pilih salah satu Kegiatan Lapangan di bawah untuk mengunduh file Word (.docx)"
+              }
+            >
+              <Download size={16} strokeWidth={2.6} aria-hidden="true" />
+              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh Dokumen SPJ (.docx)"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn-secondary dok-spj-btn"
+            onClick={() => {
+              mainkanUmpanBalik("sukses");
+              window.print();
+            }}
+          >
+            <Printer size={16} strokeWidth={2.5} aria-hidden="true" />
+            <span>Cetak / Simpan PDF</span>
+          </button>
+          <button
+            type="button"
+            className="btn-secondary dok-spj-btn"
+            onClick={() => {
+              mainkanUmpanBalik("sukses");
+              handleUnduhCSV();
+            }}
+          >
+            <FileSpreadsheet size={16} strokeWidth={2.5} aria-hidden="true" />
+            <span>Unduh CSV</span>
+          </button>
+        </div>
+
+        {dana === "Dana Kegiatan" && !kegiatanTerpilih && daftarPilihan.length > 0 && (
+          <p className="dok-spj-hero__petunjuk">
+            Pilih salah satu <strong>Kegiatan Lapangan</strong> pada panel filter di bawah untuk mengaktifkan unduhan Word (.docx) beserta tempelan bukti kuitansi.
+          </p>
+        )}
+        {pesanStatusDocx && (
+          <p className={`dok-spj-status dok-spj-status--${pesanStatusDocx.tipe}`} role="status">
+            {pesanStatusDocx.teks}
+          </p>
+        )}
+      </div>
+
       {/* ===== KARTU FILTER LAPORAN ===== */}
       <div className="card no-print" style={{ marginBottom: "20px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}><Simbol e="📋" /> Parameter Laporan</h2>
+            <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 900, display: "flex", alignItems: "center", gap: "8px" }}>
+              <FileText size={18} strokeWidth={2.5} aria-hidden="true" /> Parameter Dokumen SPJ
+            </h2>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--muted)" }}>
               Saring pembukuan berdasarkan jenis dana, rentang tanggal, dan kegiatan lapangan.
             </p>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleUnduhCSV}
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.85rem", padding: "8px 14px" }}
-            >
-              <Simbol e="📊" /> Unduh CSV
-            </button>
           </div>
         </div>
 
@@ -586,7 +691,10 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               className="chip"
               data-dana="Dana Kegiatan"
               aria-checked={dana === "Dana Kegiatan"}
-              onClick={() => setDana("Dana Kegiatan")}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setDana("Dana Kegiatan");
+              }}
             >
               Dana Kegiatan
             </button>
@@ -595,7 +703,10 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               className="chip"
               data-dana="Dana Pribadi"
               aria-checked={dana === "Dana Pribadi"}
-              onClick={() => setDana("Dana Pribadi")}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setDana("Dana Pribadi");
+              }}
             >
               Dana Pribadi
             </button>
@@ -604,7 +715,10 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               className="chip"
               data-dana="Semua"
               aria-checked={dana === "Semua"}
-              onClick={() => setDana("Semua")}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setDana("Semua");
+              }}
             >
               Semua Dana
             </button>
@@ -622,7 +736,6 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               id="lap-tgl-mulai"
               value={tglMulai}
               onChange={(e) => setTglMulai(e.target.value)}
-              style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--bg)", color: "var(--text)" }}
             />
           </div>
           <div>
@@ -634,7 +747,6 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               id="lap-tgl-selesai"
               value={tglSelesai}
               onChange={(e) => setTglSelesai(e.target.value)}
-              style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--bg)", color: "var(--text)" }}
             />
           </div>
         </div>
@@ -642,16 +754,16 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         {/* Preset Cepat Tanggal */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginBottom: "14px" }}>
           <span style={{ fontSize: "0.78rem", color: "var(--muted)", marginRight: "4px" }}>Periode cepat:</span>
-          <button type="button" className="btn-small" onClick={() => terapkanPreset("bulan-ini")}>
+          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("bulan-ini"); }}>
             Bulan Ini
           </button>
-          <button type="button" className="btn-small" onClick={() => terapkanPreset("bulan-lalu")}>
+          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("bulan-lalu"); }}>
             Bulan Lalu
           </button>
-          <button type="button" className="btn-small" onClick={() => terapkanPreset("tahun-ini")}>
+          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("tahun-ini"); }}>
             Tahun Ini
           </button>
-          <button type="button" className="btn-small" onClick={() => terapkanPreset("semua")}>
+          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("semua"); }}>
             Sepanjang Waktu
           </button>
         </div>
@@ -667,7 +779,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginBottom: "6px" }}>
           {dana === "Dana Kegiatan" && daftarKegiatan.length > 0 && (
             <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "4px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "6px", flexWrap: "wrap" }}>
                 <label htmlFor="lap-kegiatan-select" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, margin: 0 }}>
                   Pilih Kegiatan Lapangan
                 </label>
@@ -683,11 +795,18 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                   </button>
                 )}
               </div>
-              <select
+              <PilihanNeo
                 id="lap-kegiatan-select"
+                ariaLabel="Pilih Kegiatan Lapangan"
                 value={pilihKegiatanId}
-                onChange={(e) => {
-                  const id = e.target.value;
+                options={[
+                  { value: "", label: "Semua Kegiatan Lapangan" },
+                  ...daftarPilihan.map((k) => ({
+                    value: k.id,
+                    label: `${k.nama} (${k.lokasi || "Lokasi tidak dicatat"})`,
+                  })),
+                ]}
+                onChange={(id) => {
                   setPilihKegiatanId(id);
                   const kg = daftarKegiatan.find((k) => k.id === id);
                   if (kg) {
@@ -695,15 +814,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                     setTglSelesai(kg.tanggalSelesai);
                   }
                 }}
-                style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--bg)", color: "var(--text)" }}
-              >
-                <option value="">Semua Kegiatan Lapangan</option>
-                {daftarPilihan.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama} ({k.lokasi || "Lokasi tidak dicatat"})
-                  </option>
-                ))}
-              </select>
+              />
               {pesanCekTimesheet && (
                 <p style={{ fontSize: "0.78rem", color: "var(--muted)", margin: "6px 0 0" }} role="status">
                   {pesanCekTimesheet}
@@ -746,7 +857,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
       {/* ===== KARTU KELENGKAPAN SPJ & PENGURUTAN MANUAL WiMIS (DOKUMEN WORD) ===== */}
       {dana === "Dana Kegiatan" && kegiatanTerpilih && (
-        <div className="card no-print" style={{ marginBottom: "20px", border: "1.5px solid var(--accent)", borderRadius: "12px", background: "var(--surface)" }}>
+        <div className="card no-print dok-wimis-card" style={{ marginBottom: "20px" }}>
           <div
             style={{
               padding: "14px 18px",
@@ -756,26 +867,17 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               flexWrap: "wrap",
               gap: "10px",
               cursor: "pointer",
-              borderBottom: panelWiMISBuka ? "1px solid var(--border)" : "none",
+              borderBottom: panelWiMISBuka ? "2px solid var(--border)" : "none",
             }}
             onClick={() => setPanelWiMISBuka(!panelWiMISBuka)}
           >
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "1.2rem" }}><Simbol e="📝" /></span>
-                <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <span style={{ fontSize: "1.1rem" }}><Simbol e="📝" /></span>
+                <h3 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 800 }}>
                   Dokumen Word SPJ WiMIS &amp; Pengurutan Bukti
                 </h3>
-                <span
-                  style={{
-                    fontSize: "0.72rem",
-                    padding: "2px 8px",
-                    borderRadius: "999px",
-                    background: "color-mix(in srgb, var(--accent) 15%, transparent)",
-                    color: "var(--accent)",
-                    fontWeight: 700,
-                  }}
-                >
+                <span className="dok-wimis-badge">
                   {transaksiPengeluaranTerurut.length} Bukti Kuitansi
                 </span>
               </div>
@@ -809,8 +911,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                   gap: "10px",
                   padding: "10px 14px",
                   borderRadius: "8px",
-                  background: "var(--bg)",
-                  border: "1px solid var(--border)",
+                  background: "var(--surface-2, var(--bg))",
+                  border: "2px solid var(--border)",
                   marginBottom: "16px",
                 }}
               >
@@ -852,10 +954,10 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                     Belum ada transaksi pengeluaran pada kegiatan ini.
                   </p>
                 ) : (
-                  <div style={{ maxHeight: "320px", overflowY: "auto", border: "1px solid var(--border)", borderRadius: "8px" }}>
+                  <div style={{ maxHeight: "320px", overflowY: "auto", border: "2px solid var(--border)", borderRadius: "8px" }}>
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
                       <thead>
-                        <tr style={{ background: "var(--bg)", borderBottom: "1px solid var(--border)", textAlign: "left" }}>
+                        <tr style={{ background: "var(--surface-2, var(--bg))", borderBottom: "2px solid var(--border)", textAlign: "left" }}>
                           <th style={{ padding: "8px 10px", width: "50px", textAlign: "center" }}>No</th>
                           <th style={{ padding: "8px 10px", width: "95px" }}>Tanggal</th>
                           <th style={{ padding: "8px 10px" }}>Uraian Bukti</th>
@@ -870,7 +972,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                             key={item.id}
                             style={{
                               borderBottom: "1px solid var(--border)",
-                              background: idx % 2 === 0 ? "transparent" : "color-mix(in srgb, var(--surface) 60%, transparent)",
+                              background: idx % 2 === 0 ? "var(--surface)" : "var(--surface-2, var(--bg))",
                             }}
                           >
                             <td style={{ padding: "7px 10px", textAlign: "center", fontWeight: 800, color: "var(--accent)" }}>
@@ -888,8 +990,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                                   fontSize: "0.72rem",
                                   padding: "2px 6px",
                                   borderRadius: "4px",
-                                  background: "var(--bg)",
-                                  border: "1px solid var(--border)",
+                                  background: "var(--surface)",
+                                  border: "1.5px solid var(--border)",
                                 }}
                               >
                                 {labelKategori(item.kategori)}
@@ -905,7 +1007,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                                   className="btn-small"
                                   disabled={idx === 0}
                                   onClick={() => handleGeserUrutanWiMIS(item.id, "atas")}
-                                  style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === 0 ? 0.3 : 1 }}
+                                  style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === 0 ? 0.35 : 1 }}
                                   title="Geser ke atas"
                                   aria-label="Geser ke atas"
                                 >
@@ -916,7 +1018,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                                   className="btn-small"
                                   disabled={idx === transaksiPengeluaranTerurut.length - 1}
                                   onClick={() => handleGeserUrutanWiMIS(item.id, "bawah")}
-                                  style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === transaksiPengeluaranTerurut.length - 1 ? 0.3 : 1 }}
+                                  style={{ padding: "2px 6px", fontSize: "0.75rem", opacity: idx === transaksiPengeluaranTerurut.length - 1 ? 0.35 : 1 }}
                                   title="Geser ke bawah"
                                   aria-label="Geser ke bawah"
                                 >
@@ -1020,23 +1122,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
         {/* Profil Pelapor & Batas Penyerahan Laporan Fisik */}
         {dana === "Dana Kegiatan" && (
-          <div
-            className="no-print"
-            style={{
-              padding: "12px 16px",
-              borderRadius: "12px",
-              background: "color-mix(in srgb, var(--accent) 8%, var(--surface))",
-              border: "1.5px solid var(--accent)",
-              marginBottom: "20px",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "12px",
-            }}
-          >
+          <div className="no-print dok-pelapor-box">
             <div>
-              <div style={{ fontSize: "0.74rem", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--accent)", fontWeight: 700 }}>
+              <div className="dok-pelapor-box__label">
                 Pelapor / Penanggung Jawab Lapangan:
               </div>
               {profilPelapor.nama ? (
@@ -1044,73 +1132,57 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                   <div style={{ fontSize: "1.05rem", fontWeight: 800, marginTop: "2px" }}>
                     {profilPelapor.nama}
                   </div>
-                  <div style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+                  <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                     {profilPelapor.jabatan} · {profilPelapor.lembaga} (Proyek: {profilPelapor.proyek})
                   </div>
                 </>
               ) : (
-                <div id="profil-belum-diisi" style={{ fontSize: "0.88rem", marginTop: "2px", color: "var(--text-muted)" }}>
+                <div id="profil-belum-diisi" style={{ fontSize: "0.88rem", marginTop: "2px", color: "var(--muted)" }}>
                   Profil Pelapor belum diisi. Isi di bagian Profil Pelapor di atas supaya nama Anda tercantum di laporan.
                 </div>
               )}
             </div>
-
           </div>
         )}
 
         {/* PERINGATAN TRANSAKSI TANPA BUKTI */}
         {pengeluaranTanpaBukti.length > 0 && (
-          <div
-            className="no-print"
-            style={{
-              marginBottom: "20px",
-              padding: "12px 16px",
-              borderRadius: "10px",
-              background: "rgba(245, 158, 11, 0.12)",
-              border: "1.5px solid #f59e0b",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-            }}
-          >
-            <span style={{ fontSize: "1.4rem" }}><Simbol e="⚠️" /></span>
+          <div className="no-print dok-peringatan-bukti">
+            <span style={{ fontSize: "1.35rem" }}><Simbol e="⚠️" /></span>
             <div style={{ fontSize: "0.86rem" }}>
               <strong>Perhatian Kelengkapan Dokumen:</strong> Terdapat{" "}
               <strong>{pengeluaranTanpaBukti.length} transaksi pengeluaran</strong> dalam laporan ini yang{" "}
-              <strong>belum memiliki bukti nota/kuitansi</strong>. Pastikan melampirkan bukti fisik demi akuntabilitas pertanggungjawaban.
+              <strong>belum memiliki bukti nota/kuitansi</strong>. Pastikan melampirkan bukti fisik agar pengeluaran dapat diklaim pada SPJ.
             </div>
           </div>
         )}
 
         {/* KARTU RINGKASAN SALDO & ARUS KAS: 4 kolom sebaris di PC, 2 × 2 di tablet; label di atas dan nominal di bawah sejajar antarkartu */}
         <div className="ringkasan-saldo no-print" data-testid="ringkasan-saldo">
-          <div className="ringkasan-saldo__kartu" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
-            <div className="ringkasan-saldo__label" style={{ color: "var(--muted)" }}>Saldo Awal (Sebelum Periode)</div>
-            <div className="ringkasan-saldo__nilai" style={{ color: saldoAwal < 0 ? "var(--danger)" : "var(--text)" }}>
+          <div className="ringkasan-saldo__kartu ringkasan-saldo__kartu--netral">
+            <div className="ringkasan-saldo__label">Saldo Awal (Sebelum Periode)</div>
+            <div className="ringkasan-saldo__nilai" style={{ color: saldoAwal < 0 ? "var(--keluar)" : "var(--text)" }}>
               {formatRupiah(saldoAwal)}
             </div>
           </div>
 
-          <div className="ringkasan-saldo__kartu" style={{ border: "1px solid var(--border)", background: "rgba(34, 197, 94, 0.08)" }}>
-            <div className="ringkasan-saldo__label" style={{ color: "var(--masuk)" }}>Total Penerimaan (+)</div>
-            <div className="ringkasan-saldo__nilai" style={{ color: "var(--masuk)" }}>
+          <div className="ringkasan-saldo__kartu ringkasan-saldo__kartu--masuk">
+            <div className="ringkasan-saldo__label">Total Penerimaan (+)</div>
+            <div className="ringkasan-saldo__nilai">
               +{formatRupiah(totalPenerimaan)}
             </div>
           </div>
 
-          <div className="ringkasan-saldo__kartu" style={{ border: "1px solid var(--border)", background: "rgba(239, 68, 68, 0.08)" }}>
-            <div className="ringkasan-saldo__label" style={{ color: "var(--keluar)" }}>Total Pengeluaran (-)</div>
-            <div className="ringkasan-saldo__nilai" style={{ color: "var(--keluar)" }}>
+          <div className="ringkasan-saldo__kartu ringkasan-saldo__kartu--keluar">
+            <div className="ringkasan-saldo__label">Total Pengeluaran (-)</div>
+            <div className="ringkasan-saldo__nilai">
               -{formatRupiah(totalPengeluaran)}
             </div>
           </div>
 
-          <div
-            className="ringkasan-saldo__kartu ringkasan-saldo__kartu--akhir"
-            style={{ border: "2px solid var(--accent)", background: "color-mix(in srgb, var(--accent) 12%, var(--surface))" }}
-          >
-            <div className="ringkasan-saldo__label" style={{ color: "var(--accent)", fontWeight: 700 }}>Saldo Akhir Periode</div>
-            <div className="ringkasan-saldo__nilai" style={{ color: saldoAkhir < 0 ? "var(--danger)" : "var(--accent)" }}>
+          <div className="ringkasan-saldo__kartu ringkasan-saldo__kartu--akhir">
+            <div className="ringkasan-saldo__label">Saldo Akhir Periode</div>
+            <div className="ringkasan-saldo__nilai">
               {formatRupiah(saldoAkhir)}
             </div>
           </div>

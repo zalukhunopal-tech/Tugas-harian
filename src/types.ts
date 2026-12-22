@@ -172,6 +172,15 @@ export interface HargaEmas {
 export interface HargaKoin {
   idr: number;
   perubahan24?: number | null;
+  waktu?: string;
+  sumber?: string;
+}
+
+export interface SnapshotHargaSebelumnya {
+  emasJual?: number;
+  emasBuyback?: number;
+  crypto?: Record<string, number>;
+  waktu?: string;
 }
 
 export interface DataHarga {
@@ -179,7 +188,10 @@ export interface DataHarga {
   crypto?: Record<string, HargaKoin>;
   manual?: {
     emas?: HargaEmas;
+    crypto?: Record<string, HargaKoin>;
   };
+  sumberPasar?: string;
+  sebelumnya?: SnapshotHargaSebelumnya;
   waktu?: string;
 }
 
@@ -214,7 +226,7 @@ export type KarakterId =
   | "geto"
   | "maki"
   | "mahito";
-export type TemaId = "jujutsu" | "standar";
+export type TemaId = "neobrutalism" | "jujutsu" | "standar";
 export type ViewTab = "riwayat" | "aset" | "tambah" | "grafik" | "saya";
 
 export interface SyncOp {

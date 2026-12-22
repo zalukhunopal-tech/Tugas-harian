@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Palette, Plus, Repeat, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Plus, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
-import { KARAKTER, PROFIL_PELAPOR_DEFAULT, hariIni, labelKategori } from "../lib/constants";
-import { TOKOH_TEMA, rgbTriplet } from "../lib/tokohTema";
-import { KarakterAnimasi } from "./KarakterAnimasi";
+import { PROFIL_PELAPOR_DEFAULT, hariIni } from "../lib/constants";
 import { User } from "firebase/auth";
 import { KeuanganDriveContents } from "../lib/gdriveSync";
 import { AppLockKelolaModal } from "./AppLockKelolaModal";
@@ -18,6 +16,9 @@ import { KeluargaView } from "./KeluargaView";
 import { HasilKirim, KeluarDriveModal } from "./KeluarDriveModal";
 import { adaDataDiPerangkat } from "../lib/bersihkanPerangkat";
 import { AkunView } from "./AkunView";
+import { PengaturanView } from "./PengaturanView";
+import { muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
 
@@ -26,6 +27,10 @@ interface SayaViewProps {
   karakter: KarakterId;
   onGantiTema: (tema: TemaId) => void;
   onGantiKarakter: (karakter: KarakterId) => void;
+  preferensi?: PreferensiAplikasi;
+  onUbahPreferensi?: (sebagian: Partial<PreferensiAplikasi>) => void;
+  anggaranHarian?: number;
+  onSimpanAnggaranHarian?: (nilai: number) => void;
 
   // Google Drive Direct Sync
   googleUser: User | null;
@@ -94,7 +99,7 @@ interface SayaViewProps {
 }
 
 /** Aplikasi-aplikasi di tab Saya: tiap pilihan tampil sebagai ikon di layar utama, lalu membuka isinya satu per satu. */
-type IdAplikasi = "akun" | "drive" | "laporan" | "depresiasi" | "keluarga" | "tema" | "rutin" | "kunci";
+type IdAplikasi = "akun" | "drive" | "laporan" | "depresiasi" | "keluarga" | "pengaturan" | "rutin" | "kunci";
 
 interface AplikasiSaya {
   id: IdAplikasi;
@@ -111,10 +116,14 @@ interface AplikasiSaya {
 }
 
 export const SayaView: React.FC<SayaViewProps> = ({
-  tema,
-  karakter,
-  onGantiTema,
-  onGantiKarakter,
+  tema: _tema,
+  karakter: _karakter,
+  onGantiTema: _onGantiTema,
+  onGantiKarakter: _onGantiKarakter,
+  preferensi,
+  onUbahPreferensi,
+  anggaranHarian = 0,
+  onSimpanAnggaranHarian,
   googleUser,
   googleLoading,
   onGoogleLogin,
@@ -161,6 +170,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
   onAkunDibuka,
   onLihatAplikasiKeluarga,
 }) => {
+  const pref = preferensi ?? muatPreferensiAplikasi();
   const [appAktif, setAppAktif] = useState<IdAplikasi | null>(null);
   useEffect(() => {
     if (!bukaDepresiasi) return;
@@ -218,7 +228,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
     return profilPelapor || PROFIL_PELAPOR_DEFAULT;
   });
   const [statusSimpanProfil, setStatusSimpanProfil] = useState<string>("");
-  // Profil Pelapor kini bagian dari Laporan Kegiatan: terbuka sendiri selama belum diisi, terlipat bila sudah.
+  // Profil Pelapor kini bagian dari Dokumen SPJ: terbuka sendiri selama belum diisi, terlipat bila sudah.
   const [profilTerbuka, setProfilTerbuka] = useState<boolean>(() => !profilPelapor?.nama);
 
   React.useEffect(() => {
@@ -234,6 +244,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
         ...profilForm,
         diubah: new Date().toISOString(),
       });
+      mainkanUmpanBalik("simpan");
       setStatusSimpanProfil("Profil pelapor tersimpan");
       setTimeout(() => setStatusSimpanProfil(""), 3000);
     }
@@ -317,7 +328,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 {statusSimpanProfil && (
-                  <span style={{ fontSize: "0.82rem", color: "#10b981", fontWeight: 700 }}>
+                  <span style={{ fontSize: "0.82rem", color: "var(--masuk)", fontWeight: 700 }}>
                     <Simbol e="✓" /> {statusSimpanProfil}
                   </span>
                 )}
@@ -334,85 +345,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
     </>
   );
 
-  const isiTema = (
-    <>
-          <div className="theme-row">
-            <button
-              type="button"
-              id="btn-tema"
-              className="btn-small"
-              onClick={() => onGantiTema(tema === "jujutsu" ? "standar" : "jujutsu")}
-            >
-              {tema === "jujutsu" ? "Ganti ke Tema standar" : "Ganti ke Tema Jujutsu"}
-            </button>
-            <span className="help">Pilihan tema dan karakter tersimpan di browser ini.</span>
-          </div>
-
-          {tema === "jujutsu" && (
-            <>
-              {/* Kartu Pendamping Karakter Animasi Aktif */}
-              <div className="karakter-mascot-card">
-                <KarakterAnimasi
-                  karakter={karakter}
-                  ukuran={64}
-                  showAura
-                />
-                <div className="karakter-mascot-info">
-                  <span className="karakter-mascot-role">Pendamping Aktif</span>
-                  <div className="karakter-mascot-nama">
-                    {KARAKTER[karakter].nama}
-                  </div>
-                  <div className="karakter-mascot-quote">
-                    "{KARAKTER[karakter].tagline}"
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className="karakter-grid"
-                id="karakter-grid"
-                role="radiogroup"
-                aria-label="Pilih karakter"
-              >
-                {(Object.keys(KARAKTER) as KarakterId[]).map((kId) => {
-                  const k = KARAKTER[kId];
-                  const t = TOKOH_TEMA[kId];
-                  const aktif = karakter === kId;
-                  return (
-                    <button
-                      key={kId}
-                      type="button"
-                      className={`tokoh-kartu ${aktif ? "aktif" : ""}`}
-                      data-karakter={kId}
-                      role="radio"
-                      aria-checked={aktif}
-                      onClick={() => onGantiKarakter(kId)}
-                      style={
-                        {
-                          "--tokoh": rgbTriplet(t.warna),
-                          "--tokoh-2": rgbTriplet(t.warnaKedua),
-                        } as React.CSSProperties
-                      }
-                    >
-                      <span className="tokoh-avatar" aria-hidden="true">
-                        <img src={t.avatar} alt="" width={156} height={156} decoding="async" />
-                      </span>
-                      <span className="tokoh-info">
-                        <span className="tokoh-nama">{k.nama}</span>
-                        <span className="tokoh-teknik">{k.teknik}</span>
-                      </span>
-                      <span className="tokoh-ilustrasi" aria-hidden="true">
-                        <img src={t.banner} alt="" loading="lazy" decoding="async" />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-    </>
-  );
-
   const isiRutin = (
     <>
           <p className="help">
@@ -423,7 +355,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={onBukaTransaksiBerulang}
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  onBukaTransaksiBerulang();
+                }}
                 style={{ width: "100%", justifyContent: "center" }}
               >
                 <Simbol ikon={Repeat} /> Buka &amp; Kelola Transaksi Berulang
@@ -440,22 +375,9 @@ export const SayaView: React.FC<SayaViewProps> = ({
             (Sidik Jari / Face ID melalui WebAuthn). Aplikasi otomatis terkunci setelah ditinggal di latar belakang selama 1 menit.
           </p>
 
-          <div
-            style={{
-              padding: "14px 16px",
-              borderRadius: "14px",
-              background: appLockConfig.enabled ? "rgba(16, 185, 129, 0.12)" : "var(--surface-hover, rgba(255, 255, 255, 0.04))",
-              border: `1px solid ${appLockConfig.enabled ? "#10b981" : "var(--border)"}`,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "12px",
-              marginBottom: "12px",
-            }}
-          >
+          <div className={`saya-status-box${appLockConfig.enabled ? " is-aktif" : ""}`}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: appLockConfig.enabled ? "#10b981" : "var(--text)" }}>
+              <div style={{ fontWeight: 800, fontSize: "0.95rem", color: appLockConfig.enabled ? "var(--masuk)" : "var(--text)" }}>
                 {appLockConfig.enabled ? <><Simbol e="🔒" /> Kunci Aplikasi Aktif</> : <><Simbol ikon={LockOpen} /> Kunci Aplikasi Nonaktif</>}
               </div>
               <span className="help" style={{ fontSize: "0.78rem" }}>
@@ -468,30 +390,19 @@ export const SayaView: React.FC<SayaViewProps> = ({
             <button
               type="button"
               className={appLockConfig.enabled ? "btn-secondary" : "btn-primary"}
-              onClick={() => setModalAppLockBuka(true)}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setModalAppLockBuka(true);
+              }}
               style={{ fontSize: "0.85rem", padding: "8px 16px", fontWeight: 700 }}
             >
               {appLockConfig.enabled ? "Kelola Kunci / PIN" : "Aktifkan Kunci Aplikasi"}
             </button>
           </div>
 
-          <div
-            id="kartu-totp"
-            style={{
-              padding: "14px 16px",
-              borderRadius: "14px",
-              background: totp ? "rgba(16, 185, 129, 0.12)" : "var(--surface-hover, rgba(255, 255, 255, 0.04))",
-              border: `1px solid ${totp ? "#10b981" : "var(--border)"}`,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "12px",
-              marginBottom: "12px",
-            }}
-          >
+          <div id="kartu-totp" className={`saya-status-box${totp ? " is-aktif" : ""}`}>
             <div style={{ minWidth: 0, flex: "1 1 200px" }}>
-              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: totp ? "#10b981" : "var(--text)" }}>
+              <div style={{ fontWeight: 800, fontSize: "0.95rem", color: totp ? "var(--masuk)" : "var(--text)" }}>
                 {totp ? <><Simbol e="🔐" /> Google Authenticator Aktif</> : <><Simbol e="🔐" /> Google Authenticator</>}
               </div>
               <span className="help" style={{ fontSize: "0.78rem", overflowWrap: "anywhere" }}>
@@ -507,7 +418,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
               id="btn-totp"
               className={totp ? "btn-secondary" : "btn-primary"}
               disabled={!appLockConfig.enabled && !totp}
-              onClick={() => setModalTotpBuka(true)}
+              onClick={() => {
+                mainkanUmpanBalik("ketuk");
+                setModalTotpBuka(true);
+              }}
               style={{ fontSize: "0.85rem", padding: "8px 16px", fontWeight: 700 }}
             >
               {totp ? "Kelola" : "Aktifkan"}
@@ -517,6 +431,12 @@ export const SayaView: React.FC<SayaViewProps> = ({
   );
 
   const jumlahPerhatian = itemPerluPeringatan(daftarPenyusutan, hariIni()).length;
+  const labelModeSingkat =
+    pref.modeTampilan === "siang"
+      ? teks("mode_siang", pref.bahasa)
+      : pref.modeTampilan === "malam"
+        ? teks("mode_malam", pref.bahasa)
+        : teks("mode_sistem", pref.bahasa);
 
   const aplikasi: AplikasiSaya[] = [
     {
@@ -524,27 +444,27 @@ export const SayaView: React.FC<SayaViewProps> = ({
       nama: "Akun",
       status: akunTitikTapak?.nama || googleUser?.displayName || "foto profil, pembaruan & instal",
       ikon: UserRound,
-      warna: ["#0ea5e9", "#2563eb"],
+      warna: ["#226CE0", "#226CE0"],
       titik: akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
     },
     {
       id: "drive",
       nama: "Sinkron",
-      status: googleUser ? "terhubung" : "belum masuk",
+      status: googleUser ? "terhubung · APK & PWA" : "belum masuk",
       ikon: Cloud,
-      warna: ["#3b82f6", "#06b6d4"],
+      warna: ["#59C3FF", "#59C3FF"],
       titik: googleUser ? "ok" : "perhatian",
     },
     {
       id: "laporan",
-      nama: "Laporan",
+      nama: teks("menu_dokumen_spj", pref.bahasa),
       status: !profilForm.nama
-        ? "profil pelapor belum diisi"
+        ? "isi profil pelapor"
         : daftarKegiatan.length > 0
-          ? `${daftarKegiatan.length} kegiatan`
-          : "SPJ, timesheet & profil",
+          ? `${daftarKegiatan.length} kegiatan · PDF/Word`
+          : "unduh PDF & Word",
       ikon: FileText,
-      warna: ["#f59e0b", "#f97316"],
+      warna: ["#FFD43B", "#FFD43B"],
       titik: profilForm.nama ? undefined : "perhatian",
     },
     {
@@ -557,7 +477,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
             ? `${daftarPenyusutan.length} barang dipantau`
             : "nilai & umur barang",
       ikon: TrendingDown,
-      warna: ["#8b5cf6", "#6366f1"],
+      warna: ["#FF85B3", "#FF85B3"],
       titik: jumlahPerhatian > 0 ? "perhatian" : undefined,
       angka: jumlahPerhatian > 0 ? jumlahPerhatian : undefined,
     },
@@ -566,21 +486,21 @@ export const SayaView: React.FC<SayaViewProps> = ({
       nama: "Keluarga",
       status: googleUser ? "hubungkan & bagikan" : "masuk Google dulu",
       ikon: Users,
-      warna: ["#f43f5e", "#be123c"],
+      warna: ["#FF5449", "#FF5449"],
     },
     {
-      id: "tema",
-      nama: "Tampilan",
-      status: tema === "jujutsu" ? KARAKTER[karakter].nama : "Standar",
-      ikon: Palette,
-      warna: tema === "jujutsu" ? [TOKOH_TEMA[karakter].warna, TOKOH_TEMA[karakter].warnaKedua] : ["#ec4899", "#f97316"],
+      id: "pengaturan",
+      nama: teks("menu_pengaturan", pref.bahasa),
+      status: `${labelModeSingkat} · ${pref.mataUang} · ${pref.suaraAktif || pref.getarAktif ? "Getar/Suara" : "Senyap"}`,
+      ikon: Settings,
+      warna: ["#FFD43B", "#FFD43B"],
     },
     {
       id: "rutin",
       nama: "Rutin",
       status: jumlahTransaksiBerulang > 0 ? `${jumlahTransaksiBerulang} jadwal aktif` : "transaksi berulang",
       ikon: CalendarClock,
-      warna: ["#10b981", "#14b8a6"],
+      warna: ["#2CC990", "#2CC990"],
       angka: jumlahTransaksiBerulang > 0 ? jumlahTransaksiBerulang : undefined,
     },
     {
@@ -588,7 +508,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
       nama: "Keamanan",
       status: appLockConfig.enabled ? "aktif" : "nonaktif",
       ikon: Fingerprint,
-      warna: ["#64748b", "#334155"],
+      warna: ["#A78BFA", "#A78BFA"],
       titik: appLockConfig.enabled ? "ok" : "perhatian",
     },
   ];
@@ -596,6 +516,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
   const aplikasiAktif = aplikasi.find((a) => a.id === appAktif) ?? null;
 
   const bukaAplikasi = (id: IdAplikasi | null) => {
+    mainkanUmpanBalik("ketuk");
     setAppAktif(id);
     window.scrollTo({ top: 0 });
   };
@@ -607,7 +528,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
     <section className="view" id="view-saya" data-view="saya">
       {!aplikasiAktif ? (
         <>
-          {/* Judul dan pengatur ukuran ikon dalam satu baris tipis: garis geser diapit − dan +, jumlah kolom sebagai teks redup. */}
+          {/* Judul dan pengatur ukuran ikon dalam satu baris tipis */}
           <div className="saya-peluncur-topbar no-print">
             <div className="saya-peluncur-judul">
               Layanan &amp; Fitur
@@ -624,7 +545,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 aria-label="Perkecil ikon"
                 title="Perkecil ikon"
               >
-                <Minus size={14} strokeWidth={2.4} />
+                <Minus size={14} strokeWidth={2.6} />
               </button>
               <input
                 type="range"
@@ -646,7 +567,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 aria-label="Perbesar ikon"
                 title="Perbesar ikon"
               >
-                <Plus size={14} strokeWidth={2.4} />
+                <Plus size={14} strokeWidth={2.6} />
               </button>
             </div>
           </div>
@@ -664,7 +585,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
           >
             {aplikasi.map((a) => {
               const Ikon = a.ikon;
-              const pakaiAvatar = a.id === "tema" && tema === "jujutsu";
               const svgUkuran = Math.round(ukuranIkonPx * 0.44);
               return (
                 <button
@@ -675,11 +595,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                   onClick={() => bukaAplikasi(a.id)}
                 >
                   <span className="saya-app-ikon" style={gayaIkon(a)} aria-hidden="true">
-                    {pakaiAvatar ? (
-                      <img className="saya-app-avatar" src={TOKOH_TEMA[karakter].avatar} alt="" width={156} height={156} decoding="async" />
-                    ) : (
-                      <Ikon size={svgUkuran} strokeWidth={1.9} />
-                    )}
+                    <Ikon size={svgUkuran} strokeWidth={2.4} />
                     {a.titik && <span className={`saya-app-titik ${a.titik}`} />}
                     {a.angka !== undefined && <span className="saya-app-angka">{a.angka}</span>}
                   </span>
@@ -697,18 +613,14 @@ export const SayaView: React.FC<SayaViewProps> = ({
               <ArrowLeft size={22} strokeWidth={2.6} />
             </button>
             <span className="saya-appbar-ikon" style={gayaIkon(aplikasiAktif)} aria-hidden="true">
-              {aplikasiAktif.id === "tema" && tema === "jujutsu" ? (
-                <img className="saya-app-avatar" src={TOKOH_TEMA[karakter].avatar} alt="" width={156} height={156} decoding="async" />
-              ) : (
-                <aplikasiAktif.ikon size={18} strokeWidth={2} />
-              )}
+              <aplikasiAktif.ikon size={18} strokeWidth={2.4} />
             </span>
             <h2 className="saya-appbar-judul">{aplikasiAktif.nama}</h2>
           </div>
 
           {aplikasiAktif.id === "laporan" ? (
             <>
-              {/* Profil Pelapor (identitas penyusun SPJ) digabung ke Laporan Kegiatan; tidak ikut dicetak. */}
+              {/* Profil Pelapor (identitas penyusun SPJ) digabung ke Dokumen SPJ; tidak ikut dicetak. */}
               <details
                 className="folder saya-panel profil-lipat no-print"
                 id="panel-profil"
@@ -717,14 +629,14 @@ export const SayaView: React.FC<SayaViewProps> = ({
               >
                 <summary className="profil-lipat__ringkas">
                   <span className="profil-lipat__ikon" aria-hidden="true">
-                    <IdCard size={18} strokeWidth={2} />
+                    <IdCard size={18} strokeWidth={2.4} />
                   </span>
                   <span className="profil-lipat__teks">
                     <strong>Profil Pelapor</strong>
                     <span>
                       {profilPelapor?.nama
                         ? [profilPelapor.nama, profilPelapor.jabatan, profilPelapor.lembaga].filter(Boolean).join(" · ")
-                        : "Belum diisi. Isi supaya nama Anda tercantum di laporan."}
+                        : "Belum diisi. Isi supaya nama Anda tercantum di Dokumen SPJ."}
                     </span>
                   </span>
                 </summary>
@@ -741,6 +653,13 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 isLoggedInGoogle={Boolean(googleUser)}
               />
             </>
+          ) : aplikasiAktif.id === "pengaturan" ? (
+            <PengaturanView
+              preferensi={pref}
+              onUbahPreferensi={(sebagian) => onUbahPreferensi?.(sebagian)}
+              anggaranHarian={anggaranHarian}
+              onSimpanAnggaranHarian={onSimpanAnggaranHarian}
+            />
           ) : aplikasiAktif.id === "depresiasi" ? (
             <DepresiasiAsetView
               daftar={daftarPenyusutan}
@@ -803,7 +722,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     {isiProfil}
                   </AkunView>
                 )}
-                {aplikasiAktif.id === "tema" && isiTema}
                 {aplikasiAktif.id === "rutin" && isiRutin}
                 {aplikasiAktif.id === "kunci" && isiKunci}
               </div>

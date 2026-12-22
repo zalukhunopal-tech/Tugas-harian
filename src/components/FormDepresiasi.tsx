@@ -4,6 +4,7 @@ import { PresetBarang, cariPreset, presetPerKelompok } from "../lib/basisDataUmu
 import { FormPenyusutan, LABEL_METODE, hitungPenyusutan, itemDariForm, terapkanPreset } from "../lib/penyusutan";
 import { PratinjauUmur } from "./UmurBarangUI";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 
 interface FormDepresiasiProps {
   nilai: FormPenyusutan;
@@ -149,16 +150,26 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
           <div className="penyusutan-gabung">
             <input id="penyusutan-umur" type="number" inputMode="decimal" min="0" step="any" placeholder={pakaiPemakaian ? "2000" : "24"} value={nilai.umurTotal} onChange={(e) => ubah({ umurTotal: e.target.value })} />
             {pakaiPemakaian ? (
-              <select aria-label="Satuan pemakaian" value={satuanPemakaian} onChange={(e) => ubah({ satuanPemakaian: e.target.value as "km" | "jam" })}>
-                <option value="km">kilometer</option>
-                <option value="jam">jam pakai</option>
-              </select>
+              <PilihanNeo
+                ariaLabel="Satuan pemakaian"
+                value={satuanPemakaian}
+                options={[
+                  { value: "km", label: "kilometer" },
+                  { value: "jam", label: "jam pakai" },
+                ]}
+                onChange={(v) => ubah({ satuanPemakaian: v as "km" | "jam" })}
+              />
             ) : (
-              <select aria-label="Satuan waktu" value={nilai.satuanWaktu} onChange={(e) => ubah({ satuanWaktu: e.target.value as FormPenyusutan["satuanWaktu"] })}>
-                <option value="hari">hari</option>
-                <option value="bulan">bulan</option>
-                <option value="tahun">tahun</option>
-              </select>
+              <PilihanNeo
+                ariaLabel="Satuan waktu"
+                value={nilai.satuanWaktu}
+                options={[
+                  { value: "hari", label: "hari" },
+                  { value: "bulan", label: "bulan" },
+                  { value: "tahun", label: "tahun" },
+                ]}
+                onChange={(v) => ubah({ satuanWaktu: v as FormPenyusutan["satuanWaktu"] })}
+              />
             )}
           </div>
         </div>
