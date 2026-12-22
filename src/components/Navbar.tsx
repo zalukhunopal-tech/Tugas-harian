@@ -1,6 +1,6 @@
 import React from "react";
 import { ViewTab } from "../types";
-import { BarChart3, FileText, Gem, Plus, UserRound } from "lucide-react";
+import { FileText, Gem, Plus, Settings, UserRound } from "lucide-react";
 import { muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
@@ -37,9 +37,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         onClick={() => pilih("riwayat")}
       >
         <span className="nav-ikon" aria-hidden="true">
-          <FileText size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
+          <FileText size={18} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
         </span>
-        <span>{teks("nav_riwayat", bahasa)}</span>
+        <span className="nav-label">{teks("nav_riwayat", bahasa)}</span>
       </button>
 
       <button
@@ -50,9 +50,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         onClick={() => pilih("aset")}
       >
         <span className="nav-ikon" aria-hidden="true">
-          <Gem size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
+          <Gem size={18} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
         </span>
-        <span>{teks("nav_aset", bahasa)}</span>
+        <span className="nav-label">{teks("nav_aset", bahasa)}</span>
       </button>
 
       <button
@@ -70,39 +70,39 @@ export const Navbar: React.FC<NavbarProps> = ({
         }}
       >
         <span className="nav-plus" aria-hidden="true">
-          <Plus size={24} strokeWidth={3.1} strokeLinecap="square" strokeLinejoin="miter" />
+          <Plus size={22} strokeWidth={3.1} strokeLinecap="square" strokeLinejoin="miter" />
         </span>
       </button>
 
       <button
         type="button"
-        className="nav-item"
-        data-view="grafik"
-        aria-current={currentView === "grafik" ? "page" : undefined}
-        onClick={() => pilih("grafik")}
+        className="nav-item nav-item--pengaturan"
+        data-view="pengaturan"
+        aria-current={currentView === "pengaturan" ? "page" : undefined}
+        onClick={() => pilih("pengaturan")}
       >
         <span className="nav-ikon" aria-hidden="true">
-          <BarChart3 size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
+          <Settings size={18} strokeWidth={2.4} strokeLinecap="square" strokeLinejoin="miter" />
         </span>
-        <span>{teks("nav_grafik", bahasa)}</span>
+        <span className="nav-label">{teks("nav_pengaturan", bahasa)}</span>
       </button>
 
       <button
         type="button"
         className="nav-item"
         data-view="saya"
-        aria-current={currentView === "saya" ? "page" : undefined}
+        aria-current={currentView === "saya" || currentView === "grafik" ? "page" : undefined}
         onClick={() => pilih("saya")}
       >
         <span className="nav-ikon" aria-hidden="true">
-          <UserRound size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
+          <UserRound size={18} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
           {lencanaSaya > 0 && (
             <span className="nav-lencana" data-testid="lencana-saya" role="status" aria-label={`${lencanaSaya} barang perlu diganti`}>
               {lencanaSaya}
             </span>
           )}
         </span>
-        <span>{teks("nav_saya", bahasa)}</span>
+        <span className="nav-label">{teks("nav_saya", bahasa)}</span>
       </button>
     </nav>
   );

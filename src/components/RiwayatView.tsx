@@ -414,7 +414,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             </section>
           )}
 
-          {/* Kartu Ringkasan Saldo per Dana: Pembedaan Tegas Dana Pribadi (Biru Kobalt) vs Dana Kegiatan (Kuning SPJ) */}
+          {/* Kartu Ringkasan Saldo per Dana: Pembedaan Tegas Dana Pribadi (Garis Atas Kobalt) vs Dana Kegiatan (Garis Atas Kuning) */}
           <section className="balances" aria-label="Saldo per dana">
             <button
               type="button"
@@ -427,15 +427,14 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             >
               <div className="balance-head">
                 <span className="dana-tag dana-tag--pribadi">PRIBADI</span>
-                <span className="stat-label">{teks("dana_pribadi", pref.bahasa)}</span>
               </div>
               <span className={`balance-value ${saldoPribadi < 0 ? "negative" : ""}`}>
                 {formatRupiah(saldoPribadi, { ringkas: pref.formatRingkas })}
               </span>
               <div className="balance-flow">
-                <span className="balance-flow-period">{teksNamaBulan}:</span>
-                <span className="balance-flow-row flow-in">masuk {formatRupiah(arusPribadi.masuk, { ringkas: pref.formatRingkas })}</span>
-                <span className="balance-flow-row flow-out">keluar {formatRupiah(arusPribadi.keluar, { ringkas: pref.formatRingkas })}</span>
+                <span className="balance-flow-row flow-in">
+                  Masuk <strong>{formatRupiah(arusPribadi.masuk, { ringkas: pref.formatRingkas })}</strong>
+                </span>
               </div>
             </button>
             <button
@@ -449,18 +448,18 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             >
               <div className="balance-head">
                 <span className="dana-tag dana-tag--kegiatan">KEGIATAN</span>
-                <span className="stat-label">{teks("dana_kegiatan", pref.bahasa)}</span>
               </div>
               <span className={`balance-value ${saldoKegiatan < 0 ? "negative" : ""}`}>
                 {formatRupiah(saldoKegiatan, { ringkas: pref.formatRingkas })}
               </span>
               <div className="balance-flow">
-                <span className="balance-flow-period">{teksNamaBulan}:</span>
-                <span className="balance-flow-row flow-in">masuk {formatRupiah(arusKegiatan.masuk, { ringkas: pref.formatRingkas })}</span>
-                <span className="balance-flow-row flow-out">keluar {formatRupiah(arusKegiatan.keluar, { ringkas: pref.formatRingkas })}</span>
-                {ringkasKlaimBulanKegiatan.total > 0 && (
+                {ringkasKlaimBulanKegiatan.total > 0 ? (
                   <span className="balance-flow-row flow-spj">
-                    SPJ siap klaim: {ringkasKlaimBulanKegiatan.siap}/{ringkasKlaimBulanKegiatan.total}
+                    SPJ <strong>{ringkasKlaimBulanKegiatan.siap}/{ringkasKlaimBulanKegiatan.total} Siap Klaim</strong>
+                  </span>
+                ) : (
+                  <span className="balance-flow-row flow-in">
+                    Masuk <strong>{formatRupiah(arusKegiatan.masuk, { ringkas: pref.formatRingkas })}</strong>
                   </span>
                 )}
               </div>
@@ -750,8 +749,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             {daftarTanggal.map((tgl) => {
               const itemHari = perHariMap.get(tgl) || [];
               const { masuk: masukHari, keluar: keluarHari, bersih: bersihHari } = hitungTotalHarian(itemHari);
-              const jumlahPribadi = itemHari.filter((x) => x.dana === "Dana Pribadi").length;
-              const jumlahKegiatan = itemHari.filter((x) => x.dana === "Dana Kegiatan").length;
               const terbuka = Boolean(hariTerbuka[tgl]);
 
               const [y, m, d] = tgl.split("-").map(Number);
@@ -799,10 +796,6 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                         </strong>
                       </div>
                       <div className="hari-overview-aksi">
-                        <div className="hari-overview-dana-tags">
-                          {jumlahPribadi > 0 && <span className="dana-mini dana-mini--pribadi">Pribadi {jumlahPribadi}</span>}
-                          {jumlahKegiatan > 0 && <span className="dana-mini dana-mini--kegiatan">Kegiatan {jumlahKegiatan}</span>}
-                        </div>
                         <span className={`hari-overview-cue${terbuka ? " is-buka" : ""}`}>
                           {terbuka ? teks("tutup_rincian", pref.bahasa) : teks("lihat_rincian", pref.bahasa)}
                         </span>

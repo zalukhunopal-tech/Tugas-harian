@@ -1205,31 +1205,18 @@ export const TambahView: React.FC<TambahViewProps> = ({
     <>
       {modeTransaksi !== "pindah_dana" && (
         <div className="field f-kategori">
-          <label htmlFor="kategori">Kategori</label>
-          <div className="kategori-pilih" role="group" aria-label="Pilih kategori" data-testid="kategori-pilih">
-            {daftarKategori.map((kat) => {
-              const info = dapatkanInfoKategori(kat);
-              const Ikon = info.ikon;
-              const isSelected = kategori === kat;
-              return (
-                <button
-                  key={kat}
-                  type="button"
-                  className="kategori-ubin"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    mainkanUmpanBalik("ketuk");
-                    setKategori(kat);
-                  }}
-                  style={{ "--warna": info.warna } as React.CSSProperties}
-                >
-                  <span className="kategori-ubin__ikon" aria-hidden="true">
-                    <Ikon size={14} strokeWidth={2.4} />
-                  </span>
-                  <span className="kategori-ubin__nama">{labelKategori(kat)}</span>
-                </button>
-              );
-            })}
+          <label htmlFor="kategori-neo">Kategori</label>
+          <div data-testid="kategori-pilih">
+            <PilihanNeo
+              id="kategori-neo"
+              ariaLabel="Pilih kategori"
+              value={kategori}
+              options={daftarKategori.map((kat) => ({
+                value: kat,
+                label: labelKategori(kat),
+              }))}
+              onChange={(val) => setKategori(val)}
+            />
           </div>
           <select
             id="kategori"
@@ -1878,48 +1865,17 @@ export const TambahView: React.FC<TambahViewProps> = ({
           </button>
         </div>
 
-      {/* Indikator Status Scan Struk OCR yang Ringkas & Minimalis */}
+      {/* Indikator Status Scan Struk OCR Solid */}
       {!editTransaksi && memuatScan && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            padding: "8px 16px",
-            borderRadius: "20px",
-            background: "rgba(15, 23, 42, 0.85)",
-            backdropFilter: "blur(8px)",
-            border: "1px solid var(--accent)",
-            color: "var(--accent)",
-            fontSize: "0.82rem",
-            fontWeight: 600,
-            margin: "0 auto 12px auto",
-            width: "fit-content",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-          }}
-          role="status"
-          aria-live="polite"
-        >
-          <span style={{ fontSize: "1rem" }}><Simbol e="⚡" /></span>
+        <div className="ocr-status-pill" role="status" aria-live="polite">
+          <span><Simbol e="⚡" /></span>
           <span>{statusProgressScan || "OCR lokal sedang membaca dan menganalisis struk belanja…"}</span>
         </div>
       )}
 
-      {/* Ringkasan Hasil Scan OCR yang Rapi & Responsif Mobile (Tanpa teks menggantung/pecah ke bawah) */}
+      {/* Ringkasan Hasil Scan OCR Solid */}
       {!editTransaksi && hasilScan && !memuatScan && (
-        <div
-          className="struk-hasil-sukses"
-          style={{
-            margin: "0 0 16px 0",
-            padding: "12px 14px",
-            borderRadius: "14px",
-            background: "rgba(16, 24, 40, 0.8)",
-            backdropFilter: "blur(12px)",
-            border: "1.5px solid rgba(16, 185, 129, 0.45)",
-            boxShadow: "0 4px 16px rgba(0, 0, 0, 0.3)",
-          }}
-        >
+        <div className="struk-hasil-sukses ocr-hasil-card">
           {/* Header Baris Tunggal: Status & Tombol Simbol Ganti */}
           <div
             style={{
@@ -2253,12 +2209,101 @@ export const TambahView: React.FC<TambahViewProps> = ({
             </p>
           )}
 
-          {/* Switcher Utama: Jenis Transaksi & Sumber Dana */}
+          {/* 1. Switcher Dana Pribadi vs Dana Kegiatan (SPJ) di paling atas sesuai pratinjau v3 */}
+          {modeTransaksi !== "pindah_dana" && (
+            <div className="field f-dana tf-dana-switch">
+              <div className="tf-dana-pills" role="group" aria-label="Sumber Dana">
+                <button
+                  type="button"
+                  className={`tf-dana-pill tf-dana-pill--pribadi${dana === "Dana Pribadi" ? " tf-dana-pill--active" : ""}`}
+                  aria-pressed={dana === "Dana Pribadi"}
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setDana("Dana Pribadi");
+                  }}
+                >
+                  <span>Dana Pribadi</span>
+                </button>
+                <button
+                  type="button"
+                  className={`tf-dana-pill tf-dana-pill--kegiatan${dana === "Dana Kegiatan" ? " tf-dana-pill--active" : ""}`}
+                  aria-pressed={dana === "Dana Kegiatan"}
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setDana("Dana Kegiatan");
+                  }}
+                >
+                  <span>Dana Kegiatan (SPJ)</span>
+                </button>
+              </div>
+              <select
+                id="dana"
+                className="tf-sr-select"
+                value={dana}
+                onChange={(e) => setDana(e.target.value as NamaDana)}
+                tabIndex={-1}
+                aria-hidden="true"
+              >
+                <option value="Dana Pribadi">Dana Pribadi</option>
+                <option value="Dana Kegiatan">Dana Kegiatan</option>
+              </select>
+            </div>
+          )}
+
+          {/* 2. Kartu STRUK bergerigi: STRUK · SCAN KAMERA HP + AUTO OCR */}
+          {!editTransaksi && modeTransaksi === "pengeluaran" && (
+            <div className="tf-scan-wrap">
+              <div className="tf-scan-strip kartu-struk" aria-label="Isi cepat pengeluaran dari foto struk">
+                <div className="tf-scan-strip__head">
+                  <span className="tf-scan-strip__judul">STRUK · SCAN KAMERA HP</span>
+                  <span className="tf-scan-strip__ocr-pill">AUTO OCR</span>
+                </div>
+                <div className="tf-scan-strip__aksi">
+                  <label className="tf-scan-strip__btn tf-scan-strip__btn--utama">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      style={{ display: "none" }}
+                      disabled={memuatScan}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleProsesFileStruk(file);
+                      }}
+                    />
+                    <Camera size={14} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Kamera HP</span>
+                  </label>
+                  <label className="tf-scan-strip__btn">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      disabled={memuatScan}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleProsesFileStruk(file);
+                      }}
+                    />
+                    <ImageIcon size={14} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Galeri</span>
+                  </label>
+                </div>
+              </div>
+              <svg className="gerigi-struk" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,0 L0,10 L12,2 L24,10 L36,2 L48,10 L60,2 L72,10 L84,2 L96,10 L108,2 L120,10 L132,2 L144,10 L156,2 L168,10 L180,2 L192,10 L204,2 L216,10 L228,2 L240,10 L252,2 L264,10 L276,2 L288,10 L300,2 L312,10 L324,2 L336,10 L348,2 L360,10 L360,0 Z" />
+              </svg>
+            </div>
+          )}
+
+          {/* 3. Switcher Jenis Transaksi (Pengeluaran / Pemasukan / Pindah Dana) */}
           <div className="tf-top-controls">
             <fieldset className="field segmented f-jenis tf-segmented">
               <legend className="tf-sr-only">Jenis Transaksi</legend>
               <div className="segmented-options tf-pill-group">
-                <label>
+                <label className={modeTransaksi === "pengeluaran" ? "is-keluar-aktif" : undefined}>
                   <input
                     type="radio"
                     name="modeTransaksi"
@@ -2272,7 +2317,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   />
                   <span>Pengeluaran</span>
                 </label>
-                <label>
+                <label className={modeTransaksi === "pemasukan" ? "is-masuk-aktif" : undefined}>
                   <input
                     type="radio"
                     name="modeTransaksi"
@@ -2286,7 +2331,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   />
                   <span>Pemasukan</span>
                 </label>
-                <label>
+                <label className={modeTransaksi === "pindah_dana" ? "is-pindah-aktif" : undefined}>
                   <input
                     type="radio"
                     name="modeTransaksi"
@@ -2302,7 +2347,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
               </div>
             </fieldset>
 
-            {modeTransaksi === "pindah_dana" ? (
+            {modeTransaksi === "pindah_dana" && (
               <div className="field wide tf-pindah-card">
                 <div className="tf-pindah-card__head">
                   <strong><Simbol e="🔄" /> Pindah Dana Antar Kas</strong>
@@ -2359,98 +2404,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="field f-dana tf-dana-switch">
-                <span className="tf-dana-switch__label">Sumber Dana · Pilih Kas Pribadi atau Kegiatan (SPJ)</span>
-                <div className="tf-dana-pills" role="group" aria-label="Sumber Dana">
-                  <button
-                    type="button"
-                    className={`tf-dana-pill tf-dana-pill--pribadi${dana === "Dana Pribadi" ? " tf-dana-pill--active" : ""}`}
-                    aria-pressed={dana === "Dana Pribadi"}
-                    onClick={() => {
-                      mainkanUmpanBalik("ketuk");
-                      setDana("Dana Pribadi");
-                    }}
-                  >
-                    <span><Simbol e="👤" /></span>
-                    <span>Dana Pribadi</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`tf-dana-pill tf-dana-pill--kegiatan${dana === "Dana Kegiatan" ? " tf-dana-pill--active" : ""}`}
-                    aria-pressed={dana === "Dana Kegiatan"}
-                    onClick={() => {
-                      mainkanUmpanBalik("ketuk");
-                      setDana("Dana Kegiatan");
-                    }}
-                  >
-                    <span><Simbol e="📋" /></span>
-                    <span>Dana Kegiatan (SPJ)</span>
-                  </button>
-                </div>
-                <select
-                  id="dana"
-                  className="tf-sr-select"
-                  value={dana}
-                  onChange={(e) => setDana(e.target.value as NamaDana)}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <option value="Dana Pribadi">Dana Pribadi</option>
-                  <option value="Dana Kegiatan">Dana Kegiatan</option>
-                </select>
-              </div>
             )}
           </div>
-
-          {!editTransaksi && modeTransaksi === "pengeluaran" && (
-            <div className="tf-scan-strip kartu-struk" aria-label="Isi cepat pengeluaran dari foto struk">
-              <div className="tf-scan-strip__baris">
-                <div className="tf-scan-strip__info">
-                  <span className="tf-scan-strip__judul">Isi cepat dari struk</span>
-                  <span className="tf-scan-strip__sub">
-                    Foto langsung lewat kamera bawaan HP atau pilih hasil scan dari galeri
-                  </span>
-                </div>
-                <div className="tf-scan-strip__aksi">
-                  <label className="tf-scan-strip__btn tf-scan-strip__btn--utama">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      style={{ display: "none" }}
-                      disabled={memuatScan}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (file) void handleProsesFileStruk(file);
-                      }}
-                    />
-                    <Camera size={15} strokeWidth={2.4} aria-hidden="true" />
-                    <span>Kamera HP</span>
-                  </label>
-                  <label className="tf-scan-strip__btn">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: "none" }}
-                      disabled={memuatScan}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (file) void handleProsesFileStruk(file);
-                      }}
-                    />
-                    <ImageIcon size={15} strokeWidth={2.4} aria-hidden="true" />
-                    <span>Galeri</span>
-                  </label>
-                </div>
-              </div>
-              <svg className="gerigi-struk" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0 0 H240 V4 L230 11 L220 4 L210 11 L200 4 L190 11 L180 4 L170 11 L160 4 L150 11 L140 4 L130 11 L120 4 L110 11 L100 4 L90 11 L80 4 L70 11 L60 4 L50 11 L40 4 L30 11 L20 4 L10 11 L0 4 Z" />
-              </svg>
-            </div>
-          )}
 
           {pakaiBertahap ? (
             renderPengisianBertahap()

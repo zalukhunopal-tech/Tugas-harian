@@ -1,6 +1,6 @@
 import React from "react";
 import { ViewTab, KarakterId } from "../types";
-import { BarChart3, FileText, Gem, Plus, UserRound, Wallet } from "lucide-react";
+import { BarChart3, FileText, Gem, Plus, Settings, UserRound, Wallet } from "lucide-react";
 import { muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
@@ -81,6 +81,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Gem size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
           </span>
           <span className="sidebar-nav-label">{teks("nav_aset", bahasa)}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`sidebar-nav-item ${currentView === "pengaturan" ? "active" : ""}`}
+          data-view="pengaturan"
+          aria-current={currentView === "pengaturan" ? "page" : undefined}
+          onClick={() => pilih("pengaturan")}
+        >
+          <span className="sidebar-nav-icon" aria-hidden="true">
+            <Settings size={20} strokeWidth={2.4} strokeLinecap="square" strokeLinejoin="miter" />
+          </span>
+          <span className="sidebar-nav-label">{teks("nav_pengaturan", bahasa)}</span>
         </button>
 
         <button

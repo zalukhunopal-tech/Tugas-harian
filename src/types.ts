@@ -227,7 +227,7 @@ export type KarakterId =
   | "maki"
   | "mahito";
 export type TemaId = "neobrutalism" | "jujutsu" | "standar";
-export type ViewTab = "riwayat" | "aset" | "tambah" | "grafik" | "saya";
+export type ViewTab = "riwayat" | "aset" | "tambah" | "grafik" | "pengaturan" | "saya";
 
 export interface SyncOp {
   action: "upsert" | "delete" | "aset";

@@ -20,7 +20,7 @@ import {
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
-import { Cloud, RefreshCw, SlidersHorizontal, TrendingUp, RotateCcw } from "lucide-react";
+import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";
 
 interface AsetViewProps {
   aset: AsetItem[];
@@ -313,7 +313,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
               className={`aset-valuasi-btn${modeValuasi === "jual" ? " is-active" : ""}`}
               onClick={() => setValuasi("jual")}
             >
-              Harga Jual
+              Jual
             </button>
             <button
               type="button"
@@ -326,8 +326,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
         </div>
 
         <div className="aset-hero-nilai-row">
-          <div>
-            <span className="stat-label">{teks("aset_total", pref.bahasa)}</span>
+          <div className="aset-hero-nilai-kol">
             <span className="aset-total-nilai" id="aset-total">
               {formatRupiah(ringkasan.total)}
             </span>
@@ -413,13 +412,10 @@ export const AsetView: React.FC<AsetViewProps> = ({
       <section className="card aset-pasar-card latar-kertas-kotak" aria-label="Pusat update harga aset">
         <div className="aset-pasar-head">
           <div className="aset-pasar-judul-wrap">
-            <span className="neo-ikon-ubin neo-ikon-ubin--kuning" aria-hidden="true">
-              <TrendingUp size={18} strokeWidth={2.6} strokeLinecap="square" />
-            </span>
             <div>
               <h3 className="aset-pasar-judul">{teks("aset_pusat_harga", pref.bahasa)}</h3>
               <p className="aset-pasar-sub" id="aset-harga-info">
-                <strong>{infoWaktuHarga}</strong> · Sumber: {harga.sumberPasar || emasAktif?.sumber || "Otomatis"}
+                <strong>{harga.sumberPasar || emasAktif?.sumber || "CoinGecko + Cadangan CDN"}</strong> · {infoWaktuHarga}
               </p>
             </div>
           </div>
@@ -431,7 +427,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
             disabled={memuatHarga}
             onClick={() => void jalankanPerbaruiHarga()}
           >
-            <RefreshCw size={15} strokeWidth={2.6} className={memuatHarga ? "ikon-putar" : ""} aria-hidden="true" />
+            <RefreshCw size={14} strokeWidth={2.6} className={memuatHarga ? "ikon-putar" : ""} aria-hidden="true" />
             <span>{memuatHarga ? "Memuat…" : teks("aset_perbarui", pref.bahasa)}</span>
           </button>
         </div>
