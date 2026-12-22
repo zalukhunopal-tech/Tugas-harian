@@ -13052,7 +13052,7 @@ details.bagian-lipat.pengaturan-subblok {
 
 /* TAHAP 3 (Des 2026): ubin JMO/JHT di Pusat update harga aset */
 .aset-ticker-item--jmo {
-  grid-column: 1 / -1;
+  grid-column: auto;
 }
 .aset-jmo-rinci {
   display: grid;
@@ -13084,4 +13084,43 @@ details.bagian-lipat.pengaturan-subblok {
 }
 .aset-jmo-sel--lebar {
   grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   TAHAP 4 (Des 2026): kartu scan tanpa gerigi, nomor langkah tidak tercoret garis,
+   bilah bawah lebih besar, ikon Menu lebih kecil di HP.
+   ========================================================================== */
+.tf-scan-garis {
+  border: none;
+  border-top: 2px solid var(--border);
+  margin: 4px 0 14px;
+  height: 0;
+}
+/* Garis penghubung langkah berada di belakang lingkaran nomor; lingkaran selalu padat */
+.bertahap-langkah li:not(:first-child)::before {
+  z-index: 0;
+}
+.bertahap-langkah button:disabled {
+  opacity: 1;
+}
+.bertahap-langkah button:disabled .bertahap-langkah__label {
+  opacity: 0.55;
+}
+.bertahap-langkah button:disabled .bertahap-langkah__nomor {
+  color: var(--muted);
+}
+.bertahap-langkah__nomor {
+  position: relative;
+  z-index: 1;
+  background: var(--surface, #ffffff);
+}
+@media (max-width: 639.98px) {
+  .saya-peluncur .saya-app-ikon {
+    width: 56px !important;
+    height: 56px !important;
+  }
+  .saya-peluncur .saya-app-ikon svg {
+    width: 25px;
+    height: 25px;
+  }
 }

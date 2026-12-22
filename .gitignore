@@ -19,3 +19,6 @@ public/*.zip
 .aistudio/
 public/assets/aistudio/
 uji_10_bukti/
+
+# Mesin OCR yang disalin saat build oleh scripts/salin_aset_ocr.mjs (besar, jangan di-commit)
+public/ocr/

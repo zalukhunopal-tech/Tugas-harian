@@ -1,0 +1,65 @@
+# Mengambil nilai IHSG (Indeks Harga Saham Gabungan) tiap 30 menit pada jam bursa (Senin–Jumat, 09.00–17.00 WIB)
+# dan menyimpannya sebagai ihsg.json di cabang data-harga. Aplikasi membaca berkas itu lewat raw.githubusercontent.com
+# (mengizinkan CORS), jadi berjalan sama di PWA dan APK. Repo publik: menit Actions gratis.
+name: Harga IHSG
+
+on:
+  schedule:
+    - cron: "*/30 2-10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: harga-ihsg
+  cancel-in-progress: false
+
+jobs:
+  ambil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ambil IHSG
+        run: |
+          set -euo pipefail
+          ambil() {
+            curl -fsSL --retry 3 --retry-delay 5 -A "Mozilla/5.0 (X11; Linux x86_64)" \
+              "https://$1/v8/finance/chart/%5EJKSE?range=1d&interval=1d" -o chart.json
+          }
+          ambil query1.finance.yahoo.com || ambil query2.finance.yahoo.com
+          jq -e '.chart.result[0].meta.regularMarketPrice | numbers' chart.json > /dev/null
+          jq '{
+            simbol: "^JKSE",
+            nama: "IHSG",
+            nilai: .chart.result[0].meta.regularMarketPrice,
+            sebelumnya: (.chart.result[0].meta.previousClose // .chart.result[0].meta.chartPreviousClose),
+            waktuPasar: (.chart.result[0].meta.regularMarketTime | todate),
+            diambil: (now | floor | todate),
+            sumber: "Yahoo Finance"
+          }' chart.json > ihsg.json
+          cat ihsg.json
+
+      - name: Simpan ke cabang data-harga
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir data && cd data
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin data-harga; then
+            git checkout -q -b data-harga FETCH_HEAD
+          else
+            git checkout -q --orphan data-harga
+          fi
+          cp ../ihsg.json ihsg.json
+          git add ihsg.json
+          if git diff --cached --quiet; then
+            echo "Nilai IHSG tidak berubah."
+            exit 0
+          fi
+          git commit -q -m "Perbarui IHSG"
+          git push -q origin data-harga

@@ -4232,12 +4232,58 @@ html[data-tema="neobrutalism"] .keluarga-kartu > details.bagian-lipat[open] > su
 
 /* TAHAP 3 (Des 2026): ubin JMO/JHT */
 html[data-tema="neobrutalism"] .aset-ticker-item--jmo {
-  grid-column: 1 / -1;
   background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .aset-ticker-item--ihsg {
+  background: var(--nb-tint-blue) !important;
 }
 html[data-tema="neobrutalism"] .aset-jmo-sel {
   background: var(--surface);
   border: 2px solid var(--nb-ink);
   border-radius: 6px;
   color: var(--muted);
+}
+
+/* TAHAP 4 (Des 2026): kartu scan berbingkai penuh tanpa gerigi; nomor langkah padat; bilah bawah lebih besar */
+html[data-tema="neobrutalism"] .tf-scan-strip.kartu-struk {
+  border-bottom: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 12px !important;
+}
+html[data-tema="neobrutalism"] .tf-scan-garis {
+  border-top: 2.5px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .bertahap-langkah__nomor {
+  background: var(--surface) !important;
+}
+html[data-tema="neobrutalism"] {
+  --tinggi-nav: 78px;
+}
+html[data-tema="neobrutalism"] .nav-ikon svg,
+html[data-tema="neobrutalism"] .nav-item .nav-ikon svg {
+  width: 25px !important;
+  height: 25px !important;
+}
+html[data-tema="neobrutalism"] .nav-item .nav-label {
+  font-size: 0.8rem !important;
+}
+html[data-tema="neobrutalism"] .nav-item--pengaturan .nav-label {
+  font-size: 0.74rem !important;
+}
+html[data-tema="neobrutalism"] .nav-tambah .nav-plus {
+  width: calc(54px * var(--nb-u)) !important;
+  height: calc(48px * var(--nb-u)) !important;
+}
+html[data-tema="neobrutalism"] .nav-tambah .nav-plus svg {
+  width: 28px !important;
+  height: 28px !important;
+}
+@media (max-width: 350px) {
+  html[data-tema="neobrutalism"] .nav-item .nav-label {
+    font-size: 0.7rem !important;
+  }
+  html[data-tema="neobrutalism"] .nav-item--pengaturan .nav-label {
+    font-size: 0.64rem !important;
+  }
 }

@@ -47,6 +47,8 @@ jobs:
           # Versi yang tampil di menu Akun > Pembaruan aplikasi (tanggal build dan 7 huruf awal commit).
           VITE_KOMIT: ${{ github.sha }}
         run: |
+          # Mesin OCR scan struk ikut dibangun ke ocr/ (lihat scripts/salin_aset_ocr.mjs)
+          node scripts/salin_aset_ocr.mjs
           export VITE_WAKTU_BUILD="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           npx vite build --base=./
 

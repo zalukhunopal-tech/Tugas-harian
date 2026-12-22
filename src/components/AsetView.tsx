@@ -11,6 +11,7 @@ import {
   hitungAlokasiAset,
   ringkasJmo,
 } from "../lib/aset";
+import { ambilIhsg, muatIhsgTersimpan, perubahanIhsgPersen, type DataIhsg } from "../lib/ihsg";
 import {
   muatPreferensiAplikasi,
   perbaruiPreferensiAplikasi,
@@ -122,6 +123,24 @@ export const AsetView: React.FC<AsetViewProps> = ({
   const emasAktif = useMemo(() => hargaEmasEfektif(harga), [harga]);
   const daftarKoinPantau = useMemo(() => koinDipakai(aset), [aset]);
   const jmoRingkas = useMemo(() => ringkasJmo(aset), [aset]);
+  const [ihsg, setIhsg] = useState<DataIhsg | null>(() => muatIhsgTersimpan());
+  const [galatIhsg, setGalatIhsg] = useState<string | null>(null);
+  const perbaruiIhsg = React.useCallback(async () => {
+    try {
+      const d = await ambilIhsg();
+      if (d) {
+        setIhsg(d);
+        setGalatIhsg(null);
+      }
+    } catch (err: any) {
+      setGalatIhsg(err?.message || "IHSG belum bisa dimuat");
+    }
+  }, []);
+  React.useEffect(() => {
+    void perbaruiIhsg();
+    const pewaktu = setInterval(() => void perbaruiIhsg(), Math.max(15, Number(pref.intervalHargaMenit) || 30) * 60 * 1000);
+    return () => clearInterval(pewaktu);
+  }, [perbaruiIhsg, pref.intervalHargaMenit]);
 
   const kelompokMap = new Map<JenisAset, typeof ringkasan.item>();
   for (const x of ringkasan.item) {
@@ -156,9 +175,9 @@ export const AsetView: React.FC<AsetViewProps> = ({
   const jalankanPerbaruiHarga = async () => {
     mainkanUmpanBalik("ketuk");
     setPesanHargaBaru(null);
-    await onPerbaruiHarga();
+    await Promise.all([onPerbaruiHarga(), perbaruiIhsg()]);
     mainkanUmpanBalik("sukses");
-    setPesanHargaBaru("Harga pasar Emas & Kripto berhasil diperbarui.");
+    setPesanHargaBaru("Harga Emas, Kripto, dan IHSG berhasil diperbarui.");
     setTimeout(() => setPesanHargaBaru(null), 3500);
   };
 
@@ -495,34 +514,46 @@ export const AsetView: React.FC<AsetViewProps> = ({
             );
           })}
 
+          <div className="aset-ticker-item aset-ticker-item--ihsg" data-testid="ticker-ihsg">
+            <div className="aset-ticker-top">
+              <span className="aset-ticker-kode">IHSG</span>
+              {(() => {
+                const ub = ihsg ? perubahanIhsgPersen(ihsg) : null;
+                return typeof ub === "number" ? (
+                  <span className={`aset-ticker-badge ${ub >= 0 ? "is-naik" : "is-turun"}`}>
+                    {ub >= 0 ? "+" : ""}
+                    {ub.toFixed(1)}%
+                  </span>
+                ) : (
+                  <span className="aset-ticker-badge is-auto">AUTO</span>
+                );
+              })()}
+            </div>
+            <div className="aset-ticker-harga">
+              {ihsg ? ihsg.nilai.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "Belum dimuat"}
+            </div>
+            <div className="aset-ticker-sub">
+              {ihsg?.waktuPasar
+                ? `Bursa ${new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ihsg.waktuPasar))}`
+                : galatIhsg
+                  ? "Data belum tersedia"
+                  : "Indeks Harga Saham Gabungan"}
+            </div>
+          </div>
+
           {jmoRingkas.jumlahAset > 0 && (
             <div className="aset-ticker-item aset-ticker-item--jmo" data-testid="ticker-jmo">
               <div className="aset-ticker-top">
-                <span className="aset-ticker-kode">JMO · JHT BPJS Ketenagakerjaan</span>
+                <span className="aset-ticker-kode">JMO · JHT</span>
                 <span className="aset-ticker-badge is-auto">HITUNG</span>
               </div>
               <div className="aset-ticker-harga">{formatRupiah(jmoRingkas.nilai)}</div>
-              <div className="aset-ticker-sub">Perkiraan saldo hari ini</div>
-              <div className="aset-jmo-rinci">
-                <div className="aset-jmo-sel">
-                  <span>Hasil pengembangan</span>
-                  <strong className={jmoRingkas.hasil >= 0 ? "untung" : "rugi"}>
-                    {jmoRingkas.hasil >= 0 ? "+" : "−"}
-                    {formatRupiah(Math.abs(jmoRingkas.hasil))}
-                  </strong>
-                </div>
-                <div className="aset-jmo-sel">
-                  <span>Iuran per bulan</span>
-                  <strong>{formatRupiah(jmoRingkas.iuranBulanan)}</strong>
-                </div>
-                <div className="aset-jmo-sel aset-jmo-sel--lebar">
-                  <span>Perkiraan 12 bulan lagi</span>
-                  <strong>{formatRupiah(jmoRingkas.proyeksi12)}</strong>
-                </div>
-              </div>
               <div className="aset-ticker-sub">
-                Dihitung dari saldo JMO yang dicatat, iuran, dan hasil pengembangan per tahun.
+                Hasil {jmoRingkas.hasil >= 0 ? "+" : "−"}
+                {formatRupiah(Math.abs(jmoRingkas.hasil))}
               </div>
+              <div className="aset-ticker-sub">Iuran {formatRupiah(jmoRingkas.iuranBulanan)}/bln</div>
+              <div className="aset-ticker-sub">12 bln: {formatRupiah(jmoRingkas.proyeksi12)}</div>
             </div>
           )}
         </div>
