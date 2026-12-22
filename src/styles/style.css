@@ -12960,3 +12960,92 @@ body::before {
     display: none;
   }
 }
+
+/* ==========================================================================
+   TAHAP 2 (Des 2026): bagian terlipat (BagianLipat). Hanya judul yang tampil; isi muncul saat diketuk.
+   ========================================================================== */
+details.bagian-lipat {
+  display: block !important;
+  margin: 0 0 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, var(--card-bg, transparent));
+  overflow: hidden;
+}
+details.bagian-lipat > summary.bagian-lipat__judul {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--text);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+details.bagian-lipat > summary.bagian-lipat__judul::-webkit-details-marker {
+  display: none;
+}
+.bagian-lipat__ikon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+}
+.bagian-lipat__teks {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bagian-lipat__ringkas {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bagian-lipat__panah {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+details.bagian-lipat[open] > summary .bagian-lipat__panah {
+  transform: rotate(180deg);
+}
+details.bagian-lipat[open] > summary.bagian-lipat__judul {
+  border-bottom: 1.5px solid var(--border);
+}
+.bagian-lipat__isi {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* Di dalam kartu yang sudah berbingkai, bagian lipat tidak memakai bingkai kedua */
+.card > details.bagian-lipat,
+.keluarga-kartu > details.bagian-lipat {
+  border: none;
+  margin: 0;
+  background: transparent;
+}
+.card > details.bagian-lipat > summary.bagian-lipat__judul,
+.keluarga-kartu > details.bagian-lipat > summary.bagian-lipat__judul {
+  padding: 4px 2px;
+}
+.card > details.bagian-lipat > .bagian-lipat__isi,
+.keluarga-kartu > details.bagian-lipat > .bagian-lipat__isi {
+  padding: 12px 2px 2px;
+}
+details.bagian-lipat.pengaturan-subblok {
+  padding: 0 !important;
+}
+@media print {
+  details.bagian-lipat > .bagian-lipat__isi {
+    display: block;
+  }
+}

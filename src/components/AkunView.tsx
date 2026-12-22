@@ -8,12 +8,14 @@ import {
   IdCard,
   Image as ImageIcon,
   LogOut,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
 import { KartuPembaruanAplikasi } from "./KartuPembaruanAplikasi";
+import { BagianLipat } from "./BagianLipat";
 import { InstalAplikasiView } from "./InstalAplikasiView";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import { ambilInisialNama, kompresFotoProfil } from "../lib/fotoProfil";
@@ -157,6 +159,7 @@ export const AkunView: React.FC<Props> = ({
         </div>
 
         {onUbahFotoProfil && (
+          <BagianLipat className="akun-lipat" ikon={Camera} judul="Foto profil">
           <div className="akun-foto-blok">
             <div className="akun-foto-aksi">
               <label className="btn-secondary akun-foto-btn">
@@ -213,6 +216,7 @@ export const AkunView: React.FC<Props> = ({
               </p>
             )}
           </div>
+          </BagianLipat>
         )}
       </div>
 
@@ -226,34 +230,20 @@ export const AkunView: React.FC<Props> = ({
         </li>
       </ul>
 
-      <KartuPembaruanAplikasi />
+      <BagianLipat className="akun-lipat" ikon={RefreshCw} judul="Pembaruan aplikasi">
+        <KartuPembaruanAplikasi />
+      </BagianLipat>
 
-      <section className="akun-kartu" aria-labelledby="judul-instal">
-        <h3 className="akun-kartu__judul" id="judul-instal">
-          <Download size={18} aria-hidden="true" /> Instal aplikasi
-        </h3>
+      <BagianLipat className="akun-lipat" ikon={Download} judul="Instal aplikasi">
         <p className="akun-kartu__isi">Pasang di iPhone (PWA) atau unduh APK Android.</p>
-        <div className="akun-kartu__tombol">
-          <button
-            type="button"
-            className="btn-secondary akun-tombol"
-            aria-expanded={instalTerbuka}
-            aria-controls="isi-instal"
-            onClick={() => setInstalTerbuka((v) => !v)}
-          >
-            {instalTerbuka ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-            {instalTerbuka ? "Tutup panduan instal" : "Buka panduan instal"}
-          </button>
+        <div id="isi-instal" className="akun-kartu__instal">
+          <InstalAplikasiView />
         </div>
-        {instalTerbuka && (
-          <div id="isi-instal" className="akun-kartu__instal">
-            <InstalAplikasiView />
-          </div>
-        )}
-      </section>
+      </BagianLipat>
 
-      <h3 className="akun-subjudul">Profil</h3>
-      <div className="akun-profil">{children}</div>
+      <BagianLipat className="akun-lipat" ikon={IdCard} judul="Profil Pelapor" ringkas={namaPelapor ? undefined : "belum diisi"}>
+        <div className="akun-profil">{children}</div>
+      </BagianLipat>
 
       {akun && (
         <button type="button" className="btn-secondary akun-tombol" onClick={onKeluarAkun}>
@@ -261,8 +251,8 @@ export const AkunView: React.FC<Props> = ({
         </button>
       )}
 
+      <BagianLipat className="akun-lipat akun-lipat--bahaya" ikon={RotateCcw} judul="Reset ulang data">
       <div className="akun-bahaya">
-        <h3 className="akun-subjudul">Reset ulang data</h3>
         <p>
           Menghapus semua transaksi, aset, laporan, dan pengaturan di perangkat ini, lalu aplikasi mulai dari awal. Berkas di
           Google Drive tidak dihapus.
@@ -271,6 +261,7 @@ export const AkunView: React.FC<Props> = ({
           <RotateCcw size={18} aria-hidden="true" /> Reset ulang data
         </button>
       </div>
+      </BagianLipat>
 
       {dialogReset && (
         <div className="modal-backdrop akun-dialog-latar" role="presentation" onClick={tutupDialog}>

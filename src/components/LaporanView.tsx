@@ -1,3 +1,5 @@
+import { BagianLipat } from "./BagianLipat";
+import { CalendarDays } from "lucide-react";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Transaksi, NamaDana, ProfilPelapor, DataKegiatan } from "../types";
 import {
@@ -59,7 +61,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
   const [pilihKegiatanId, setPilihKegiatanId] = useState<string>("");
   const [sedangProsesDocx, setSedangProsesDocx] = useState<boolean>(false);
   const [pesanStatusDocx, setPesanStatusDocx] = useState<{ teks: string; tipe: "sukses" | "error" | "info" } | null>(null);
-  const [panelWiMISBuka, setPanelWiMISBuka] = useState<boolean>(true);
+  const [panelWiMISBuka, setPanelWiMISBuka] = useState<boolean>(false);
   const [sedangCekTimesheet, setSedangCekTimesheet] = useState<boolean>(false);
   const [pesanCekTimesheet, setPesanCekTimesheet] = useState<string>("");
   const sudahCekTimesheetOtomatisRef = useRef<boolean>(false);
@@ -843,6 +845,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
       {/* ===== KARTU TIMESHEET PERDIEM (keterangan kegiatan lapangan per hari) ===== */}
       {dana === "Dana Kegiatan" && kegiatanTerpilih && (
+        <BagianLipat className="card no-print laporan-lipat" ikon={CalendarDays} judul="Timesheet perdiem">
         <KartuTimesheet
           kegiatan={kegiatanTerpilih}
           daftarKegiatan={daftarKegiatan}
@@ -853,6 +856,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           onUpdateKegiatan={onUpdateKegiatan}
           onSimpanProfilPelapor={onSimpanProfilPelapor}
         />
+        </BagianLipat>
       )}
 
       {/* ===== KARTU KELENGKAPAN SPJ & PENGURUTAN MANUAL WiMIS (DOKUMEN WORD) ===== */}
@@ -1138,7 +1142,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                 </>
               ) : (
                 <div id="profil-belum-diisi" style={{ fontSize: "0.88rem", marginTop: "2px", color: "var(--muted)" }}>
-                  Profil Pelapor belum diisi. Isi di bagian Profil Pelapor di atas supaya nama Anda tercantum di laporan.
+                  Profil Pelapor belum diisi. Isi di menu Akun, bagian Profil Pelapor, supaya nama Anda tercantum di laporan.
                 </div>
               )}
             </div>

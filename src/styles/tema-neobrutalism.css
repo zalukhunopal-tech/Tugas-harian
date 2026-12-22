@@ -4202,3 +4202,30 @@ html[data-tema="neobrutalism"] .saya-launcher-card .saya-peluncur-judul--tengah 
 html[data-tema="neobrutalism"] .saya-appbar-ikon[data-app="grafik"] {
   color: #ffffff !important;
 }
+
+/* TAHAP 2 (Des 2026): bagian terlipat bergaya Neo-Brutalism */
+html[data-tema="neobrutalism"] details.bagian-lipat {
+  background: var(--surface) !important;
+  border: 2px solid var(--nb-ink);
+  border-radius: 10px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] details.bagian-lipat[open] > summary.bagian-lipat__judul {
+  background: var(--nb-tint-yellow);
+  border-bottom: 2px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .bagian-lipat__ikon {
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .card > details.bagian-lipat,
+html[data-tema="neobrutalism"] .keluarga-kartu > details.bagian-lipat {
+  border: none;
+  box-shadow: none;
+  background: transparent !important;
+}
+html[data-tema="neobrutalism"] .card > details.bagian-lipat[open] > summary.bagian-lipat__judul,
+html[data-tema="neobrutalism"] .keluarga-kartu > details.bagian-lipat[open] > summary.bagian-lipat__judul {
+  background: transparent;
+}
