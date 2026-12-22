@@ -1,9 +1,32 @@
 import { AsetItem, DataHarga, HasilHitungAset, RingkasanAset, HargaEmas, HargaKoin } from "../types";
 import { formatRupiah, formatGram, formatKoin } from "./constants";
+import type { ModeValuasiEmas } from "./preferensiAplikasi";
 
 export const JENIS_ASET = ["emas", "crypto", "jmo", "investasi"] as const;
 export const KOIN_DEFAULT = ["bitcoin", "ethereum"];
-export const HARGA_BASI_MS = 30 * 60 * 1000; // 30 menit (interval otomatis update harga aset)
+export const HARGA_BASI_MS = 30 * 60 * 1000; // 30 menit (interval bawaan update harga aset)
+export const GRAM_PER_TROY_OUNCE = 31.1034768;
+
+/** Peta ID CoinGecko -> simbol ticker untuk sumber cadangan (Currency CDN & Coinbase). */
+export const PETA_SIMBOL_KOIN: Record<string, string> = {
+  bitcoin: "btc",
+  ethereum: "eth",
+  solana: "sol",
+  binancecoin: "bnb",
+  ripple: "xrp",
+  cardano: "ada",
+  dogecoin: "doge",
+  tether: "usdt",
+  "usd-coin": "usdc",
+  "the-open-network": "ton",
+  litecoin: "ltc",
+  polkadot: "dot",
+  chainlink: "link",
+  avalanche: "avax",
+  tron: "trx",
+  "shiba-inu": "shib",
+  "matic-network": "matic",
+};
 
 export function waktuMs(w?: string): number {
   if (!w) return 0;
@@ -23,21 +46,28 @@ export function bulanAntara(iso?: string, kini: Date = new Date()): number {
   return Math.max(0, n);
 }
 
-export function hargaEmasEfektif(harga?: DataHarga): (HargaEmas & { sumber?: string }) | null {
+/**
+ * Mengembalikan harga emas aktif: bila pengguna mengisi harga manual, manual diprioritaskan
+ * (kecuali pengguna menekan "Reset ke Otomatis" yang menghapus manual.emas).
+ */
+export function hargaEmasEfektif(harga?: DataHarga): (HargaEmas & { sumber?: string; adalahManual?: boolean }) | null {
   const otomatis = harga?.emas && harga.emas.jual > 0 ? harga.emas : null;
   const manual = harga?.manual?.emas && harga.manual.emas.jual > 0 ? harga.manual.emas : null;
-  if (otomatis && manual) {
-    return waktuMs(manual.waktu) >= waktuMs(otomatis.waktu)
-      ? { ...manual, sumber: "manual" }
-      : otomatis;
+  if (manual) {
+    return { ...manual, sumber: manual.sumber || "manual", adalahManual: true };
   }
-  return manual ? { ...manual, sumber: "manual" } : otomatis;
+  return otomatis ? { ...otomatis, adalahManual: false } : null;
 }
 
-export function hargaKoin(harga?: DataHarga, koin?: string): HargaKoin | null {
-  if (!harga?.crypto || !koin) return null;
-  const k = harga.crypto[koin.toLowerCase()];
-  return k && k.idr > 0 ? k : null;
+export function hargaKoin(harga?: DataHarga, koin?: string): (HargaKoin & { adalahManual?: boolean }) | null {
+  if (!koin) return null;
+  const id = koin.toLowerCase();
+  const manual = harga?.manual?.crypto?.[id];
+  if (manual && manual.idr > 0) {
+    return { ...manual, sumber: manual.sumber || "manual", adalahManual: true };
+  }
+  const otomatis = harga?.crypto?.[id];
+  return otomatis && otomatis.idr > 0 ? { ...otomatis, adalahManual: false } : null;
 }
 
 export function proyeksiJmo(a: AsetItem, kini: Date = new Date()) {
@@ -73,7 +103,12 @@ export function nilaiInvestasi(a: AsetItem, kini: Date = new Date()) {
   return { nilai: Math.round(nilai), modal: Math.round(modal), bulan };
 }
 
-export function hitungAset(a: AsetItem, harga?: DataHarga, kini: Date = new Date()): HasilHitungAset {
+export function hitungAset(
+  a: AsetItem,
+  harga?: DataHarga,
+  kini: Date = new Date(),
+  modeValuasiEmas: ModeValuasiEmas = "jual"
+): HasilHitungAset {
   const hasil: HasilHitungAset = {
     nilai: 0,
     modal: null,
@@ -90,10 +125,12 @@ export function hitungAset(a: AsetItem, harga?: DataHarga, kini: Date = new Date
       hasil.tersedia = false;
       hasil.keterangan = "harga emas belum tersedia";
     } else {
-      hasil.nilai = Math.round(gram * h.jual);
-      hasil.keterangan = `${formatGram(gram)} gr × ${formatRupiah(h.jual)}/gr${
-        h.buyback ? ` · buyback ${formatRupiah(h.buyback)}/gr` : ""
-      }${h.sumber === "manual" ? " (manual)" : ""}`;
+      const hargaSatuan = modeValuasiEmas === "buyback" && h.buyback && h.buyback > 0 ? h.buyback : h.jual;
+      hasil.nilai = Math.round(gram * hargaSatuan);
+      const labelMode = modeValuasiEmas === "buyback" && h.buyback ? "buyback" : "jual";
+      hasil.keterangan = `${formatGram(gram)} gr × ${formatRupiah(hargaSatuan)}/gr (${labelMode})${
+        modeValuasiEmas === "jual" && h.buyback ? ` · buyback ${formatRupiah(h.buyback)}/gr` : ""
+      }${h.adalahManual ? " · manual" : ""}`;
     }
     if (Number(a.hargaBeli) && Number(a.hargaBeli)! > 0) {
       hasil.modal = Math.round(gram * Number(a.hargaBeli));
@@ -112,7 +149,7 @@ export function hitungAset(a: AsetItem, harga?: DataHarga, kini: Date = new Date
           : "";
       hasil.keterangan = `${formatKoin(jumlah)} ${(a.simbol || a.koin || "").toUpperCase()} × ${formatRupiah(
         k.idr
-      )}${ub}`;
+      )}${ub}${k.adalahManual ? " · manual" : ""}`;
     }
     if (Number(a.hargaBeli) && Number(a.hargaBeli)! > 0) {
       hasil.modal = Math.round(jumlah * Number(a.hargaBeli));
@@ -150,8 +187,13 @@ export function hitungAset(a: AsetItem, harga?: DataHarga, kini: Date = new Date
   return hasil;
 }
 
-export function ringkasAset(daftar: AsetItem[], harga?: DataHarga, kini: Date = new Date()): RingkasanAset {
-  const item = (daftar || []).map((a) => ({ aset: a, ...hitungAset(a, harga, kini) }));
+export function ringkasAset(
+  daftar: AsetItem[],
+  harga?: DataHarga,
+  kini: Date = new Date(),
+  modeValuasiEmas: ModeValuasiEmas = "jual"
+): RingkasanAset {
+  const item = (daftar || []).map((a) => ({ aset: a, ...hitungAset(a, harga, kini, modeValuasiEmas) }));
   const total = item.reduce((s, x) => s + (x.tersedia ? x.nilai : 0), 0);
   const denganModal = item.filter((x) => x.tersedia && x.modal !== null);
   const modal = denganModal.reduce((s, x) => s + (x.modal || 0), 0);
@@ -167,6 +209,27 @@ export function ringkasAset(daftar: AsetItem[], harga?: DataHarga, kini: Date = 
   };
 }
 
+export function hitungAlokasiAset(ringkasan: RingkasanAset): Array<{
+  jenis: (typeof JENIS_ASET)[number];
+  nilai: number;
+  persen: number;
+}> {
+  const perJenis = new Map<(typeof JENIS_ASET)[number], number>();
+  for (const x of ringkasan.item) {
+    if (!x.tersedia || x.nilai <= 0) continue;
+    perJenis.set(x.aset.jenis, (perJenis.get(x.aset.jenis) || 0) + x.nilai);
+  }
+  const total = ringkasan.total > 0 ? ringkasan.total : 1;
+  return JENIS_ASET.filter((j) => (perJenis.get(j) || 0) > 0).map((j) => {
+    const nilai = perJenis.get(j) || 0;
+    return {
+      jenis: j,
+      nilai,
+      persen: Math.round((nilai / total) * 1000) / 10,
+    };
+  });
+}
+
 export function koinDipakai(daftar: AsetItem[]): string[] {
   const s = new Set<string>(KOIN_DEFAULT);
   for (const a of daftar || []) {
@@ -177,69 +240,221 @@ export function koinDipakai(daftar: AsetItem[]): string[] {
   return Array.from(s);
 }
 
-export async function ambilHargaCoinGecko(koinList: string[]): Promise<Record<string, HargaKoin>> {
+export async function ambilHargaCoinGecko(
+  koinList: string[],
+  fetchImpl: typeof fetch = fetch
+): Promise<Record<string, HargaKoin>> {
   if (koinList.length === 0) return {};
   const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(
     koinList.join(",")
   )}&vs_currencies=idr&include_24hr_change=true`;
 
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  const res = await fetchImpl(url, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status}`);
   const data = (await res.json()) as Record<string, { idr?: number; idr_24h_change?: number }>;
 
   const hasil: Record<string, HargaKoin> = {};
+  const waktu = new Date().toISOString();
   for (const [id, v] of Object.entries(data)) {
     if (v && typeof v.idr === "number") {
       hasil[id.toLowerCase()] = {
         idr: v.idr,
         perubahan24: typeof v.idr_24h_change === "number" ? v.idr_24h_change : null,
+        waktu,
+        sumber: "CoinGecko",
       };
     }
   }
   return hasil;
 }
 
-export async function ambilHargaPasarLengkap(koinList: string[]): Promise<{
-  crypto: Record<string, HargaKoin>;
-  emas?: HargaEmas;
-}> {
-  // Selalu sertakan pax-gold untuk update otomatis harga emas pasar spot
-  const idsToFetch = Array.from(new Set([...koinList, "pax-gold"]));
-  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(
-    idsToFetch.join(",")
-  )}&vs_currencies=idr&include_24hr_change=true`;
+/**
+ * Cadangan 1 (CORS terbuka, bebas batas 429): jsDelivr Currency API — memuat XAU (emas spot)
+ * sekaligus kripto populer (BTC, ETH, SOL, BNB, XRP, ADA, DOGE, USDT, dll.) dalam satu berkas JSON.
+ */
+export async function ambilHargaCadanganCdn(
+  koinList: string[],
+  fetchImpl: typeof fetch = fetch
+): Promise<{ crypto: Record<string, HargaKoin>; emas?: HargaEmas }> {
+  const url = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/idr.json";
+  const res = await fetchImpl(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Currency CDN HTTP ${res.status}`);
+  const payload = (await res.json()) as { idr?: Record<string, number> };
+  const idrMap = payload?.idr || {};
+  const waktu = new Date().toISOString();
 
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status}`);
-  const data = (await res.json()) as Record<string, { idr?: number; idr_24h_change?: number }>;
-
-  const cryptoHasil: Record<string, HargaKoin> = {};
-  for (const [id, v] of Object.entries(data)) {
-    if (id !== "pax-gold" && v && typeof v.idr === "number") {
-      cryptoHasil[id.toLowerCase()] = {
-        idr: v.idr,
-        perubahan24: typeof v.idr_24h_change === "number" ? v.idr_24h_change : null,
+  const crypto: Record<string, HargaKoin> = {};
+  for (const idKoin of koinList) {
+    const id = idKoin.toLowerCase();
+    const ticker = PETA_SIMBOL_KOIN[id] || id;
+    const rate = Number(idrMap[ticker]);
+    if (Number.isFinite(rate) && rate > 0) {
+      crypto[id] = {
+        idr: Math.round(1 / rate),
+        perubahan24: null,
+        waktu,
+        sumber: "Cadangan CDN",
       };
     }
   }
 
-  let emasHasil: HargaEmas | undefined;
-  if (data["pax-gold"] && typeof data["pax-gold"].idr === "number" && data["pax-gold"].idr > 0) {
-    // 1 Troy Ounce = 31.1034768 gram
-    const gramIdr = Math.round(data["pax-gold"].idr / 31.1034768);
-    const buyback = Math.round(gramIdr * 0.91);
-    emasHasil = {
+  let emas: HargaEmas | undefined;
+  const xauRate = Number(idrMap.xau);
+  if (Number.isFinite(xauRate) && xauRate > 0) {
+    const gramIdr = Math.round(1 / xauRate / GRAM_PER_TROY_OUNCE);
+    emas = {
       jual: gramIdr,
-      buyback,
-      waktu: new Date().toISOString(),
-      sumber: "otomatis (spot gold)",
+      buyback: Math.round(gramIdr * 0.91),
+      waktu,
+      sumber: "Cadangan CDN (Spot XAU)",
     };
   }
 
-  return { crypto: cryptoHasil, emas: emasHasil };
+  return { crypto, emas };
 }
 
-export function hargaBasi(harga?: DataHarga, kini: number = Date.now()): boolean {
+/** Cadangan 2 khusus kripto: Coinbase public exchange-rates (CORS terbuka, tanpa API key). */
+export async function ambilHargaCadanganCoinbase(
+  koinList: string[],
+  fetchImpl: typeof fetch = fetch
+): Promise<Record<string, HargaKoin>> {
+  const res = await fetchImpl("https://api.coinbase.com/v2/exchange-rates?currency=IDR", {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`Coinbase HTTP ${res.status}`);
+  const payload = (await res.json()) as { data?: { rates?: Record<string, string> } };
+  const rates = payload?.data?.rates || {};
+  const waktu = new Date().toISOString();
+  const crypto: Record<string, HargaKoin> = {};
+
+  for (const idKoin of koinList) {
+    const id = idKoin.toLowerCase();
+    const ticker = (PETA_SIMBOL_KOIN[id] || id).toUpperCase();
+    const rate = Number(rates[ticker]);
+    if (Number.isFinite(rate) && rate > 0) {
+      crypto[id] = {
+        idr: Math.round(1 / rate),
+        perubahan24: null,
+        waktu,
+        sumber: "Coinbase",
+      };
+    }
+  }
+  return crypto;
+}
+
+/**
+ * Mengambil harga pasar Emas & Kripto secara tangguh:
+ * 1. Utama: CoinGecko (harga IDR + perubahan 24 jam + pax-gold spot).
+ * 2. Jika CoinGecko 429/gagal atau sebagian aset belum terisi: otomatis lanjut ke Cadangan CDN (XAU + kripto).
+ * 3. Jika kripto masih kosong: otomatis coba Coinbase.
+ */
+export async function ambilHargaPasarLengkap(
+  koinList: string[],
+  fetchImpl: typeof fetch = fetch
+): Promise<{
+  crypto: Record<string, HargaKoin>;
+  emas?: HargaEmas;
+  sumberPasar: string;
+}> {
+  const cryptoHasil: Record<string, HargaKoin> = {};
+  let emasHasil: HargaEmas | undefined;
+  const sumberDipakai: string[] = [];
+  let galatUtama: unknown = null;
+
+  // 1. Coba CoinGecko terlebih dahulu
+  try {
+    const idsToFetch = Array.from(new Set([...koinList, "pax-gold"]));
+    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(
+      idsToFetch.join(",")
+    )}&vs_currencies=idr&include_24hr_change=true`;
+
+    const res = await fetchImpl(url, { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status}`);
+    const data = (await res.json()) as Record<string, { idr?: number; idr_24h_change?: number }>;
+    const waktu = new Date().toISOString();
+
+    for (const [id, v] of Object.entries(data)) {
+      if (id !== "pax-gold" && v && typeof v.idr === "number") {
+        cryptoHasil[id.toLowerCase()] = {
+          idr: v.idr,
+          perubahan24: typeof v.idr_24h_change === "number" ? v.idr_24h_change : null,
+          waktu,
+          sumber: "CoinGecko",
+        };
+      }
+    }
+
+    if (data["pax-gold"] && typeof data["pax-gold"].idr === "number" && data["pax-gold"].idr > 0) {
+      const gramIdr = Math.round(data["pax-gold"].idr / GRAM_PER_TROY_OUNCE);
+      emasHasil = {
+        jual: gramIdr,
+        buyback: Math.round(gramIdr * 0.91),
+        waktu,
+        sumber: "CoinGecko (Spot Gold)",
+      };
+    }
+
+    if (Object.keys(cryptoHasil).length > 0 || emasHasil) {
+      sumberDipakai.push("CoinGecko");
+    }
+  } catch (err) {
+    galatUtama = err;
+  }
+
+  // 2. Cadangan CDN bila emas belum ada atau ada koin yang belum terisi
+  const koinKurang = koinList.filter((k) => !cryptoHasil[k.toLowerCase()]);
+  if (!emasHasil || koinKurang.length > 0) {
+    try {
+      const cdn = await ambilHargaCadanganCdn(koinKurang.length > 0 ? koinKurang : koinList, fetchImpl);
+      let dipakai = false;
+      if (!emasHasil && cdn.emas) {
+        emasHasil = cdn.emas;
+        dipakai = true;
+      }
+      for (const [id, v] of Object.entries(cdn.crypto)) {
+        if (!cryptoHasil[id]) {
+          cryptoHasil[id] = v;
+          dipakai = true;
+        }
+      }
+      if (dipakai) sumberDipakai.push("Cadangan CDN");
+    } catch {
+      /* lanjut ke cadangan berikutnya */
+    }
+  }
+
+  // 3. Cadangan Coinbase bila masih ada koin belum terisi
+  const masihKurang = koinList.filter((k) => !cryptoHasil[k.toLowerCase()]);
+  if (masihKurang.length > 0) {
+    try {
+      const cb = await ambilHargaCadanganCoinbase(masihKurang, fetchImpl);
+      let dipakai = false;
+      for (const [id, v] of Object.entries(cb)) {
+        if (!cryptoHasil[id]) {
+          cryptoHasil[id] = v;
+          dipakai = true;
+        }
+      }
+      if (dipakai) sumberDipakai.push("Coinbase");
+    } catch {
+      /* biarkan */
+    }
+  }
+
+  if (!emasHasil && Object.keys(cryptoHasil).length === 0) {
+    throw galatUtama instanceof Error ? galatUtama : new Error("Semua sumber harga pasar sedang tidak terjangkau.");
+  }
+
+  return {
+    crypto: cryptoHasil,
+    emas: emasHasil,
+    sumberPasar: sumberDipakai.join(" + ") || "Otomatis",
+  };
+}
+
+export function hargaBasi(harga?: DataHarga, kini: number = Date.now(), intervalMenit: number = 30): boolean {
+  if (intervalMenit <= 0) return false;
   const t = waktuMs(harga?.waktu);
-  return !t || kini - t > HARGA_BASI_MS;
+  return !t || kini - t > intervalMenit * 60 * 1000;
 }

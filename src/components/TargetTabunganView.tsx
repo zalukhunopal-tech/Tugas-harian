@@ -2,8 +2,7 @@ import React, { useState, useMemo } from "react";
 import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
-import { Simbol } from "./Simbol";
-import { PartyPopper, Rocket } from "lucide-react";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 interface TargetTabunganViewProps {
   daftarTarget: TargetTabunganItem[];
@@ -18,7 +17,6 @@ export function isTransaksiUntukTarget(t: Transaksi, target: TargetTabunganItem,
   if (t.targetTabunganId) {
     return t.targetTabunganId === target.id;
   }
-  // Pencocokan teks berdasarkan nama target
   const namaTargetKecil = target.nama.trim().toLowerCase();
   const deskripsiKecil = (t.deskripsi || "").toLowerCase();
   const kaitanKecil = (t.kaitan || "").toLowerCase();
@@ -32,7 +30,6 @@ export function isTransaksiUntukTarget(t: Transaksi, target: TargetTabunganItem,
     return true;
   }
 
-  // Jika hanya ada 1 target tabungan dan transaksi berkategori Tabungan belum punya id spesifik
   if (totalTargetCount === 1) {
     return true;
   }
@@ -40,6 +37,10 @@ export function isTransaksiUntukTarget(t: Transaksi, target: TargetTabunganItem,
   return false;
 }
 
+/**
+ * Sub-tab Target Tabungan di dalam Tab Riwayat:
+ * Bebas simbol/ikon sepenuhnya (termasuk emoji), 100% solid bergaya Neo-Brutalism.
+ */
 export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
   daftarTarget,
   transaksi,
@@ -61,7 +62,6 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
   const today = hariIni();
 
-  // Hitung progres per target
   const daftarDenganProgres = useMemo(() => {
     return daftarTarget.map((target) => {
       const listTrx = transaksi.filter((t) =>
@@ -77,7 +77,6 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
       const isTercapai = terkumpul >= target.targetJumlah;
       const isLewatTenggat = !isTercapai && target.tenggat < today;
 
-      // Hitung selisih hari
       const d1 = new Date(today).getTime();
       const d2 = new Date(target.tenggat).getTime();
       const sisaHari = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
@@ -95,7 +94,6 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
     });
   }, [daftarTarget, transaksi, today]);
 
-  // Ringkasan global
   const ringkasan = useMemo(() => {
     let totalTarget = 0;
     let totalTerkumpul = 0;
@@ -114,6 +112,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
   }, [daftarDenganProgres]);
 
   const handleBukaTambah = () => {
+    mainkanUmpanBalik("ketuk");
     setEditItem(null);
     setFormNama("");
     setFormJumlah("");
@@ -125,6 +124,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
   };
 
   const handleBukaEdit = (item: TargetTabunganItem) => {
+    mainkanUmpanBalik("ketuk");
     setEditItem(item);
     setFormNama(item.nama);
     setFormJumlah(String(item.targetJumlah));
@@ -139,17 +139,16 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
     if (!formNama.trim() || jml <= 0) return;
 
     if (editItem) {
-      const diupdate: TargetTabunganItem = {
+      onSimpanTarget({
         ...editItem,
         nama: formNama.trim(),
         targetJumlah: jml,
         tenggat: formTenggat || today,
         catatan: formCatatan.trim(),
         diubah: new Date().toISOString(),
-      };
-      onSimpanTarget(diupdate);
+      });
     } else {
-      const baru: TargetTabunganItem = {
+      onSimpanTarget({
         id: buatId(),
         nama: formNama.trim(),
         targetJumlah: jml,
@@ -157,310 +156,156 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
         catatan: formCatatan.trim(),
         dibuat: new Date().toISOString(),
         diubah: new Date().toISOString(),
-      };
-      onSimpanTarget(baru);
+      });
     }
 
+    mainkanUmpanBalik("simpan");
     setModalFormBuka(false);
   };
 
   return (
     <div className="target-tabungan-container">
-      {/* Kartu Ringkasan Global */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "12px",
-          marginBottom: "16px",
-        }}
-      >
-        <div className="card" style={{ padding: "16px 18px", borderLeft: "4px solid #10b981" }}>
-          <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "4px" }}>
-            Total Tabungan Terkumpul
-          </div>
-          <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#10b981" }}>
-            {formatRupiah(ringkasan.totalTerkumpul)}
-          </div>
-          <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "4px" }}>
-            Dari transaksi berkategori "Tabungan"
-          </div>
+      {/* Kartu Ringkasan Global (0 Simbol, 100% Solid) */}
+      <div className="riwayat-ringkas-grid">
+        <div className="card riwayat-stat-card riwayat-stat-card--masuk">
+          <div className="riwayat-stat-label">Total Terkumpul</div>
+          <div className="riwayat-stat-nilai is-masuk">{formatRupiah(ringkasan.totalTerkumpul)}</div>
+          <div className="riwayat-stat-ket">Dari kategori "Tabungan"</div>
         </div>
 
-        <div className="card" style={{ padding: "16px 18px", borderLeft: "4px solid #3b82f6" }}>
-          <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "4px" }}>
-            Total Sasaran Target
-          </div>
-          <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#3b82f6" }}>
-            {formatRupiah(ringkasan.totalTarget)}
-          </div>
-          <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "4px" }}>
-            Dari {daftarTarget.length} impian / sasaran
-          </div>
+        <div className="card riwayat-stat-card riwayat-stat-card--pribadi">
+          <div className="riwayat-stat-label">Total Sasaran</div>
+          <div className="riwayat-stat-nilai">{formatRupiah(ringkasan.totalTarget)}</div>
+          <div className="riwayat-stat-ket">{daftarTarget.length} sasaran aktif</div>
         </div>
 
-        <div className="card" style={{ padding: "16px 18px", borderLeft: "4px solid var(--primary)" }}>
-          <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "4px" }}>
-            Capaian Target Tabungan
-          </div>
-          <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--primary)" }}>
-            {ringkasan.persenGlobal}% Terpenuhi
-          </div>
-          <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "4px" }}>
-            {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai <Simbol ikon={PartyPopper} />
+        <div className="card riwayat-stat-card riwayat-stat-card--pink">
+          <div className="riwayat-stat-label">Capaian Global</div>
+          <div className="riwayat-stat-nilai">{ringkasan.persenGlobal}% Terpenuhi</div>
+          <div className="riwayat-stat-ket">
+            {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai
           </div>
         </div>
       </div>
 
-      {/* Baris Tombol Buat Target Baru */}
-      <div
-        className="card"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          marginBottom: "16px",
-          padding: "14px 18px",
-        }}
-      >
+      {/* Baris Tombol Buat Target Baru (0 Simbol) */}
+      <div className="card riwayat-aksi-bar">
         <div>
-          <h3 style={{ margin: 0, fontSize: "1.05rem" }}>Daftar Sasaran &amp; Impian Tabungan</h3>
-          <p className="help" style={{ margin: 0, fontSize: "0.82rem" }}>
-            Otomatis terisi dari setiap transaksi pengeluaran berkategori <strong>"Tabungan"</strong>.
+          <h3 className="target-header-judul">Daftar Sasaran Tabungan</h3>
+          <p className="help target-header-sub">
+            Otomatis terisi dari transaksi berkategori <strong>"Tabungan"</strong>.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={handleBukaTambah}
-          style={{ display: "flex", alignItems: "center", gap: "6px" }}
-        >
-          <span><Simbol e="🎯" /></span> + Target Tabungan Baru
+        <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+          Target Baru
         </button>
       </div>
 
       {/* Daftar Kartu Target Tabungan */}
       {daftarDenganProgres.length === 0 ? (
-        <div className="card" style={{ padding: "36px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "8px" }}><Simbol e="🎯" /></div>
-          <h3 style={{ margin: "0 0 6px" }}>Belum Ada Target Tabungan</h3>
-          <p className="help" style={{ margin: "0 0 16px" }}>
-            Tentukan tujuan tabungan Anda (misal: Dana Darurat, Beli Rumah, Kendaraan, atau Liburan)
-            dan pantau progresnya secara otomatis!
+        <div className="card riwayat-kosong-card">
+          <h3>Belum Ada Target Tabungan</h3>
+          <p className="help">
+            Tentukan tujuan tabungan Anda (misal: Dana Darurat, Rumah, Kendaraan, atau Pendidikan) dan pantau progresnya otomatis.
           </p>
-          <button type="button" className="btn-primary" onClick={handleBukaTambah} style={{ margin: "0 auto" }}>
-            + Buat Target Pertama
-          </button>
+          <div className="riwayat-kosong-aksi">
+            <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+              Buat Target Pertama
+            </button>
+          </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <div className="riwayat-kartu-daftar">
           {daftarDenganProgres.map(({ target, terkumpul, sisa, persen, isTercapai, isLewatTenggat, sisaHari, listTrx }) => (
             <div
               key={target.id}
-              className="card"
-              style={{
-                padding: "20px",
-                borderRadius: "18px",
-                borderLeft: `5px solid ${isTercapai ? "#10b981" : isLewatTenggat ? "#ef4444" : "var(--primary)"}`,
-              }}
+              className={`card target-item-card ${isTercapai ? "is-tercapai" : isLewatTenggat ? "is-tempo" : ""}`}
             >
-              {/* Header Target */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  flexWrap: "wrap",
-                  gap: "10px",
-                  marginBottom: "12px",
-                }}
-              >
+              <div className="utang-item-head">
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
-                    <span style={{ fontSize: "1.2rem" }}><Simbol e="🎯" /></span>
-                    <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800 }}>{target.nama}</h3>
-
+                  <div className="utang-badge-row">
+                    <span className="dana-tag dana-tag--pink">TABUNGAN · SAVE</span>
                     {isTercapai ? (
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          padding: "3px 10px",
-                          borderRadius: "12px",
-                          background: "rgba(16, 185, 129, 0.2)",
-                          color: "#10b981",
-                        }}
-                      >
-                        <Simbol ikon={PartyPopper} /> Target Tercapai!
-                      </span>
+                      <span className="stempel-pop stempel-pop--hijau">TERCAPAI!</span>
                     ) : isLewatTenggat ? (
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          padding: "3px 10px",
-                          borderRadius: "12px",
-                          background: "rgba(239, 68, 68, 0.2)",
-                          color: "#ef4444",
-                          border: "1px solid #ef4444",
-                        }}
-                      >
-                        <Simbol e="⚠" /> Lewat Tenggat ({target.tenggat})
-                      </span>
+                      <span className="dana-tag dana-tag--danger">Lewat Tenggat ({target.tenggat})</span>
                     ) : (
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "var(--text-muted)",
-                          padding: "3px 10px",
-                          borderRadius: "12px",
-                          background: "var(--surface-hover, rgba(255, 255, 255, 0.05))",
-                        }}
-                      >
-                        ⏱️ Sisa {sisaHari > 0 ? `${sisaHari} hari lagi` : "hari ini"} (tenggat: {target.tenggat})
+                      <span className="trx-kat-pill">
+                        Sisa {sisaHari > 0 ? `${sisaHari} hari` : "hari ini"} · {target.tenggat}
                       </span>
                     )}
                   </div>
-
-                  {target.catatan && (
-                    <p className="help" style={{ margin: 0, fontSize: "0.85rem" }}>
-                      {target.catatan}
-                    </p>
-                  )}
+                  <h3 className="utang-item-nama">{target.nama}</h3>
+                  {target.catatan && <p className="help utang-item-catatan">{target.catatan}</p>}
                 </div>
 
-                {/* Sisa & Terkumpul */}
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Terkumpul:</div>
-                  <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#10b981" }}>
-                    {formatRupiah(terkumpul)}
-                  </div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-                    Target: {formatRupiah(target.targetJumlah)}
-                  </div>
+                <div className="utang-item-nominal">
+                  <span className="utang-item-nominal-label">Terkumpul</span>
+                  <strong className="is-masuk">{formatRupiah(terkumpul)}</strong>
+                  <span className="utang-item-pokok">Target: {formatRupiah(target.targetJumlah)}</span>
                 </div>
               </div>
 
-              {/* Bilah Progres */}
-              <div style={{ marginBottom: "14px" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: "0.78rem",
-                    color: "var(--text-muted)",
-                    marginBottom: "4px",
-                  }}
-                >
+              <div className="utang-progres">
+                <div className="utang-progres-meta">
                   <span>
-                    {isTercapai
-                      ? <>Selamat! Sasaran tabungan Anda telah terpenuhi <Simbol ikon={Rocket} /></>
-                      : `Kurang ${formatRupiah(sisa)} lagi`}
+                    {isTercapai ? "Selamat! Sasaran tabungan terpenuhi." : `Kurang ${formatRupiah(sisa)} lagi`}
                   </span>
-                  <span style={{ fontWeight: 700, color: isTercapai ? "#10b981" : "var(--text)" }}>
-                    {persen}%
-                  </span>
+                  <strong>{persen}%</strong>
                 </div>
-                <div className="bar-track" style={{ height: "10px", borderRadius: "6px" }}>
+                <div className="bar-track">
                   <div
-                    className="bar-fill"
-                    style={{
-                      width: `${persen}%`,
-                      backgroundColor: isTercapai ? "#10b981" : "var(--primary)",
-                      height: "100%",
-                      borderRadius: "6px",
-                      boxShadow: isTercapai ? "0 0 10px #10b981" : "0 0 8px var(--primary)",
-                    }}
+                    className={`bar-fill ${isTercapai ? "is-lunas" : "is-tabungan"}`}
+                    style={{ width: `${persen}%` }}
                   />
                 </div>
               </div>
 
-              {/* Riwayat Transaksi Terkait */}
               {listTrx.length > 0 && (
-                <details style={{ marginBottom: "14px", fontSize: "0.85rem" }}>
-                  <summary style={{ cursor: "pointer", color: "var(--primary)", fontWeight: 600 }}>
-                    Lihat {listTrx.length} setoran tabungan terhubung
-                  </summary>
-                  <div
-                    style={{
-                      marginTop: "8px",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      background: "rgba(0, 0, 0, 0.2)",
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                <details className="utang-cicilan-details">
+                  <summary>Lihat {listTrx.length} setoran tabungan terhubung</summary>
+                  <div className="utang-cicilan-list">
                     {listTrx.map((t) => (
-                      <div
-                        key={t.id}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          padding: "6px 0",
-                          borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
-                        }}
-                      >
+                      <div key={t.id} className="utang-cicilan-row">
                         <div>
-                          <span style={{ fontWeight: 600 }}>{t.deskripsi}</span>
-                          <span style={{ color: "var(--text-muted)", marginLeft: "8px", fontSize: "0.78rem" }}>
-                            {t.tanggal}
-                          </span>
+                          <strong>{t.deskripsi}</strong>
+                          <span> · {t.tanggal}</span>
                         </div>
-                        <span style={{ fontWeight: 700, color: "#10b981" }}>
-                          +{formatRupiah(t.jumlah)}
-                        </span>
+                        <strong className="is-masuk">+{formatRupiah(t.jumlah)}</strong>
                       </div>
                     ))}
                   </div>
                 </details>
               )}
 
-              {/* Aksi */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: "8px",
-                  borderTop: "1px solid var(--border)",
-                  paddingTop: "12px",
-                }}
-              >
-                <div>
+              <div className="utang-item-footer">
+                <div className="utang-item-footer-kiri">
                   {onBukaTambahTabungan && !isTercapai && (
                     <button
                       type="button"
                       className="btn-primary"
-                      onClick={() => onBukaTambahTabungan(target.id, target.nama)}
-                      style={{ fontSize: "0.85rem", padding: "6px 12px", display: "flex", alignItems: "center", gap: "6px" }}
+                      onClick={() => {
+                        mainkanUmpanBalik("ketuk");
+                        onBukaTambahTabungan(target.id, target.nama);
+                      }}
                     >
-                      <span><Simbol e="➕" /></span> Tabung Sekarang
+                      Tabung Sekarang
                     </button>
                   )}
                 </div>
-
-                <div style={{ display: "flex", gap: "6px" }}>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => handleBukaEdit(target)}
-                    style={{ fontSize: "0.82rem", padding: "4px 10px" }}
-                  >
+                <div className="utang-item-footer-kanan">
+                  <button type="button" className="btn-small" onClick={() => handleBukaEdit(target)}>
                     Ubah
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="btn-small btn-delete"
                     onClick={() => {
                       if (window.confirm(`Hapus target tabungan "${target.nama}"? Transaksi tabungan yang sudah ada tidak akan terhapus.`)) {
+                        mainkanUmpanBalik("hapus");
                         onHapusTarget(target.id);
                       }
                     }}
-                    style={{ fontSize: "0.82rem", padding: "4px 10px", color: "#f87171" }}
                   >
                     Hapus
                   </button>
@@ -471,48 +316,20 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
         </div>
       )}
 
-      {/* Modal Tambah / Edit Target */}
+      {/* Modal Tambah / Edit Target (0 Simbol, 100% Solid) */}
       {modalFormBuka && (
-        <div
-          className="modal-backdrop"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 99999,
-            background: "rgba(0, 0, 0, 0.75)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
-          onClick={() => setModalFormBuka(false)}
-        >
-          <div
-            className="card"
-            style={{
-              maxWidth: "420px",
-              width: "100%",
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "20px",
-              padding: "24px",
-              boxShadow: "0 16px 40px rgba(0, 0, 0, 0.6)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ margin: 0, fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span><Simbol e="🎯" /></span> {editItem ? "Ubah Target Tabungan" : "Buat Target Tabungan Baru"}
-              </h3>
-              <button type="button" className="btn-ikon" onClick={() => setModalFormBuka(false)} aria-label="Tutup">
-                <Simbol e="✕" />
+        <div className="modal-backdrop neo-modal-backdrop" onClick={() => setModalFormBuka(false)}>
+          <div className="card neo-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="neo-modal-head">
+              <h3>{editItem ? "Ubah Target Tabungan" : "Buat Target Tabungan Baru"}</h3>
+              <button type="button" className="btn-small" onClick={() => setModalFormBuka(false)}>
+                Tutup
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label htmlFor="input-target-nama">Nama Target / Sasaran Impian</label>
+            <form onSubmit={handleSubmit} className="neo-modal-form">
+              <div className="form-group">
+                <label htmlFor="input-target-nama">Nama Target / Sasaran</label>
                 <input
                   id="input-target-nama"
                   type="text"
@@ -524,7 +341,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                 />
               </div>
 
-              <div className="form-group" style={{ marginBottom: "12px" }}>
+              <div className="form-group">
                 <label htmlFor="input-target-jumlah">Target Nominal (Rp)</label>
                 <input
                   id="input-target-jumlah"
@@ -540,8 +357,8 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                 />
               </div>
 
-              <div className="form-group" style={{ marginBottom: "12px" }}>
-                <label htmlFor="input-target-tenggat">Tenggat Waktu (Target Selesai)</label>
+              <div className="form-group">
+                <label htmlFor="input-target-tenggat">Tenggat Waktu</label>
                 <input
                   id="input-target-tenggat"
                   type="date"
@@ -551,7 +368,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                 />
               </div>
 
-              <div className="form-group" style={{ marginBottom: "18px" }}>
+              <div className="form-group">
                 <label htmlFor="input-target-catatan">Catatan / Rencana (Opsional)</label>
                 <textarea
                   id="input-target-catatan"
@@ -562,11 +379,11 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                 />
               </div>
 
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button type="button" className="btn-secondary" onClick={() => setModalFormBuka(false)} style={{ flex: 1 }}>
+              <div className="neo-modal-actions">
+                <button type="button" className="btn-secondary" onClick={() => setModalFormBuka(false)}>
                   Batal
                 </button>
-                <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: "center" }}>
+                <button type="submit" className="btn-primary">
                   {editItem ? "Simpan Perubahan" : "Simpan Target"}
                 </button>
               </div>

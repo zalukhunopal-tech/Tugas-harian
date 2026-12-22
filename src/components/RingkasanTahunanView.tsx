@@ -3,6 +3,7 @@ import { Transaksi } from "../types";
 import { formatRupiah, formatAngka, namaBulan, hariIni, labelKategori } from "../lib/constants";
 import { Nominal, TeksLayar } from "./TeksLayar";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 import { Scale } from "lucide-react";
 
 interface RingkasanTahunanViewProps {
@@ -216,13 +217,13 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
           <button type="button" className="btn-ikon" onClick={() => setTahunPilihan((prev) => prev - 1)} title="Tahun Sebelumnya" aria-label="Tahun sebelumnya">
             <Simbol e="←" />
           </button>
-          <select className="input-select rt-pemilih__tahun" value={tahunPilihan} onChange={(e) => setTahunPilihan(Number(e.target.value))} aria-label="Pilih tahun">
-            {daftarTahunTersedia.map((th) => (
-              <option key={th} value={th}>
-                Tahun {th}
-              </option>
-            ))}
-          </select>
+          <PilihanNeo
+            className="rt-pemilih__tahun"
+            ariaLabel="Pilih tahun"
+            value={String(tahunPilihan)}
+            options={daftarTahunTersedia.map((th) => ({ value: String(th), label: `Tahun ${th}` }))}
+            onChange={(v) => setTahunPilihan(Number(v))}
+          />
           <button type="button" className="btn-ikon" onClick={() => setTahunPilihan((prev) => prev + 1)} title="Tahun Berikutnya" aria-label="Tahun berikutnya">
             <Simbol e="→" />
           </button>

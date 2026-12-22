@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 import type { User } from "firebase/auth";
 import { Transaksi } from "../types";
 import { formatRupiah, labelKategori } from "../lib/constants";
@@ -205,18 +206,13 @@ const DataDibagikan: React.FC<{
         </div>
       )}
       {pemilik.berkas[dana].length > 1 && (
-        <select
+        <PilihanNeo
           className="keluarga-tahun"
-          aria-label="Berkas"
-          value={indeks}
-          onChange={(e) => setIndeks(Number(e.target.value))}
-        >
-          {pemilik.berkas[dana].map((f, i) => (
-            <option key={f.id} value={i}>
-              {f.nama}
-            </option>
-          ))}
-        </select>
+          ariaLabel="Berkas"
+          value={String(indeks)}
+          options={pemilik.berkas[dana].map((f, i) => ({ value: String(i), label: f.nama }))}
+          onChange={(v) => setIndeks(Number(v))}
+        />
       )}
       {danaAda.length === 1 && pemilik.berkas[dana].length === 1 && <p className="help">{berkas?.nama}</p>}
 

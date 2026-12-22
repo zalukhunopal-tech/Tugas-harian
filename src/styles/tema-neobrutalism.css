@@ -1,0 +1,2751 @@
+/* ==========================================================================
+   TEMA POP-ART NEO-BRUTALISM — 100% SOLID OPAQUE (SIANG & MALAM)
+   Catatan Keuangan Harian
+   - Tanpa transparansi (nol backdrop-filter, nol kartu/navbar/topbar tembus pandang).
+   - Tanpa garis belang-belang (topbar ditutup garis hitam solid tegas 3px).
+   - Skala proporsional di layar kecil (390px -> 320px): tata letak tetap sama,
+     hanya ukuran font, padding, dan tinggi kotak mengecil serasi tanpa overflow.
+   ========================================================================== */
+
+html[data-tema="neobrutalism"] {
+  color-scheme: light;
+  /* Palet Siang (Vintage Cream Pop-Art Neo-Brutalism) */
+  --bg: #FAF5E8;
+  --surface: #FFFFFF;
+  --surface-2: #F1E9D6;
+  --surface-hover: #F1E9D6;
+  --text: #141414;
+  --text-muted: #524E46;
+  --muted: #524E46;
+  --border: #141414;
+  --accent: #226CE0;
+  --accent-hover: #1A56B8;
+  --danger: #D92D20;
+  --track: #E5DCC6;
+  --highlight: #FFF3C4;
+  --masuk: #12805C;
+  --keluar: #D92D20;
+  --topbar-bg: #FFD43B;
+  --topbar-text: #141414;
+  --nav-bg: #FFFFFF;
+
+  /* Token khusus Pop-Art Neo-Brutalism */
+  --nb-ink: #141414;
+  --nb-shadow-color: #141414;
+  --nb-yellow: #FFD43B;
+  --nb-blue: #226CE0;
+  --nb-mint: #2CC990;
+  --nb-red: #FF5449;
+  --nb-pink: #FF85B3;
+  --nb-cyan: #59C3FF;
+  --nb-violet: #A78BFA;
+  --nb-tape: #F4E4B4;
+  --nb-grid-line: #E3DAC4;
+
+  /* Warna pastel solid 100% opaque (tanpa alpha/rgba) */
+  --nb-tint-blue: #DCEBFF;
+  --nb-tint-yellow: #FFF3C4;
+  --nb-tint-mint: #DDFCEB;
+  --nb-tint-red: #FFE2DF;
+  --nb-tint-pink: #FFE3EE;
+  --nb-tint-cyan: #DFF3FF;
+  --nb-tint-violet: #EDE7FF;
+
+  /* Token skala proporsional */
+  --nb-border: 2.5px;
+  --nb-border-thin: 2px;
+  --nb-shadow-xs: 2px 2px 0 var(--nb-shadow-color);
+  --nb-shadow-sm: 3px 3px 0 var(--nb-shadow-color);
+  --nb-shadow-md: 4px 4px 0 var(--nb-shadow-color);
+  --nb-radius: 12px;
+  --nb-radius-sm: 9px;
+  --nb-pad: 16px;
+  --nb-card-pad: 15px;
+  --nb-gap: 12px;
+  --nb-fs-xs: 0.72rem;
+  --nb-fs-sm: 0.82rem;
+  --nb-fs-base: 0.92rem;
+  --nb-fs-lg: 1.12rem;
+  --nb-fs-xl: 1.48rem;
+
+  /* Tipografi bawaan */
+  --font-teks: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-judul: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tinggi-nav: 68px;
+}
+
+/* Mode Malam (Solid Matte Charcoal — Kontras Tinggi, 0% Transparansi) */
+html[data-tema="neobrutalism"][data-mode="malam"] {
+  color-scheme: dark;
+  --bg: #13151B;
+  --surface: #1E222B;
+  --surface-2: #292E3A;
+  --surface-hover: #292E3A;
+  --text: #F7F2E4;
+  --text-muted: #C2BAAB;
+  --muted: #C2BAAB;
+  --border: #F7F2E4;
+  --accent: #59C3FF;
+  --accent-hover: #8AD5FF;
+  --danger: #FF6E65;
+  --track: #2F3645;
+  --highlight: #3B3218;
+  --masuk: #3CE0A5;
+  --keluar: #FF6E65;
+  --topbar-bg: #232836;
+  --topbar-text: #F7F2E4;
+  --nav-bg: #1E222B;
+
+  --nb-ink: #F7F2E4;
+  --nb-shadow-color: #000000;
+  --nb-tape: #4A4331;
+  --nb-grid-line: #2C3342;
+
+  --nb-tint-blue: #1C2C49;
+  --nb-tint-yellow: #3B3218;
+  --nb-tint-mint: #16342A;
+  --nb-tint-red: #3D1F21;
+  --nb-tint-pink: #3B2031;
+  --nb-tint-cyan: #183040;
+  --nb-tint-violet: #2B2242;
+}
+
+/* Pilihan Font */
+html[data-tema="neobrutalism"][data-font="jakarta"] {
+  --font-teks: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-judul: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-tema="neobrutalism"][data-font="grotesk"] {
+  --font-teks: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-judul: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+html[data-tema="neobrutalism"][data-font="mono"] {
+  --font-teks: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-judul: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Skala Ukuran Teks dari Pengaturan */
+html[data-tema="neobrutalism"][data-ukuran-teks="kecil"] {
+  font-size: 14px;
+}
+html[data-tema="neobrutalism"][data-ukuran-teks="normal"] {
+  font-size: 15px;
+}
+html[data-tema="neobrutalism"][data-ukuran-teks="besar"] {
+  font-size: 16.5px;
+}
+
+/* Hemat Gerak */
+html[data-tema="neobrutalism"][data-hemat-gerak="ya"] *,
+html[data-tema="neobrutalism"][data-hemat-gerak="ya"] *::before,
+html[data-tema="neobrutalism"][data-hemat-gerak="ya"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ==========================================================================
+   NETRALISASI TOTAL BLUR / TRANSPARANSI / OVERLAY LAMA
+   ========================================================================== */
+html[data-tema="neobrutalism"] body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--font-teks) !important;
+  font-size: 1rem;
+  padding-bottom: calc(var(--tinggi-nav) + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-tema="neobrutalism"] .wallpaper-tokoh,
+html[data-tema="neobrutalism"] .energi,
+html[data-tema="neobrutalism"] .pulsa {
+  display: none !important;
+}
+
+html[data-tema="neobrutalism"] *,
+html[data-tema="neobrutalism"] *::before,
+html[data-tema="neobrutalism"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-tema="neobrutalism"] .container {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: var(--nb-pad) var(--nb-pad) calc(110px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+}
+
+/* ==========================================================================
+   KOMPONEN DASAR SOLID: KARTU, TOMBOL, INPUT, CHIP
+   ========================================================================== */
+html[data-tema="neobrutalism"] .card,
+html[data-tema="neobrutalism"] .folder,
+html[data-tema="neobrutalism"] .saya-panel {
+  background: var(--surface) !important;
+  color: var(--text);
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-md) !important;
+  padding: var(--nb-card-pad);
+}
+
+html[data-tema="neobrutalism"] .help {
+  color: var(--muted);
+  font-size: var(--nb-fs-sm);
+}
+
+/* Tombol Neo-Brutalism Solid */
+html[data-tema="neobrutalism"] .btn-primary,
+html[data-tema="neobrutalism"] .btn-secondary,
+html[data-tema="neobrutalism"] .btn-small,
+html[data-tema="neobrutalism"] .btn-delete,
+html[data-tema="neobrutalism"] .btn-danger,
+html[data-tema="neobrutalism"] .btn-ikon,
+html[data-tema="neobrutalism"] .btn-pil {
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-family: var(--font-teks);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+html[data-tema="neobrutalism"] .btn-primary {
+  background: var(--nb-blue) !important;
+  color: #FFFFFF !important;
+  padding: 10px 16px;
+}
+html[data-tema="neobrutalism"][data-mode="malam"] .btn-primary {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+
+html[data-tema="neobrutalism"] .btn-secondary,
+html[data-tema="neobrutalism"] .btn-small,
+html[data-tema="neobrutalism"] .btn-ikon,
+html[data-tema="neobrutalism"] .btn-pil {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+}
+html[data-tema="neobrutalism"] .btn-secondary {
+  padding: 9px 14px;
+}
+html[data-tema="neobrutalism"] .btn-small {
+  padding: 6px 11px;
+  font-size: var(--nb-fs-xs);
+}
+html[data-tema="neobrutalism"] .btn-delete,
+html[data-tema="neobrutalism"] .btn-danger {
+  background: var(--nb-red) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-tema="neobrutalism"] .btn-primary:active,
+html[data-tema="neobrutalism"] .btn-secondary:active,
+html[data-tema="neobrutalism"] .btn-small:active,
+html[data-tema="neobrutalism"] .btn-delete:active,
+html[data-tema="neobrutalism"] .btn-danger:active,
+html[data-tema="neobrutalism"] .btn-ikon:active {
+  transform: translate(2px, 2px);
+  box-shadow: none !important;
+}
+
+html[data-tema="neobrutalism"] button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Input & Textarea Solid Tunggal (tanpa kotak bertumpuk!) */
+html[data-tema="neobrutalism"] input[type="text"],
+html[data-tema="neobrutalism"] input[type="number"],
+html[data-tema="neobrutalism"] input[type="date"],
+html[data-tema="neobrutalism"] input[type="email"],
+html[data-tema="neobrutalism"] input[type="search"],
+html[data-tema="neobrutalism"] input[type="password"],
+html[data-tema="neobrutalism"] textarea {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: none !important;
+  font-family: var(--font-teks);
+  font-weight: 600;
+  outline: none !important;
+}
+
+html[data-tema="neobrutalism"] input:focus-visible,
+html[data-tema="neobrutalism"] textarea:focus-visible,
+html[data-tema="neobrutalism"] button:focus-visible {
+  outline: 3px solid var(--nb-blue) !important;
+  outline-offset: 2px;
+}
+
+/* Khusus kotak nominal hero di TambahView: tidak bertumpuk, satu border solid bersih */
+html[data-tema="neobrutalism"] .tf-hero-amount__input-wrap {
+  background: var(--surface) !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+html[data-tema="neobrutalism"] .tf-hero-amount__input-wrap input {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Chip Filter Solid */
+html[data-tema="neobrutalism"] .chip {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-weight: 800;
+  font-size: var(--nb-fs-sm);
+  padding: 7px 12px;
+}
+html[data-tema="neobrutalism"] .chip[aria-checked="true"] {
+  background: var(--nb-ink) !important;
+  color: var(--surface) !important;
+}
+html[data-tema="neobrutalism"] .chip--pribadi[aria-checked="true"] {
+  background: var(--nb-blue) !important;
+  color: #FFFFFF !important;
+}
+html[data-tema="neobrutalism"] .chip--kegiatan[aria-checked="true"] {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+
+/* ==========================================================================
+   DEKORASI POP-ART: SELOTIP, STEMPEL, KERTAS KOTAK, GERIGI STRUK
+   ========================================================================== */
+html[data-tema="neobrutalism"] .selotip-kiri,
+html[data-tema="neobrutalism"] .selotip-kanan {
+  position: absolute;
+  top: -10px;
+  width: 58px;
+  height: 18px;
+  background: var(--nb-tape);
+  border: 2px solid var(--nb-ink);
+  z-index: 2;
+  pointer-events: none;
+}
+html[data-tema="neobrutalism"] .selotip-kiri {
+  left: 16px;
+  transform: rotate(-4deg);
+}
+html[data-tema="neobrutalism"] .selotip-kanan {
+  right: 16px;
+  transform: rotate(4deg);
+}
+
+html[data-tema="neobrutalism"] .stempel-pop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .stempel-pop--mint,
+html[data-tema="neobrutalism"] .stempel-pop--hijau {
+  background: var(--nb-mint);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .stempel-pop--kuning {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .stempel-pop--merah {
+  background: var(--nb-red);
+  color: #FFFFFF;
+}
+html[data-tema="neobrutalism"] .stempel-pop--gelap {
+  background: var(--nb-ink);
+  color: var(--surface);
+}
+
+html[data-tema="neobrutalism"] .latar-kertas-kotak {
+  background-color: var(--surface) !important;
+  background-image:
+    linear-gradient(to right, var(--nb-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nb-grid-line) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+/* Ikon Ubin Solid */
+html[data-tema="neobrutalism"] .neo-ikon-ubin {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+  background: var(--nb-blue);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .neo-ikon-ubin--kuning {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .neo-ikon-ubin--pink {
+  background: var(--nb-pink);
+  color: #141414;
+}
+
+/* ==========================================================================
+   DROPDOWN KUSTOM NEO-BRUTALISM (PilihanNeo) — 100% SOLID
+   ========================================================================== */
+html[data-tema="neobrutalism"] .pilihan-neo {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-teks);
+  font-size: var(--nb-fs-sm);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .pilihan-neo.is-open .pilihan-neo__btn {
+  background: var(--nb-tint-yellow) !important;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--nb-shadow-color) !important;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__teks {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__panah {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+html[data-tema="neobrutalism"] .pilihan-neo.is-open .pilihan-neo__panah {
+  transform: rotate(180deg);
+}
+html[data-tema="neobrutalism"] .pilihan-neo__tanda-teks {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 5px;
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 650;
+  background: var(--surface) !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-md) !important;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__opsi {
+  width: 100%;
+  border: 1.5px solid transparent !important;
+  border-radius: 7px !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  padding: 8px 10px;
+  font-family: var(--font-teks);
+  font-size: var(--nb-fs-sm);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__opsi:hover {
+  background: var(--surface-2) !important;
+  border-color: var(--nb-ink) !important;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__opsi.is-active {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+  border-color: var(--nb-ink) !important;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__opsi-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .pilihan-neo__opsi-badge {
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1.5px solid var(--nb-ink);
+  background: var(--surface);
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   TOPBAR SOLID — TANPA GARIS BELANG-BELANG, KOTAK AKUN PROPORSIONAL,
+   TANPA CHEVRON GULIR DI SAMPING NAMA BULAN
+   ========================================================================== */
+html[data-tema="neobrutalism"] .topbar {
+  background: var(--topbar-bg) !important;
+  color: var(--topbar-text) !important;
+  border-bottom: 3px solid var(--nb-ink) !important;
+  box-shadow: none !important;
+  position: relative;
+  z-index: 30;
+  padding: 10px var(--nb-pad) 12px;
+}
+
+html[data-tema="neobrutalism"] .topbar-row {
+  max-width: 780px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0;
+}
+
+/* Kotak Akun Proporsional di paling atas */
+html[data-tema="neobrutalism"] .topbar-profil-row {
+  margin-bottom: 10px;
+}
+html[data-tema="neobrutalism"] .topbar-profil-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .topbar-profil-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none !important;
+}
+html[data-tema="neobrutalism"] .topbar-profil-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-blue);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+html[data-tema="neobrutalism"] .topbar-profil-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+html[data-tema="neobrutalism"] .topbar-profil-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+html[data-tema="neobrutalism"] .topbar-profil-nama {
+  font-weight: 900;
+  font-size: var(--nb-fs-base);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .topbar-profil-email {
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .topbar-profil-status {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 2px solid var(--nb-ink);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+html[data-tema="neobrutalism"] .topbar-profil-status.is-terhubung {
+  background: var(--nb-mint);
+  color: #141414;
+}
+
+/* Pemilih Bulan (tanpa chevron di samping nama bulan) — 5 kolom rapi dalam 1 baris */
+html[data-tema="neobrutalism"] .ringkasan-bulan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .pilih-bulan {
+  display: grid !important;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto !important;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+html[data-tema="neobrutalism"] .pilih-bulan .btn-ikon {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-size: var(--nb-fs-sm);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .bulan-tetangga {
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--topbar-text);
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .bulan-label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  cursor: pointer;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .bulan-tahun {
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  line-height: 1.1;
+}
+html[data-tema="neobrutalism"] .bulan-nama {
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: capitalize;
+  color: var(--text);
+}
+
+/* 3 Kartu Ringkasan Bulan — selalu 3 kolom serasi di layar besar & kecil */
+html[data-tema="neobrutalism"] .ringkasan-bulan-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+html[data-tema="neobrutalism"] .stat-bulan {
+  background: var(--surface) !important;
+  border: var(--nb-border-thin) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  padding: 8px 9px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-tema="neobrutalism"] .stat-bulan--masuk {
+  background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .stat-bulan--keluar {
+  background: var(--nb-tint-red) !important;
+}
+html[data-tema="neobrutalism"] .stat-bulan--saldo {
+  background: var(--surface) !important;
+}
+html[data-tema="neobrutalism"] .stat-bulan .stat-label {
+  font-size: 0.65rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .stat-bulan .stat-value {
+  font-size: var(--nb-fs-sm);
+  font-weight: 900;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .stat-bulan--masuk .stat-value {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .stat-bulan--keluar .stat-value,
+html[data-tema="neobrutalism"] .stat-bulan .stat-value.negative {
+  color: var(--keluar);
+}
+
+/* ==========================================================================
+   NAVBAR BAWAH & SIDEBAR DESKTOP — 100% SOLID NEO-BRUTALISM
+   ========================================================================== */
+html[data-tema="neobrutalism"] .navbar {
+  background: var(--nav-bg) !important;
+  border-top: 3px solid var(--nb-ink) !important;
+  box-shadow: none !important;
+  height: calc(var(--tinggi-nav) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html[data-tema="neobrutalism"] .nav-item {
+  color: var(--muted) !important;
+  font-weight: 800;
+  font-size: 0.72rem;
+  position: relative;
+  gap: 3px;
+}
+html[data-tema="neobrutalism"] .nav-ikon {
+  width: auto !important;
+  height: 28px !important;
+  min-width: 40px;
+  padding: 3px 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+html[data-tema="neobrutalism"] .nav-ikon svg {
+  width: 19px !important;
+  height: 19px !important;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .nav-item[aria-current="page"] {
+  color: var(--text) !important;
+}
+html[data-tema="neobrutalism"] .nav-item[aria-current="page"] .nav-ikon {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+}
+html[data-tema="neobrutalism"] .nav-plus {
+  background: var(--nb-blue) !important;
+  color: #FFFFFF !important;
+  border: 2.5px solid var(--nb-ink) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+html[data-tema="neobrutalism"][data-mode="malam"] .nav-plus {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .nav-lencana {
+  background: var(--nb-red) !important;
+  color: #FFFFFF !important;
+  border: 2px solid var(--nb-ink) !important;
+  font-weight: 900;
+}
+
+/* Sidebar Desktop Solid */
+html[data-tema="neobrutalism"] .sidebar {
+  background: var(--surface) !important;
+  border-right: 3px solid var(--nb-ink) !important;
+  box-shadow: none !important;
+}
+html[data-tema="neobrutalism"] .sidebar-avatar--neo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 2.5px solid var(--nb-ink);
+  background: var(--nb-yellow);
+  color: #141414;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--nb-shadow-xs);
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .sidebar-btn-tambah {
+  background: var(--nb-blue) !important;
+  color: #FFFFFF !important;
+  border: 2.5px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"][data-mode="malam"] .sidebar-btn-tambah {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .sidebar-nav-item {
+  border: 2px solid transparent !important;
+  border-radius: var(--nb-radius-sm) !important;
+  font-weight: 800;
+  color: var(--text) !important;
+}
+html[data-tema="neobrutalism"] .sidebar-nav-item[aria-current="page"] {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+  border-color: var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+}
+
+/* ==========================================================================
+   TAB RIWAYAT — 0 SIMBOL, LENCANA SUDUT KANAN ATAS, OVERVIEW HARIAN TERLIPAT,
+   PEMBEDAAN DANA PRIBADI VS DANA KEGIATAN (SPJ)
+   ========================================================================== */
+html[data-tema="neobrutalism"] .riwayat-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-top: 6px;
+}
+html[data-tema="neobrutalism"] .riwayat-subtab {
+  position: relative;
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  padding: 9px 6px !important;
+  font-size: var(--nb-fs-sm) !important;
+  font-weight: 900 !important;
+  overflow: visible !important;
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .tab-badge-corner {
+  position: absolute;
+  top: -9px;
+  right: -5px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  font-size: 0.66rem;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+  z-index: 4;
+}
+html[data-tema="neobrutalism"] .tab-badge-corner--danger {
+  background: var(--nb-red);
+  color: #FFFFFF;
+}
+html[data-tema="neobrutalism"] .tab-badge-corner--info {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .tab-badge-corner--pink {
+  background: var(--nb-pink);
+  color: #141414;
+}
+
+/* Kartu Dana Pribadi vs Dana Kegiatan */
+html[data-tema="neobrutalism"] .balances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+html[data-tema="neobrutalism"] .balance {
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-tema="neobrutalism"] .balance--pribadi {
+  background: var(--nb-tint-blue) !important;
+}
+html[data-tema="neobrutalism"] .balance--kegiatan {
+  background: var(--nb-tint-yellow) !important;
+}
+html[data-tema="neobrutalism"] .balance.is-terpilih {
+  outline: 3px solid var(--nb-ink);
+  outline-offset: 2px;
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-md) !important;
+}
+html[data-tema="neobrutalism"] .balance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .balance-value {
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .balance-value.negative {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .balance-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .balance-flow-period {
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .balance-flow-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html[data-tema="neobrutalism"] .flow-in {
+  color: var(--masuk);
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .flow-out {
+  color: var(--keluar);
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .flow-spj {
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 5px;
+  padding: 2px 6px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+/* Tag Dana Pribadi / Kegiatan / Status */
+html[data-tema="neobrutalism"] .dana-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .dana-tag--pribadi {
+  background: var(--nb-blue);
+  color: #FFFFFF;
+}
+html[data-tema="neobrutalism"] .dana-tag--kegiatan,
+html[data-tema="neobrutalism"] .dana-tag--kuning {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .dana-tag--danger {
+  background: var(--nb-red);
+  color: #FFFFFF;
+}
+html[data-tema="neobrutalism"] .dana-tag--pink {
+  background: var(--nb-pink);
+  color: #141414;
+}
+
+/* Panel Cari & Saring di Riwayat */
+html[data-tema="neobrutalism"] .card-cari-saring {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .riwayat-cari-baris {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .riwayat-cari-input-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .riwayat-cari-input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: var(--nb-fs-sm);
+}
+html[data-tema="neobrutalism"] .riwayat-cari-hapus {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 5px;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .riwayat-filter-btn.is-open {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+/* Bar 3-kolom seragam di layar besar & kecil (320px tidak pecah baris) */
+html[data-tema="neobrutalism"] .riwayat-dana-chips {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+html[data-tema="neobrutalism"] .riwayat-dana-chips .chip {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  padding: 7px 5px !important;
+  font-size: var(--nb-fs-xs) !important;
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .riwayat-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .riwayat-filter-label {
+  display: block;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+html[data-tema="neobrutalism"] .riwayat-toggle-pill {
+  padding: 7px 11px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .riwayat-toggle-pill[aria-pressed="true"] {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+
+/* Anggaran Harian Solid */
+html[data-tema="neobrutalism"] .budget {
+  margin-bottom: 14px;
+}
+html[data-tema="neobrutalism"] .budget-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+html[data-tema="neobrutalism"] .budget-kanan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .meter {
+  height: 12px;
+  background: var(--track) !important;
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+html[data-tema="neobrutalism"] .meter-fill {
+  height: 100%;
+  background: var(--nb-mint) !important;
+}
+html[data-tema="neobrutalism"] .budget-status.over .meter-fill {
+  background: var(--nb-red) !important;
+}
+
+/* Talangan Card Solid */
+html[data-tema="neobrutalism"] .riwayat-talangan-card {
+  margin-bottom: 14px;
+  background: var(--nb-tint-yellow) !important;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-judul {
+  display: block;
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-sub {
+  display: block;
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-item {
+  background: var(--surface);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-item-desc {
+  font-weight: 800;
+  font-size: var(--nb-fs-sm);
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-item-meta {
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-item-kanan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .riwayat-talangan-nominal {
+  font-weight: 900;
+  font-size: var(--nb-fs-sm);
+}
+
+/* Toolbar & Kartu Overview Harian Terlipat */
+html[data-tema="neobrutalism"] .riwayat-harian-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+html[data-tema="neobrutalism"] .riwayat-harian-hint {
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .riwayat-harian-semua-btn {
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  padding: 6px 11px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .daftar-hari {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .hari-overview-card {
+  background: var(--surface) !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-md) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+html[data-tema="neobrutalism"] .hari-overview-btn {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  padding: 12px 13px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+html[data-tema="neobrutalism"] .hari-overview-card.is-terbuka .hari-overview-btn {
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .hari-overview-atas {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .hari-overview-tgl {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .hari-overview-tgl strong,
+html[data-tema="neobrutalism"] .hari-overview-tgl .hari-nama {
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .hari-overview-jml {
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .hari-total-bersih {
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .hari-total-bersih.is-masuk {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .hari-total-bersih.is-keluar {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .hari-overview-bawah {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+html[data-tema="neobrutalism"] .hari-overview-metrik {
+  background: var(--bg);
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 7px;
+  padding: 6px 8px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-tema="neobrutalism"] .hari-overview-label {
+  font-size: 0.64rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .hari-overview-val {
+  font-size: var(--nb-fs-sm);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .hari-overview-val.is-masuk {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .hari-overview-val.is-keluar {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .hari-overview-aksi {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+html[data-tema="neobrutalism"] .hari-overview-dana-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+html[data-tema="neobrutalism"] .dana-mini {
+  font-size: 0.66rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1.5px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .dana-mini--pribadi {
+  background: var(--nb-tint-blue);
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .dana-mini--kegiatan {
+  background: var(--nb-tint-yellow);
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .hari-overview-cue {
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1.5px solid var(--nb-ink);
+  background: var(--surface-2);
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .hari-overview-cue.is-buka {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+
+/* Rincian Transaksi Tanpa Simbol */
+html[data-tema="neobrutalism"] .riwayat-detail-list {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  list-style: none;
+  background: var(--bg);
+}
+html[data-tema="neobrutalism"] .kartu-transaksi-tanpa-simbol {
+  background: var(--surface) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-left-width: 6px !important;
+  border-radius: var(--nb-radius-sm) !important;
+  padding: 10px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .kartu-transaksi-tanpa-simbol.is-pribadi {
+  border-left-color: var(--nb-blue) !important;
+}
+html[data-tema="neobrutalism"] .kartu-transaksi-tanpa-simbol.is-kegiatan {
+  border-left-color: var(--nb-yellow) !important;
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-isi {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-desc {
+  font-weight: 800;
+  font-size: var(--nb-fs-base);
+  line-height: 1.25;
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+html[data-tema="neobrutalism"] .trx-kat-pill,
+html[data-tema="neobrutalism"] .trx-klaim-pill,
+html[data-tema="neobrutalism"] .trx-talangan-pill,
+html[data-tema="neobrutalism"] .trx-bukti-pill {
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1.5px solid var(--nb-ink);
+  background: var(--surface-2);
+  color: var(--text);
+  line-height: 1.2;
+}
+html[data-tema="neobrutalism"] .trx-klaim-pill.is-siap,
+html[data-tema="neobrutalism"] .trx-talangan-pill.is-lunas {
+  background: var(--nb-tint-mint);
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .trx-klaim-pill.is-kurang,
+html[data-tema="neobrutalism"] .trx-talangan-pill.is-belum {
+  background: var(--nb-tint-yellow);
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .trx-bukti-pill {
+  background: var(--nb-tint-cyan);
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .trx-metode-teks {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .trx-baris-kaitan,
+html[data-tema="neobrutalism"] .trx-baris-catatan {
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-kanan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-nominal {
+  font-weight: 900;
+  font-size: var(--nb-fs-base);
+  white-space: nowrap;
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-nominal.is-masuk {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .trx-tanpa-simbol-nominal.is-keluar {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .trx-aksi-teks {
+  display: flex;
+  gap: 5px;
+}
+
+/* ==========================================================================
+   UTANG PIUTANG & TARGET TABUNGAN — 0 SIMBOL, 100% SOLID
+   ========================================================================== */
+html[data-tema="neobrutalism"] .riwayat-ringkas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-card {
+  padding: 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-card--keluar,
+html[data-tema="neobrutalism"] .riwayat-stat-card--bahaya {
+  background: var(--nb-tint-red) !important;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-card--masuk {
+  background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-card--pink {
+  background: var(--nb-tint-pink) !important;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-card--pribadi {
+  background: var(--nb-tint-blue) !important;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-label {
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .riwayat-stat-nilai {
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .riwayat-stat-nilai.is-masuk {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .riwayat-stat-nilai.is-keluar {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .riwayat-stat-ket {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .riwayat-aksi-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .riwayat-kartu-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .utang-item-card,
+html[data-tema="neobrutalism"] .target-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .utang-item-card.is-tempo,
+html[data-tema="neobrutalism"] .target-item-card.is-tempo {
+  background: var(--nb-tint-red) !important;
+}
+html[data-tema="neobrutalism"] .utang-item-card.is-lunas,
+html[data-tema="neobrutalism"] .target-item-card.is-tercapai {
+  background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .utang-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .utang-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+html[data-tema="neobrutalism"] .utang-item-nama {
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+  margin: 0;
+}
+html[data-tema="neobrutalism"] .utang-item-nominal {
+  text-align: right;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .utang-item-nominal strong {
+  display: block;
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .utang-item-nominal-label,
+html[data-tema="neobrutalism"] .utang-item-pokok {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .bar-track {
+  height: 12px;
+  background: var(--track);
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+html[data-tema="neobrutalism"] .bar-fill {
+  height: 100%;
+  background: var(--nb-blue);
+}
+html[data-tema="neobrutalism"] .bar-fill.is-lunas {
+  background: var(--nb-mint);
+}
+html[data-tema="neobrutalism"] .bar-fill.is-utang {
+  background: var(--nb-red);
+}
+html[data-tema="neobrutalism"] .bar-fill.is-tabungan {
+  background: var(--nb-pink);
+}
+html[data-tema="neobrutalism"] .utang-progres-meta,
+html[data-tema="neobrutalism"] .utang-item-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .utang-item-footer-kanan {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .riwayat-kosong-card {
+  text-align: center;
+  padding: 24px 16px !important;
+}
+html[data-tema="neobrutalism"] .riwayat-kosong-aksi {
+  margin-top: 12px;
+}
+
+/* ==========================================================================
+   TAB ASET & PUSAT UPDATE HARGA ASET (BARU)
+   ========================================================================== */
+html[data-tema="neobrutalism"] .aset-hero-card {
+  position: relative;
+  margin-top: 8px;
+  margin-bottom: 14px;
+  background: var(--nb-tint-yellow) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .aset-total-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-hero-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-badge-drive {
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-tint-cyan);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+html[data-tema="neobrutalism"] .aset-valuasi-toggle {
+  display: inline-flex;
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] .aset-valuasi-btn {
+  border: none !important;
+  background: var(--surface);
+  color: var(--text);
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .aset-valuasi-btn.is-active {
+  background: var(--nb-ink);
+  color: var(--surface);
+}
+html[data-tema="neobrutalism"] .aset-hero-nilai-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-hero-nilai-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+html[data-tema="neobrutalism"] .aset-hero-nilai-row .stat-label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .aset-total-nilai {
+  font-size: var(--nb-fs-xl);
+  font-weight: 900;
+  line-height: 1.1;
+}
+html[data-tema="neobrutalism"] .aset-total-untung {
+  font-size: var(--nb-fs-sm);
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .aset-total-untung.untung,
+html[data-tema="neobrutalism"] .aset-untung.untung {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .aset-total-untung.rugi,
+html[data-tema="neobrutalism"] .aset-untung.rugi {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .aset-alokasi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-tema="neobrutalism"] .aset-alokasi-bar {
+  display: flex;
+  height: 14px;
+  border: 2px solid var(--nb-ink);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--surface);
+}
+html[data-tema="neobrutalism"] .aset-alokasi-seg--emas {
+  background: var(--nb-yellow);
+}
+html[data-tema="neobrutalism"] .aset-alokasi-seg--crypto {
+  background: var(--nb-violet);
+}
+html[data-tema="neobrutalism"] .aset-alokasi-seg--jmo {
+  background: var(--nb-mint);
+}
+html[data-tema="neobrutalism"] .aset-alokasi-seg--investasi {
+  background: var(--nb-blue);
+}
+html[data-tema="neobrutalism"] .aset-alokasi-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .aset-alokasi-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .aset-alokasi-kotak {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 3px;
+  display: inline-block;
+}
+html[data-tema="neobrutalism"] .aset-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Pusat Update Harga Aset */
+html[data-tema="neobrutalism"] .aset-pasar-card {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .aset-pasar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-pasar-judul-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .aset-pasar-judul {
+  margin: 0;
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .aset-pasar-sub {
+  margin: 2px 0 0;
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .aset-pasar-galat {
+  background: var(--nb-tint-red);
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  color: var(--keluar);
+  margin: 0;
+}
+html[data-tema="neobrutalism"] .aset-pasar-sukses {
+  background: var(--nb-tint-mint);
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  color: var(--masuk);
+  margin: 0;
+}
+html[data-tema="neobrutalism"] .aset-ticker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+html[data-tema="neobrutalism"] .aset-ticker-item {
+  background: var(--surface);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  box-shadow: var(--nb-shadow-xs);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .aset-ticker-item--emas {
+  background: var(--nb-tint-yellow);
+}
+html[data-tema="neobrutalism"] .aset-ticker-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+html[data-tema="neobrutalism"] .aset-ticker-kode {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+html[data-tema="neobrutalism"] .aset-ticker-badge {
+  font-size: 0.64rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1.5px solid var(--nb-ink);
+  background: var(--surface-2);
+}
+html[data-tema="neobrutalism"] .aset-ticker-badge.is-auto,
+html[data-tema="neobrutalism"] .aset-ticker-badge.is-naik {
+  background: var(--nb-mint);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .aset-ticker-badge.is-manual {
+  background: var(--nb-pink);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .aset-ticker-badge.is-turun {
+  background: var(--nb-red);
+  color: #FFFFFF;
+}
+html[data-tema="neobrutalism"] .aset-ticker-harga {
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .aset-ticker-sub {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .aset-ticker-delta {
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .aset-ticker-delta.untung {
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .aset-ticker-delta.rugi {
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .aset-pasar-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-interval-wrap {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .aset-interval-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+html[data-tema="neobrutalism"] .aset-manual-panel {
+  background: var(--surface);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html[data-tema="neobrutalism"] .aset-manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .aset-manual-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .aset-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .aset-manual-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   FORM TAMBAH TRANSAKSI: DANA PRIBADI VS KEGIATAN, STRUK GERIGI, PRASYARAT SPJ
+   ========================================================================== */
+html[data-tema="neobrutalism"] .tf-segmented .segmented-options {
+  background: var(--surface-2) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  padding: 4px !important;
+}
+html[data-tema="neobrutalism"] .tf-segmented .segmented-options label:has(input:checked) span {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 2px solid var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-weight: 900 !important;
+}
+html[data-tema="neobrutalism"] .tf-dana-pill {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-weight: 800;
+}
+html[data-tema="neobrutalism"] .tf-dana-pill--pribadi.tf-dana-pill--active {
+  background: var(--nb-blue) !important;
+  color: #FFFFFF !important;
+}
+html[data-tema="neobrutalism"] .tf-dana-pill--kegiatan.tf-dana-pill--active {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+
+/* Kartu Scan Struk dengan tepi bawah bergerigi mulus */
+html[data-tema="neobrutalism"] .tf-scan-strip.kartu-struk {
+  position: relative;
+  background: var(--surface) !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-bottom: none !important;
+  border-radius: var(--nb-radius) var(--nb-radius) 0 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(3px 3px 0 var(--nb-shadow-color));
+  padding: 12px 13px 0 !important;
+  margin-bottom: 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px;
+  overflow: visible !important;
+}
+html[data-tema="neobrutalism"] .tf-scan-strip__baris {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .gerigi-struk {
+  display: block;
+  width: calc(100% + 26px);
+  height: 12px;
+  margin-left: -13px;
+  margin-bottom: -11px;
+  fill: var(--surface);
+  stroke: var(--nb-ink);
+  stroke-width: 2;
+}
+html[data-tema="neobrutalism"] .tf-scan-strip__btn {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-weight: 800 !important;
+}
+html[data-tema="neobrutalism"] .tf-scan-strip__btn--utama {
+  background: var(--nb-yellow) !important;
+  color: #141414 !important;
+}
+
+/* Kartu Prasyarat & Bukti Klaim SPJ (Pengeluaran & Pemasukan Dana Kegiatan) */
+html[data-tema="neobrutalism"] .spj-prasyarat-card {
+  background: var(--nb-tint-yellow);
+  border: var(--nb-border) solid var(--nb-ink);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-card.is-siap {
+  background: var(--nb-tint-mint);
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-card__eyebrow {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-card__judul {
+  display: block;
+  font-size: var(--nb-fs-sm);
+  font-weight: 900;
+  margin-top: 2px;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-item {
+  background: var(--surface);
+  border: 1.5px solid var(--nb-ink);
+  border-radius: 7px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-status {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1.5px solid var(--nb-ink);
+  font-size: 0.64rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-item.is-ok .spj-prasyarat-status {
+  background: var(--nb-mint);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .spj-prasyarat-item.is-wajib .spj-prasyarat-status {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .tf-target-card {
+  background: var(--nb-tint-mint) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  padding: 12px !important;
+}
+html[data-tema="neobrutalism"] .tf-target-card__label {
+  color: var(--masuk) !important;
+  font-weight: 900 !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   TAB SAYA, MENU PENGATURAN TERPADU & DOKUMEN SPJ
+   ========================================================================== */
+html[data-tema="neobrutalism"] .saya-kembali {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+}
+html[data-tema="neobrutalism"] .saya-app-ikon,
+html[data-tema="neobrutalism"] .saya-appbar-ikon {
+  background: var(--ikon-1, var(--nb-yellow)) !important;
+  color: #141414 !important;
+  border: var(--nb-border) solid var(--nb-ink) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+html[data-tema="neobrutalism"] .saya-app[data-app="akun"] .saya-app-ikon,
+html[data-tema="neobrutalism"] .saya-app[data-app="keluarga"] .saya-app-ikon {
+  color: #FFFFFF !important;
+}
+html[data-tema="neobrutalism"] .saya-app-nama {
+  font-weight: 900 !important;
+  color: var(--text) !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.18 !important;
+  text-align: center !important;
+}
+html[data-tema="neobrutalism"] .saya-app-titik,
+html[data-tema="neobrutalism"] .saya-app-angka {
+  border: 2px solid var(--nb-ink) !important;
+}
+html[data-tema="neobrutalism"] .saya-status-box {
+  padding: 13px 14px;
+  border-radius: var(--nb-radius-sm);
+  background: var(--surface-2);
+  border: 2px solid var(--nb-ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .saya-status-box.is-aktif {
+  background: var(--nb-tint-mint);
+}
+
+/* Pengaturan Terpadu */
+html[data-tema="neobrutalism"] .pengaturan-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html[data-tema="neobrutalism"] .pengaturan-hero {
+  position: relative;
+  margin-top: 8px;
+  background: var(--nb-tint-pink) !important;
+  border: var(--nb-border) solid var(--nb-ink);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-md);
+  padding: 15px;
+}
+html[data-tema="neobrutalism"] .pengaturan-hero__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .pengaturan-hero__judul {
+  margin: 0;
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .pengaturan-hero__sub {
+  margin: 3px 0 0;
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .pengaturan-status {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  background: var(--nb-tint-mint);
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 900;
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .pengaturan-blok {
+  background: var(--surface);
+  border: var(--nb-border) solid var(--nb-ink);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-md);
+  padding: var(--nb-card-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .pengaturan-blok__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid var(--nb-ink);
+  padding-bottom: 8px;
+}
+html[data-tema="neobrutalism"] .pengaturan-blok__head h3 {
+  margin: 0;
+  font-size: var(--nb-fs-base);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .pengaturan-seg-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .pengaturan-seg-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  box-shadow: var(--nb-shadow-xs);
+  padding: 9px 6px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .pengaturan-seg-btn.is-active {
+  background: var(--nb-yellow);
+  color: #141414;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .pengaturan-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .pengaturan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+html[data-tema="neobrutalism"] .pengaturan-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+html[data-tema="neobrutalism"] .pengaturan-sublabel {
+  display: block;
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .pengaturan-kurs-info {
+  background: var(--surface-2);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .pengaturan-kurs-row,
+html[data-tema="neobrutalism"] .pengaturan-kurs-manual,
+html[data-tema="neobrutalism"] .pengaturan-anggaran-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-tema="neobrutalism"] .pengaturan-kurs-manual input,
+html[data-tema="neobrutalism"] .pengaturan-anggaran-form input {
+  flex: 1 1 140px;
+  padding: 8px 10px;
+}
+html[data-tema="neobrutalism"] .pengaturan-toggle-card {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  box-shadow: var(--nb-shadow-xs);
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  font-size: var(--nb-fs-sm);
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .pengaturan-toggle-card.is-on {
+  background: var(--nb-tint-mint);
+}
+html[data-tema="neobrutalism"] .pengaturan-uji-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .pengaturan-switch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1.5px dashed var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .pengaturan-switch-row:last-of-type {
+  border-bottom: none;
+}
+
+/* Dokumen SPJ Hero & Ringkasan Solid */
+html[data-tema="neobrutalism"] .dok-spj-hero {
+  background: var(--nb-tint-yellow);
+  border: var(--nb-border) solid var(--nb-ink);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-md);
+  padding: var(--nb-card-pad);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__judul {
+  margin: 3px 0 0;
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__sub {
+  margin: 3px 0 0;
+  font-size: var(--nb-fs-xs);
+  color: var(--muted);
+  font-weight: 700;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__ringkas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__box {
+  background: var(--surface);
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius-sm);
+  padding: 8px 9px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__box--masuk {
+  background: var(--nb-tint-mint);
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__box--keluar {
+  background: var(--nb-tint-red);
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__box span {
+  font-size: 0.65rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__box strong {
+  font-size: var(--nb-fs-sm);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html[data-tema="neobrutalism"] .dok-spj-hero__petunjuk {
+  margin: 0;
+  font-size: var(--nb-fs-xs);
+  font-weight: 700;
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .dok-spj-status {
+  margin: 0;
+  padding: 8px 10px;
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  font-size: var(--nb-fs-xs);
+  font-weight: 800;
+  background: var(--surface);
+}
+html[data-tema="neobrutalism"] .dok-spj-status--sukses {
+  background: var(--nb-tint-mint);
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .dok-spj-status--error {
+  background: var(--nb-tint-red);
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .dok-wimis-badge {
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1.5px solid var(--nb-ink);
+  background: var(--nb-tint-blue);
+  color: var(--text);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .dok-pelapor-box {
+  padding: 12px 14px;
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-tint-blue);
+  border: 2px solid var(--nb-ink);
+  margin-bottom: 16px;
+}
+html[data-tema="neobrutalism"] .dok-pelapor-box__label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 900;
+  color: var(--accent);
+}
+html[data-tema="neobrutalism"] .dok-peringatan-bukti {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-tint-yellow);
+  border: 2px solid var(--nb-ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .ringkasan-saldo__kartu {
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  background: var(--surface) !important;
+}
+html[data-tema="neobrutalism"] .ringkasan-saldo__kartu--masuk {
+  background: var(--nb-tint-mint) !important;
+  color: var(--masuk);
+}
+html[data-tema="neobrutalism"] .ringkasan-saldo__kartu--keluar {
+  background: var(--nb-tint-red) !important;
+  color: var(--keluar);
+}
+html[data-tema="neobrutalism"] .ringkasan-saldo__kartu--akhir {
+  background: var(--nb-tint-yellow) !important;
+}
+
+/* ==========================================================================
+   MODAL NEO-BRUTALISM SOLID & LAYAR AUTH APK
+   ========================================================================== */
+html[data-tema="neobrutalism"] .neo-modal-backdrop,
+html[data-tema="neobrutalism"] .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(14, 14, 14, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+html[data-tema="neobrutalism"] .neo-modal-box,
+html[data-tema="neobrutalism"] .neo-modal-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 3px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: 6px 6px 0 var(--nb-shadow-color) !important;
+  padding: 18px !important;
+}
+html[data-tema="neobrutalism"] .neo-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .neo-modal-head h3 {
+  margin: 0;
+  font-size: var(--nb-fs-lg);
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .neo-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .neo-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+html[data-tema="neobrutalism"] .lembar-detail-card {
+  background: var(--surface) !important;
+  border: 3px solid var(--nb-ink) !important;
+  box-shadow: 0 -4px 0 var(--nb-shadow-color) !important;
+}
+html[data-tema="neobrutalism"] .btn-pilihan-tambah {
+  background: var(--surface) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+}
+
+/* Layar Jembatan OAuth Google Drive untuk APK Android */
+html[data-tema="neobrutalism"] .apk-auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+}
+html[data-tema="neobrutalism"] .apk-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 3px solid var(--nb-ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--nb-shadow-color);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html[data-tema="neobrutalism"] .apk-auth-badge {
+  align-self: flex-start;
+  background: var(--nb-yellow);
+  color: #141414;
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .apk-auth-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .apk-auth-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+html[data-tema="neobrutalism"] .apk-auth-alert {
+  background: var(--nb-tint-red);
+  border: 2px solid var(--nb-ink);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+html[data-tema="neobrutalism"] .apk-auth-sukses {
+  background: var(--nb-tint-mint);
+  border: 2px solid var(--nb-ink);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-tema="neobrutalism"] .apk-auth-sukses-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .apk-auth-btn {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* ==========================================================================
+   SKALA PROPORSIONAL LAYAR KECIL (390px -> 320px)
+   Struktur & jumlah kolom tetap IDENTIK; hanya ukuran font & kotak menyusut serasi.
+   ========================================================================== */
+@media (max-width: 400px) {
+  html[data-tema="neobrutalism"] {
+    --nb-pad: 11px;
+    --nb-card-pad: 12px;
+    --nb-gap: 9px;
+    --nb-border: 2px;
+    --nb-border-thin: 2px;
+    --nb-shadow-sm: 2.5px 2.5px 0 var(--nb-shadow-color);
+    --nb-shadow-md: 3px 3px 0 var(--nb-shadow-color);
+    --nb-radius: 10px;
+    --nb-radius-sm: 8px;
+    --nb-fs-xs: 0.68rem;
+    --nb-fs-sm: 0.77rem;
+    --nb-fs-base: 0.86rem;
+    --nb-fs-lg: 1.02rem;
+    --nb-fs-xl: 1.32rem;
+  }
+}
+
+@media (max-width: 350px) {
+  html[data-tema="neobrutalism"] {
+    font-size: 13.4px;
+    --nb-pad: 8px;
+    --nb-card-pad: 10px;
+    --nb-gap: 7px;
+    --nb-shadow-xs: 1.5px 1.5px 0 var(--nb-shadow-color);
+    --nb-shadow-sm: 2px 2px 0 var(--nb-shadow-color);
+    --nb-shadow-md: 2.5px 2.5px 0 var(--nb-shadow-color);
+    --nb-fs-xs: 0.64rem;
+    --nb-fs-sm: 0.73rem;
+    --nb-fs-base: 0.82rem;
+    --nb-fs-lg: 0.96rem;
+    --nb-fs-xl: 1.2rem;
+  }
+
+  html[data-tema="neobrutalism"] .topbar {
+    padding: 8px 8px 10px;
+  }
+  html[data-tema="neobrutalism"] .topbar-profil-btn {
+    padding: 6px 8px;
+    gap: 7px;
+  }
+  html[data-tema="neobrutalism"] .topbar-profil-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.78rem;
+  }
+  html[data-tema="neobrutalism"] .pilih-bulan .btn-ikon {
+    height: 32px;
+    padding: 0 7px;
+  }
+  html[data-tema="neobrutalism"] .stat-bulan {
+    padding: 6px 6px;
+  }
+  html[data-tema="neobrutalism"] .riwayat-subtabs {
+    gap: 5px;
+  }
+  html[data-tema="neobrutalism"] .riwayat-subtab {
+    padding: 7px 4px !important;
+    font-size: 0.7rem !important;
+  }
+  html[data-tema="neobrutalism"] .balances {
+    gap: 7px;
+  }
+  html[data-tema="neobrutalism"] .balance {
+    padding: 9px;
+  }
+  html[data-tema="neobrutalism"] .hari-overview-btn {
+    padding: 9px 10px;
+  }
+  html[data-tema="neobrutalism"] .hari-overview-metrik {
+    gap: 5px;
+  }
+  html[data-tema="neobrutalism"] .hari-overview-metrik > div {
+    padding: 4px 5px;
+  }
+  html[data-tema="neobrutalism"] .aset-ticker-grid,
+  html[data-tema="neobrutalism"] .pengaturan-grid-2,
+  html[data-tema="neobrutalism"] .riwayat-filter-grid {
+    gap: 7px;
+  }
+  html[data-tema="neobrutalism"] .aset-ticker-item {
+    padding: 7px 8px;
+  }
+  html[data-tema="neobrutalism"] .saya-peluncur {
+    column-gap: 6px !important;
+  }
+  html[data-tema="neobrutalism"] .saya-app-nama {
+    font-size: 0.7rem !important;
+  }
+  html[data-tema="neobrutalism"] .saya-app-status {
+    font-size: 0.62rem !important;
+  }
+  html[data-tema="neobrutalism"] .nav-item {
+    font-size: 0.66rem;
+  }
+}
+
+/* ==========================================================================
+   CETAK DOKUMEN SPJ RESMI — TETAP KERTAS PUTIH BERSIH
+   ========================================================================== */
+@media print {
+  html[data-tema="neobrutalism"],
+  html[data-tema="neobrutalism"] body,
+  html[data-tema="neobrutalism"] .card,
+  html[data-tema="neobrutalism"] .printable-report {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html[data-tema="neobrutalism"] .topbar,
+  html[data-tema="neobrutalism"] .navbar,
+  html[data-tema="neobrutalism"] .sidebar,
+  html[data-tema="neobrutalism"] .no-print {
+    display: none !important;
+  }
+}

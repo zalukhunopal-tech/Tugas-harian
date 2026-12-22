@@ -7,6 +7,7 @@ import { PresetBarang } from "../lib/basisDataUmur";
 import { FORM_PENYUSUTAN_AWAL, FormPenyusutan, formDariItem, galatForm, itemDariForm, terapkanPreset } from "../lib/penyusutan";
 import { FormDepresiasi } from "./FormDepresiasi";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 
 /** Tiga cara dialog dibuka: tawaran otomatis setelah pembelian dicatat, tambah manual, atau ubah barang yang sudah dipantau. */
 export type ModeDialogDepresiasi =
@@ -145,14 +146,19 @@ export const DialogDepresiasi: React.FC<DialogDepresiasiProps> = ({ mode, daftar
               {mode.jenis === "manual" && (
                 <div className="penyusutan-kolom penyusutan-kolom--penuh dep-ambil">
                   <label htmlFor="dep-ambil-transaksi">Ambil dari pengeluaran yang sudah dicatat (opsional)</label>
-                  <select id="dep-ambil-transaksi" value={transaksiDipilih?.id ?? ""} onChange={(e) => pilihTransaksi(e.target.value)}>
-                    <option value="">Isi sendiri</option>
-                    {pengeluaranTerbaru.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.tanggal} · {t.deskripsi || t.kategori} · {formatRupiah(t.jumlah)}
-                      </option>
-                    ))}
-                  </select>
+                  <PilihanNeo
+                    id="dep-ambil-transaksi"
+                    ariaLabel="Ambil dari pengeluaran yang sudah dicatat"
+                    value={transaksiDipilih?.id ?? ""}
+                    options={[
+                      { value: "", label: "Isi sendiri" },
+                      ...pengeluaranTerbaru.map((t) => ({
+                        value: t.id,
+                        label: `${t.tanggal} · ${t.deskripsi || t.kategori} · ${formatRupiah(t.jumlah)}`,
+                      })),
+                    ]}
+                    onChange={pilihTransaksi}
+                  />
                 </div>
               )}
               <FormDepresiasi

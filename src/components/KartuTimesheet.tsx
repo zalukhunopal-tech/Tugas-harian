@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { PilihanNeo } from "./PilihanNeo";
 import { DataKegiatan, ProfilPelapor, Transaksi } from "../types";
 import { cariFolderKeuangan, ambilIsiFolderKeuangan, GDriveFileInfo, KeuanganDriveContents } from "../lib/gdriveSync";
 import { getAccessToken } from "../lib/googleAuth";
@@ -311,21 +312,22 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
       </div>
 
       {berkas.length > 0 && (
-        <label className="kartu-timesheet__field kartu-timesheet__pilih">
+        <div className="kartu-timesheet__field kartu-timesheet__pilih">
           <span>Pakai file lain</span>
-          <select
+          <PilihanNeo
+            ariaLabel="Pilih file timesheet"
             value={kegiatan.timesheetId ?? ""}
             disabled={sibuk}
-            onChange={(e) => e.target.value && hubungkan(e.target.value)}
-          >
-            <option value="">{adaFile ? "Ganti file timesheet…" : "Pilih file timesheet…"}</option>
-            {berkas.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            placeholder={adaFile ? "Ganti file timesheet…" : "Pilih file timesheet…"}
+            options={[
+              { value: "", label: adaFile ? "Ganti file timesheet…" : "Pilih file timesheet…" },
+              ...berkas.map((f) => ({ value: f.id, label: f.name })),
+            ]}
+            onChange={(val) => {
+              if (val) void hubungkan(val);
+            }}
+          />
+        </div>
       )}
 
       {!siap && <p className="kartu-timesheet__catatan">Masuk ke akun Google di tab Saya untuk menarik atau membuat file timesheet.</p>}

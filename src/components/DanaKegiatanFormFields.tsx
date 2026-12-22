@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 import { Car, CornerDownRight, Folder, Hotel, House, MapPin, Package, Users, Utensils } from "lucide-react";
 import {
   DataKegiatan,
@@ -942,11 +943,20 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </button>
           </div>
 
-          <select
+          <PilihanNeo
             id="pilih-kegiatan-id"
+            ariaLabel="Kaitan Kegiatan Lapangan"
             value={kegiatanId}
-            onChange={(e) => {
-              const val = e.target.value;
+            placeholder="-- Pilih Kegiatan dari Daftar --"
+            options={[
+              { value: "", label: "-- Pilih Kegiatan dari Daftar --" },
+              ...daftarPilihan.map((k) => ({
+                value: k.id,
+                label: `${k.nama} (${k.lokasi || "Lokasi tidak dicatat"} • ${k.tanggalMulai} s.d ${k.tanggalSelesai})`,
+              })),
+              { value: "__buat_baru__", label: "+ Tambah / Buat Kegiatan Baru..." },
+            ]}
+            onChange={(val) => {
               if (val === "__buat_baru__") {
                 setModalKegiatanBaru(true);
               } else {
@@ -957,16 +967,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 }
               }
             }}
-            style={{ width: "100%", padding: "8px 10px", fontSize: "0.85rem" }}
-          >
-            <option value="">-- Pilih Kegiatan dari Daftar --</option>
-            {daftarPilihan.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.nama} ({k.lokasi || "Lokasi tidak dicatat"} • {k.tanggalMulai} s.d {k.tanggalSelesai})
-              </option>
-            ))}
-            <option value="__buat_baru__">+ Tambah / Buat Kegiatan Baru...</option>
-          </select>
+          />
 
           {infoKegiatan}
         </div>
@@ -1015,18 +1016,13 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <label htmlFor="jenis-bukti-select" style={{ fontSize: "0.8rem", fontWeight: 700 }}>
               Jenis Bukti Transaksi:
             </label>
-            <select
+            <PilihanNeo
               id="jenis-bukti-select"
+              ariaLabel="Jenis Bukti Transaksi"
               value={jenisBukti}
-              onChange={(e) => onUpdateJenisBukti(e.target.value as JenisBukti)}
-              style={{ width: "100%", padding: "8px", fontSize: "0.84rem" }}
-            >
-              {DAFTAR_JENIS_BUKTI.map((jb) => (
-                <option key={jb} value={jb}>
-                  {jb}
-                </option>
-              ))}
-            </select>
+              options={DAFTAR_JENIS_BUKTI.map((jb) => ({ value: jb, label: jb }))}
+              onChange={(v) => onUpdateJenisBukti(v as JenisBukti)}
+            />
           </div>
 
           <div className="field">

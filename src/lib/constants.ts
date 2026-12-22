@@ -290,8 +290,20 @@ const fmtRupiah = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
-export function formatRupiah(n: number): string {
+import { formatUangPreferensi, muatPreferensiAplikasi } from "./preferensiAplikasi";
+
+/** Selalu memformat dalam Rupiah Indonesia (dipakai untuk laporan resmi SPJ, PDF, dan dokumen Word). */
+export function formatRupiahIdr(n: number): string {
   return fmtRupiah.format(Math.round(Number(n) || 0));
+}
+
+export function formatRupiah(n: number, opsi?: { ringkas?: boolean; paksaIdr?: boolean }): string {
+  const pref = muatPreferensiAplikasi();
+  const pakaiRingkas = Boolean(opsi?.ringkas);
+  if (opsi?.paksaIdr || (pref.mataUang === "IDR" && !pakaiRingkas)) {
+    return fmtRupiah.format(Math.round(Number(n) || 0));
+  }
+  return formatUangPreferensi(n, { preferensi: pref, ringkas: pakaiRingkas });
 }
 
 export function formatAngka(n: number): string {

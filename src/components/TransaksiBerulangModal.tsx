@@ -4,6 +4,7 @@ import { KATEGORI, METODE_BAYAR, formatRupiah, hariIni, labelKategori } from "..
 import { buatId } from "../lib/storage";
 import { apakahJatuhTempo, buatTransaksiDariBerulang, hitungTanggalBerikutnya, formatTanggalIso, tanggalJadwalSaatIni } from "../lib/transaksiBerulang";
 import { Simbol } from "./Simbol";
+import { PilihanNeo } from "./PilihanNeo";
 import { Repeat, Pause, Pencil, Trash2, Banknote, House, Wifi, Clapperboard } from "lucide-react";
 
 interface TransaksiBerulangModalProps {
@@ -617,16 +618,18 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {/* Frekuensi Pengulangan */}
             <div className="form-group" style={{ marginBottom: "12px" }}>
               <label htmlFor="modal-frekuensi">Frekuensi Pengulangan</label>
-              <select
+              <PilihanNeo
                 id="modal-frekuensi"
+                ariaLabel="Frekuensi Pengulangan"
                 value={frekuensi}
-                onChange={(e) => setFrekuensi(e.target.value as FrekuensiBerulang)}
-              >
-                <option value="bulanan">Bulanan (Setiap Bulan)</option>
-                <option value="mingguan">Mingguan (Setiap Minggu)</option>
-                <option value="harian">Harian (Setiap Hari)</option>
-                <option value="tahunan">Tahunan (Setiap Tahun)</option>
-              </select>
+                options={[
+                  { value: "bulanan", label: "Bulanan (Setiap Bulan)" },
+                  { value: "mingguan", label: "Mingguan (Setiap Minggu)" },
+                  { value: "harian", label: "Harian (Setiap Hari)" },
+                  { value: "tahunan", label: "Tahunan (Setiap Tahun)" },
+                ]}
+                onChange={(v) => setFrekuensi(v as FrekuensiBerulang)}
+              />
             </div>
 
             {/* Hari dalam bulan bila bulanan */}
@@ -648,19 +651,21 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {frekuensi === "mingguan" && (
               <div className="form-group" style={{ marginBottom: "12px" }}>
                 <label htmlFor="modal-hari-minggu">Jatuh Tempo Tiap Hari</label>
-                <select
+                <PilihanNeo
                   id="modal-hari-minggu"
-                  value={hariDalamMinggu}
-                  onChange={(e) => setHariDalamMinggu(Number(e.target.value))}
-                >
-                  <option value={1}>Senin</option>
-                  <option value={2}>Selasa</option>
-                  <option value={3}>Rabu</option>
-                  <option value={4}>Kamis</option>
-                  <option value={5}>Jumat</option>
-                  <option value={6}>Sabtu</option>
-                  <option value={0}>Minggu</option>
-                </select>
+                  ariaLabel="Jatuh Tempo Tiap Hari"
+                  value={String(hariDalamMinggu)}
+                  options={[
+                    { value: "1", label: "Senin" },
+                    { value: "2", label: "Selasa" },
+                    { value: "3", label: "Rabu" },
+                    { value: "4", label: "Kamis" },
+                    { value: "5", label: "Jumat" },
+                    { value: "6", label: "Sabtu" },
+                    { value: "0", label: "Minggu" },
+                  ]}
+                  onChange={(v) => setHariDalamMinggu(Number(v))}
+                />
               </div>
             )}
 
@@ -668,32 +673,24 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" }}>
               <div className="form-group">
                 <label htmlFor="modal-kategori">Kategori</label>
-                <select
+                <PilihanNeo
                   id="modal-kategori"
+                  ariaLabel="Kategori"
                   value={kategori}
-                  onChange={(e) => setKategori(e.target.value)}
-                >
-                  {daftarKategori.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
+                  options={daftarKategori.map((k) => ({ value: k, label: k }))}
+                  onChange={setKategori}
+                />
               </div>
 
               <div className="form-group">
                 <label htmlFor="modal-metode">Metode Bayar</label>
-                <select
+                <PilihanNeo
                   id="modal-metode"
+                  ariaLabel="Metode Bayar"
                   value={metode}
-                  onChange={(e) => setMetode(e.target.value)}
-                >
-                  {METODE_BAYAR.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  options={METODE_BAYAR.map((m) => ({ value: m, label: m }))}
+                  onChange={setMetode}
+                />
               </div>
             </div>
 

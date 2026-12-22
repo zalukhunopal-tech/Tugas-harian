@@ -54,7 +54,9 @@ import {
 } from "../lib/prasyaratDokumen";
 import { ingatStaf, kategoriBolehPenerima } from "../lib/penerimaManfaat";
 import { normalisasiJenisBukti } from "../lib/constants";
-import { cekKetentuanTransaksi } from "../lib/ketentuanKegiatan";
+import { cekKetentuanTransaksi, ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
+import { PilihanNeo } from "./PilihanNeo";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { cariKegiatanSama, satukanKegiatanKembar } from "../lib/kegiatanSama";
 import { KotakDepresiasi } from "./KotakDepresiasi";
 import { FORM_PENYUSUTAN_AWAL, FormPenyusutan, formDariItem, galatForm as galatPenyusutan, itemDariForm } from "../lib/penyusutan";
@@ -1072,27 +1074,80 @@ export const TambahView: React.FC<TambahViewProps> = ({
     () => [...satukanKegiatanKembar(daftarKegiatan).daftar].sort((x, y) => (x.tanggalMulai < y.tanggalMulai ? 1 : -1)),
     [daftarKegiatan]
   );
+  const statusKlaimForm = useMemo(() => {
+    if (dana !== "Dana Kegiatan" || modeTransaksi === "pindah_dana") return null;
+    return ringkasStatusKlaimKegiatan(
+      {
+        dana,
+        jenis: modeTransaksi === "pemasukan" ? "pemasukan" : "pengeluaran",
+        kategori: modeTransaksi === "pemasukan" ? "Dana Kegiatan" : kategori,
+        jumlah: Number(jumlah) || 0,
+        kaitan,
+        kegiatanId,
+        bukti,
+        detailKegiatan: {
+          ...detailBertahap,
+          kegiatanId: kegiatanId || undefined,
+        },
+      },
+      kegiatanTerpilih
+    );
+  }, [dana, modeTransaksi, kategori, jumlah, kaitan, kegiatanId, bukti, detailBertahap, kegiatanTerpilih]);
+
+  const blokPrasyaratKlaim = statusKlaimForm ? (
+    <div
+      className={`spj-prasyarat-card${statusKlaimForm.siapKlaim ? " is-siap" : " is-kurang"}`}
+      data-testid="kartu-prasyarat-klaim"
+    >
+      <div className="spj-prasyarat-card__head">
+        <div>
+          <span className="spj-prasyarat-card__eyebrow">
+            {modeTransaksi === "pemasukan" ? "PRASYARAT PEMASUKAN DANA KEGIATAN" : "PRASYARAT & BUKTI KLAIM SPJ"}
+          </span>
+          <strong className="spj-prasyarat-card__judul">
+            {statusKlaimForm.siapKlaim
+              ? "Bukti & prasyarat klaim sudah lengkap"
+              : "Lengkapi bukti berikut agar dapat diklaim di Dokumen SPJ"}
+          </strong>
+        </div>
+        <span className={`stempel-pop ${statusKlaimForm.siapKlaim ? "stempel-pop--mint" : "stempel-pop--kuning"}`}>
+          {statusKlaimForm.siapKlaim
+            ? "SIAP KLAIM"
+            : `PRASYARAT ${statusKlaimForm.terpenuhi}/${statusKlaimForm.totalWajib}`}
+        </span>
+      </div>
+      <ul className="spj-prasyarat-list">
+        {statusKlaimForm.butir.map((b, idx) => (
+          <li key={idx} className={`spj-prasyarat-item${b.terpenuhi ? " is-ok" : " is-wajib"}`}>
+            <span className="spj-prasyarat-status">{b.terpenuhi ? "ADA" : "WAJIB"}</span>
+            <span className="spj-prasyarat-teks">{b.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+
   const blokJudulKegiatan = (
     <div className="field f-judul-kegiatan" data-testid="judul-kegiatan">
       <label htmlFor="judul-kegiatan">Nama / Judul Kegiatan</label>
       {kegiatanUntukDipilih.length > 0 && (
-        <select
+        <PilihanNeo
           id="pilih-kegiatan-ada"
-          aria-label="Pilih kegiatan yang sudah ada"
+          ariaLabel="Pilih kegiatan yang sudah ada"
           value={kegiatanBerjudulSama && kegiatanBerjudulSama.nama === kaitan ? kegiatanBerjudulSama.id : ""}
-          onChange={(e) => {
-            const dipilih = kegiatanUntukDipilih.find((k) => k.id === e.target.value);
+          placeholder="Pilih kegiatan yang sudah ada…"
+          options={[
+            { value: "", label: "Pilih kegiatan yang sudah ada…" },
+            ...kegiatanUntukDipilih.map((k) => ({
+              value: k.id,
+              label: `${k.nama.length > 90 ? `${k.nama.slice(0, 90)}…` : k.nama}${k.timesheetId ? " • timesheet" : ""}`,
+            })),
+          ]}
+          onChange={(val) => {
+            const dipilih = kegiatanUntukDipilih.find((k) => k.id === val);
             if (dipilih) setKaitan(dipilih.nama);
           }}
-        >
-          <option value="">Pilih kegiatan yang sudah ada…</option>
-          {kegiatanUntukDipilih.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.nama.length > 90 ? `${k.nama.slice(0, 90)}…` : k.nama}
-              {k.timesheetId ? " • timesheet" : ""}
-            </option>
-          ))}
-        </select>
+        />
       )}
       <textarea
         id="judul-kegiatan"
@@ -1162,7 +1217,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   type="button"
                   className="kategori-ubin"
                   aria-pressed={isSelected}
-                  onClick={() => setKategori(kat)}
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setKategori(kat);
+                  }}
                   style={{ "--warna": info.warna } as React.CSSProperties}
                 >
                   <span className="kategori-ubin__ikon" aria-hidden="true">
@@ -1194,30 +1252,23 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const blokTargetTabungan = (
     <>
       {modeTransaksi !== "pindah_dana" && kategori === "Tabungan" && daftarTargetTabungan && daftarTargetTabungan.length > 0 && (
-        <div
-          className="field f-target"
-          style={{
-            background: "rgba(16, 185, 129, 0.08)",
-            padding: "12px",
-            borderRadius: "12px",
-            border: "1px solid rgba(16, 185, 129, 0.25)",
-          }}
-        >
-          <label htmlFor="target-tabungan" style={{ color: "#10b981", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px" }}>
+        <div className="field f-target tf-target-card">
+          <label htmlFor="target-tabungan" className="tf-target-card__label">
             <span><Simbol e="🎯" /></span> Alokasikan ke Target Tabungan:
           </label>
-          <select
+          <PilihanNeo
             id="target-tabungan"
+            ariaLabel="Alokasikan ke Target Tabungan"
             value={targetTabunganId}
-            onChange={(e) => setTargetTabunganId(e.target.value)}
-          >
-            <option value="">-- Tabungan Umum (Semua Target) --</option>
-            {daftarTargetTabungan.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nama} (Target: {formatRupiah(t.targetJumlah)})
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "-- Tabungan Umum (Semua Target) --" },
+              ...daftarTargetTabungan.map((t) => ({
+                value: t.id,
+                label: `${t.nama} (Target: ${formatRupiah(t.targetJumlah)})`,
+              })),
+            ]}
+            onChange={setTargetTabunganId}
+          />
           <span className="help" style={{ fontSize: "0.76rem", margin: "4px 0 0" }}>
             Nominal transaksi ini akan otomatis menambahkan progres capaian target tabungan yang dipilih.
           </span>
@@ -1263,7 +1314,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   key={idx}
                   type="button"
                   className={`tf-chip${isActive ? " tf-chip--active" : ""}`}
-                  onClick={() => setJumlah(String(k.nominal))}
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setJumlah(String(k.nominal));
+                  }}
                 >
                   {formatRupiah(k.nominal)} ({k.label})
                 </button>
@@ -1278,17 +1332,13 @@ export const TambahView: React.FC<TambahViewProps> = ({
     <>
       <div className="field f-metode">
         <label htmlFor="metode">Metode bayar</label>
-        <select
+        <PilihanNeo
           id="metode"
+          ariaLabel="Metode bayar"
           value={metode}
-          onChange={(e) => setMetode(e.target.value)}
-        >
-          {METODE_BAYAR.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
+          options={METODE_BAYAR.map((m) => ({ value: m, label: m }))}
+          onChange={setMetode}
+        />
       </div>
     </>
   );
@@ -1677,6 +1727,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           onPilih={pindahKeLangkah}
           onTampilkanSemua={() => aturIsiBertahap(false)}
         />
+        {blokPrasyaratKlaim}
 
         {langkah === "kegiatan" && renderDanaKegiatan("kegiatan", lanjutLangkah)}
 
@@ -2214,6 +2265,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     value="pengeluaran"
                     checked={modeTransaksi === "pengeluaran"}
                     onChange={() => {
+                      mainkanUmpanBalik("ketuk");
                       setModeTransaksi("pengeluaran");
                       setJenis("pengeluaran");
                     }}
@@ -2227,6 +2279,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     value="pemasukan"
                     checked={modeTransaksi === "pemasukan"}
                     onChange={() => {
+                      mainkanUmpanBalik("ketuk");
                       setModeTransaksi("pemasukan");
                       setJenis("pemasukan");
                     }}
@@ -2239,7 +2292,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     name="modeTransaksi"
                     value="pindah_dana"
                     checked={modeTransaksi === "pindah_dana"}
-                    onChange={() => setModeTransaksi("pindah_dana")}
+                    onChange={() => {
+                      mainkanUmpanBalik("ketuk");
+                      setModeTransaksi("pindah_dana");
+                    }}
                   />
                   <span>Pindah Dana</span>
                 </label>
@@ -2255,23 +2311,26 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 <div className="tf-pindah-card__row">
                   <div className="tf-pindah-card__col">
                     <label htmlFor="dana-asal">Dari (Keluar)</label>
-                    <select
+                    <PilihanNeo
                       id="dana-asal"
+                      ariaLabel="Dari (Keluar)"
                       value={danaAsal}
-                      onChange={(e) => {
-                        const asal = e.target.value as NamaDana;
+                      options={[
+                        { value: "Dana Pribadi", label: "Dana Pribadi" },
+                        { value: "Dana Kegiatan", label: "Dana Kegiatan" },
+                      ]}
+                      onChange={(val) => {
+                        const asal = val as NamaDana;
                         setDanaAsal(asal);
                         setDanaTujuan(asal === "Dana Pribadi" ? "Dana Kegiatan" : "Dana Pribadi");
                       }}
-                    >
-                      <option value="Dana Pribadi">Dana Pribadi</option>
-                      <option value="Dana Kegiatan">Dana Kegiatan</option>
-                    </select>
+                    />
                   </div>
                   <button
                     type="button"
                     className="btn-secondary tf-swap-btn"
                     onClick={() => {
+                      mainkanUmpanBalik("ketuk");
                       const temp = danaAsal;
                       setDanaAsal(danaTujuan);
                       setDanaTujuan(temp);
@@ -2283,42 +2342,50 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   </button>
                   <div className="tf-pindah-card__col">
                     <label htmlFor="dana-tujuan">Ke (Masuk)</label>
-                    <select
+                    <PilihanNeo
                       id="dana-tujuan"
+                      ariaLabel="Ke (Masuk)"
                       value={danaTujuan}
-                      onChange={(e) => {
-                        const tujuan = e.target.value as NamaDana;
+                      options={[
+                        { value: "Dana Pribadi", label: "Dana Pribadi" },
+                        { value: "Dana Kegiatan", label: "Dana Kegiatan" },
+                      ]}
+                      onChange={(val) => {
+                        const tujuan = val as NamaDana;
                         setDanaTujuan(tujuan);
                         setDanaAsal(tujuan === "Dana Pribadi" ? "Dana Kegiatan" : "Dana Pribadi");
                       }}
-                    >
-                      <option value="Dana Pribadi">Dana Pribadi</option>
-                      <option value="Dana Kegiatan">Dana Kegiatan</option>
-                    </select>
+                    />
                   </div>
                 </div>
               </div>
             ) : (
               <div className="field f-dana tf-dana-switch">
-                <span className="tf-dana-switch__label">Sumber Dana</span>
+                <span className="tf-dana-switch__label">Sumber Dana · Pilih Kas Pribadi atau Kegiatan (SPJ)</span>
                 <div className="tf-dana-pills" role="group" aria-label="Sumber Dana">
                   <button
                     type="button"
-                    className={`tf-dana-pill${dana === "Dana Pribadi" ? " tf-dana-pill--active" : ""}`}
+                    className={`tf-dana-pill tf-dana-pill--pribadi${dana === "Dana Pribadi" ? " tf-dana-pill--active" : ""}`}
                     aria-pressed={dana === "Dana Pribadi"}
-                    onClick={() => setDana("Dana Pribadi")}
+                    onClick={() => {
+                      mainkanUmpanBalik("ketuk");
+                      setDana("Dana Pribadi");
+                    }}
                   >
                     <span><Simbol e="👤" /></span>
                     <span>Dana Pribadi</span>
                   </button>
                   <button
                     type="button"
-                    className={`tf-dana-pill${dana === "Dana Kegiatan" ? " tf-dana-pill--active" : ""}`}
+                    className={`tf-dana-pill tf-dana-pill--kegiatan${dana === "Dana Kegiatan" ? " tf-dana-pill--active" : ""}`}
                     aria-pressed={dana === "Dana Kegiatan"}
-                    onClick={() => setDana("Dana Kegiatan")}
+                    onClick={() => {
+                      mainkanUmpanBalik("ketuk");
+                      setDana("Dana Kegiatan");
+                    }}
                   >
                     <span><Simbol e="📋" /></span>
-                    <span>Dana Kegiatan</span>
+                    <span>Dana Kegiatan (SPJ)</span>
                   </button>
                 </div>
                 <select
@@ -2337,46 +2404,51 @@ export const TambahView: React.FC<TambahViewProps> = ({
           </div>
 
           {!editTransaksi && modeTransaksi === "pengeluaran" && (
-            <div className="tf-scan-strip" aria-label="Isi cepat pengeluaran dari foto struk">
-              <div className="tf-scan-strip__info">
-                <span className="tf-scan-strip__judul">Isi cepat dari struk</span>
-                <span className="tf-scan-strip__sub">
-                  Foto langsung lewat kamera bawaan HP atau pilih hasil scan dari galeri
-                </span>
+            <div className="tf-scan-strip kartu-struk" aria-label="Isi cepat pengeluaran dari foto struk">
+              <div className="tf-scan-strip__baris">
+                <div className="tf-scan-strip__info">
+                  <span className="tf-scan-strip__judul">Isi cepat dari struk</span>
+                  <span className="tf-scan-strip__sub">
+                    Foto langsung lewat kamera bawaan HP atau pilih hasil scan dari galeri
+                  </span>
+                </div>
+                <div className="tf-scan-strip__aksi">
+                  <label className="tf-scan-strip__btn tf-scan-strip__btn--utama">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      style={{ display: "none" }}
+                      disabled={memuatScan}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleProsesFileStruk(file);
+                      }}
+                    />
+                    <Camera size={15} strokeWidth={2.4} aria-hidden="true" />
+                    <span>Kamera HP</span>
+                  </label>
+                  <label className="tf-scan-strip__btn">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      disabled={memuatScan}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleProsesFileStruk(file);
+                      }}
+                    />
+                    <ImageIcon size={15} strokeWidth={2.4} aria-hidden="true" />
+                    <span>Galeri</span>
+                  </label>
+                </div>
               </div>
-              <div className="tf-scan-strip__aksi">
-                <label className="tf-scan-strip__btn tf-scan-strip__btn--utama">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    style={{ display: "none" }}
-                    disabled={memuatScan}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void handleProsesFileStruk(file);
-                    }}
-                  />
-                  <Camera size={15} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Kamera HP</span>
-                </label>
-                <label className="tf-scan-strip__btn">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    disabled={memuatScan}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void handleProsesFileStruk(file);
-                    }}
-                  />
-                  <ImageIcon size={15} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Galeri</span>
-                </label>
-              </div>
+              <svg className="gerigi-struk" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0 H240 V4 L230 11 L220 4 L210 11 L200 4 L190 11 L180 4 L170 11 L160 4 L150 11 L140 4 L130 11 L120 4 L110 11 L100 4 L90 11 L80 4 L70 11 L60 4 L50 11 L40 4 L30 11 L20 4 L10 11 L0 4 Z" />
+              </svg>
             </div>
           )}
 
@@ -2404,9 +2476,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 {blokTargetTabungan}
               </div>
 
-              {/* 3. Bagian Khusus Dana Kegiatan (SPJ, Detail Kategori, Upload Dokumen Pendukung) */}
+              {/* 3. Bagian Khusus Dana Kegiatan (Prasyarat Klaim SPJ, Detail Kategori, Upload Dokumen Pendukung) */}
               {dana === "Dana Kegiatan" && !penerimaanKegiatan && modeTransaksi !== "pindah_dana" && (
                 <>
+                  {blokPrasyaratKlaim}
                   {blokDanaKegiatanAtauKaitan}
                   {blokBukti}
                   <details
@@ -2434,22 +2507,23 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 </>
               )}
 
-              {/* 3b. Penerimaan Dana Kegiatan: Catatan & Bukti dalam Opsi Tambahan ringkas */}
+              {/* 3b. Penerimaan Dana Kegiatan: Prasyarat & Bukti Transfer langsung terlihat + catatan */}
               {penerimaanKegiatan && (
-                <details className="tf-more" open={Boolean(catatan.trim() || bukti.length > 0)}>
-                  <summary className="tf-more__summary">
-                    <span>Opsi Tambahan</span>
-                    <span className="tf-more__meta">
-                      {[catatan.trim() && "Catatan", bukti.length > 0 && `${bukti.length} bukti`]
-                        .filter(Boolean)
-                        .join(" · ") || "Catatan & bukti transfer"}
-                    </span>
-                  </summary>
-                  <div className="tf-more__body">
-                    {blokCatatan}
-                    {blokBukti}
-                  </div>
-                </details>
+                <>
+                  {blokPrasyaratKlaim}
+                  {blokBukti}
+                  <details className="tf-more" open={Boolean(catatan.trim())}>
+                    <summary className="tf-more__summary">
+                      <span>Catatan Penerimaan (Opsional)</span>
+                      <span className="tf-more__meta">
+                        {catatan.trim() ? "Catatan diisi" : "Nomor surat tugas / keterangan pencairan"}
+                      </span>
+                    </summary>
+                    <div className="tf-more__body">
+                      {blokCatatan}
+                    </div>
+                  </details>
+                </>
               )}
 
               {/* 3c. Dana Pribadi / Pindah Dana: Super Minimalis, opsi sekunder rapi dalam collapsible */}

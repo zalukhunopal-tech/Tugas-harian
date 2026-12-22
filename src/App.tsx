@@ -55,14 +55,19 @@ import {
 } from "./lib/storage";
 import { adalahPemasukanPerdiemOtomatis, cariPasanganPerdiem } from "./lib/perdiemOtomatis";
 import { apakahJatuhTempo, buatTransaksiDariBerulang, formatTanggalIso, tanggalJadwalSaatIni } from "./lib/transaksiBerulang";
-import { TOKOH_TEMA } from "./lib/tokohTema";
 import { useGesekMenu } from "./lib/useGesekMenu";
 import {
   koinDipakai,
-  ambilHargaCoinGecko,
   ambilHargaPasarLengkap,
   hargaBasi,
 } from "./lib/aset";
+import {
+  muatPreferensiAplikasi,
+  perbaruiPreferensiAplikasi,
+  terapkanPreferensiKeDokumen,
+  type PreferensiAplikasi,
+} from "./lib/preferensiAplikasi";
+import { mainkanUmpanBalik } from "./lib/umpanBalik";
 import {
   initAuth,
   googleSignIn,
@@ -173,10 +178,19 @@ export default function App() {
   const rutinBelumDicatat = daftarBerulang.filter((d) => apakahJatuhTempo(d, transaksi));
   const jumlahPerhatianDepresiasi = itemPerluPeringatan(pengaturan.penyusutan ?? [], hariIni()).length;
 
-  const [tema, setTema] = useState<TemaId>(() => (bacaStorage(TEMA_KEY, "jujutsu") as TemaId) || "jujutsu");
+  const [tema, setTema] = useState<TemaId>("neobrutalism");
   const [karakter, setKarakter] = useState<KarakterId>(
     () => (bacaStorage(KARAKTER_KEY, "gojo") as KarakterId) || "gojo"
   );
+  const [preferensi, setPreferensi] = useState<PreferensiAplikasi>(() => muatPreferensiAplikasi());
+  const preferensiRef = React.useRef<PreferensiAplikasi>(preferensi);
+  preferensiRef.current = preferensi;
+
+  const handleUbahPreferensi = useCallback((sebagian: Partial<PreferensiAplikasi>) => {
+    const baru = perbaruiPreferensiAplikasi(sebagian);
+    preferensiRef.current = baru;
+    setPreferensi(baru);
+  }, []);
 
   const [currentView, setCurrentView] = useState<ViewTab>("riwayat");
   // Menambah transaksi selalu untuk data sendiri: menekan + keluar dari tampilan keluarga.
@@ -252,11 +266,16 @@ export default function App() {
     return () => window.clearTimeout(jeda);
   }, [arahGeser, currentView]);
 
-  // Synchronize HTML attributes for theme and character
+  // Terapkan tema solid Neo-Brutalism, mode Siang/Malam/Sistem, bahasa, font & ukuran teks ke dokumen
   useEffect(() => {
-    document.documentElement.dataset.tema = tema;
-    tulisStorage(TEMA_KEY, tema);
-  }, [tema]);
+    terapkanPreferensiKeDokumen(preferensi);
+    tulisStorage(TEMA_KEY, "neobrutalism");
+    if (preferensi.modeTampilan !== "sistem" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => terapkanPreferensiKeDokumen(preferensiRef.current);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, [preferensi]);
 
   useEffect(() => {
     document.documentElement.dataset.karakter = karakter;
@@ -315,10 +334,7 @@ export default function App() {
     simpanHarga(baru);
   }, []);
 
-  // Update market prices (CoinGecko crypto + spot gold)
-  // Harga terbaru dan permintaan yang sedang berjalan disimpan di ref, supaya fungsi pembaruan tidak berganti identitas
-  // setiap kali harga berubah. Dulu efek tab Aset bergantung pada fungsi ini sehingga harga diambil ulang terus-menerus
-  // selama tab terbuka; CoinGecko lalu menolak (HTTP 429) dan nilai aset berhenti terbarui.
+  // Update market prices (multi-source: CoinGecko → jsDelivr Currency CDN → Coinbase)
   const hargaTerkiniRef = React.useRef(harga);
   hargaTerkiniRef.current = harga;
   const ambilHargaBerjalanRef = React.useRef<Promise<void> | null>(null);
@@ -326,13 +342,22 @@ export default function App() {
 
   const perbaruiHargaPasar = useCallback(async (paksa: boolean = true) => {
     if (ambilHargaBerjalanRef.current) return ambilHargaBerjalanRef.current;
-    if (!paksa && !hargaBasi(hargaTerkiniRef.current)) return;
+    const intervalMenit = preferensiRef.current.intervalHargaMenit;
+    if (!paksa && (intervalMenit === 0 || !hargaBasi(hargaTerkiniRef.current, Date.now(), intervalMenit))) return;
     const kerja = (async () => {
       setMemuatHarga(true);
       try {
         const koinList = koinDipakai(asetRef.current);
         const dataPasar = await ambilHargaPasarLengkap(koinList);
         const lama = hargaTerkiniRef.current;
+        const sebelumnya = {
+          emasJual: lama.emas?.jual,
+          emasBuyback: lama.emas?.buyback,
+          crypto: Object.fromEntries(
+            Object.entries(lama.crypto || {}).map(([k, v]) => [k, v.idr])
+          ),
+          waktu: lama.waktu || new Date().toISOString(),
+        };
         const hargaBaru: DataHarga = {
           ...lama,
           crypto: {
@@ -340,6 +365,8 @@ export default function App() {
             ...dataPasar.crypto,
           },
           emas: dataPasar.emas || lama.emas,
+          sumberPasar: dataPasar.sumberPasar || lama.sumberPasar,
+          sebelumnya: lama.waktu ? sebelumnya : lama.sebelumnya,
           waktu: new Date().toISOString(),
         };
         hargaTerkiniRef.current = hargaBaru;
@@ -349,8 +376,8 @@ export default function App() {
         console.warn("Gagal memperbarui harga pasar:", e?.message);
         setGalatHarga(
           /429/.test(String(e?.message))
-            ? "Penyedia harga sedang membatasi permintaan. Coba lagi beberapa menit lagi."
-            : "Harga pasar belum bisa dimuat. Periksa koneksi internet lalu coba lagi."
+            ? "Penyedia harga sedang membatasi permintaan. Coba lagi beberapa menit lagi atau gunakan Harga Manual."
+            : "Harga pasar belum bisa dimuat. Periksa koneksi internet lalu coba lagi atau atur Harga Manual."
         );
       } finally {
         setMemuatHarga(false);
@@ -366,13 +393,15 @@ export default function App() {
     void perbaruiHargaPasar(false);
   }, []);
 
-  // Saat tab Aset dibuka: perbarui sekali (bila basi), lalu tiap 30 menit dan setiap layar kembali aktif bila sudah basi.
+  // Saat tab Aset dibuka: perbarui sesuai interval pengaturan (15m / 30m / 1j) kecuali mode manual (0)
   useEffect(() => {
     if (currentView !== "aset") return;
+    const intervalMenit = preferensi.intervalHargaMenit;
+    if (intervalMenit === 0) return;
     void perbaruiHargaPasar(false);
     const interval = setInterval(() => {
       void perbaruiHargaPasar(true);
-    }, 30 * 60 * 1000);
+    }, intervalMenit * 60 * 1000);
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") void perbaruiHargaPasar(false);
     };
@@ -381,7 +410,7 @@ export default function App() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [currentView, perbaruiHargaPasar]);
+  }, [currentView, preferensi.intervalHargaMenit, perbaruiHargaPasar]);
 
   // ===== Google Drive Direct Synchronization & Auto-Sync =====
 
@@ -1734,6 +1763,7 @@ export default function App() {
     }
 
     perbaruiTransaksi(hasilTransaksi);
+    mainkanUmpanBalik("simpan");
     setEditTransaksi(null);
     setCurrentView("riwayat");
     jadwalkanAutoSync();
@@ -1790,6 +1820,7 @@ export default function App() {
     idsToHapus.forEach((hId) => tambahIdTerhapus(hId));
     const baru = transaksi.filter((t) => !idsToHapus.includes(t.id));
     perbaruiTransaksi(baru);
+    mainkanUmpanBalik("hapus");
     // Pantauan umur barang milik transaksi yang dihapus ikut dihapus.
     const penyusutanTersisa = (pengaturanRef.current.penyusutan ?? []).filter((x) => !x.transaksiId || !idsToHapus.includes(x.transaksiId));
     if (penyusutanTersisa.length !== (pengaturanRef.current.penyusutan ?? []).length) simpanDaftarPenyusutan(penyusutanTersisa);
@@ -1818,6 +1849,7 @@ export default function App() {
     });
 
     perbaruiTransaksi(baru);
+    mainkanUmpanBalik("sukses");
     jadwalkanAutoSync();
 
     const affectedKgIds = cariIdKegiatanTerdampak([target]);
@@ -1885,6 +1917,7 @@ export default function App() {
   const handleTambahAset = (item: AsetItem) => {
     const baru = [...aset, item];
     perbaruiAset(baru);
+    mainkanUmpanBalik("simpan");
     void autoSimpanAsetKeDrive(baru);
     if (item.jenis === "crypto" || item.jenis === "emas") {
       setTimeout(() => {
@@ -1896,6 +1929,7 @@ export default function App() {
   const handleUbahAset = (item: AsetItem) => {
     const baru = aset.map((a) => (a.id === item.id ? item : a));
     perbaruiAset(baru);
+    mainkanUmpanBalik("simpan");
     void autoSimpanAsetKeDrive(baru);
     if (item.jenis === "crypto" || item.jenis === "emas") {
       setTimeout(() => {
@@ -1907,6 +1941,7 @@ export default function App() {
   const handleHapusAset = (id: string) => {
     const baru = aset.filter((a) => a.id !== id);
     perbaruiAset(baru);
+    mainkanUmpanBalik("hapus");
     void autoSimpanAsetKeDrive(baru);
   };
 
@@ -1914,6 +1949,7 @@ export default function App() {
     const baru: DataHarga = {
       ...harga,
       manual: {
+        ...(harga.manual || {}),
         emas: {
           jual,
           buyback,
@@ -1921,6 +1957,50 @@ export default function App() {
         },
       },
       waktu: new Date().toISOString(),
+    };
+    perbaruiHargaState(baru);
+  };
+
+  const handleHapusHargaManualEmas = () => {
+    const manualLama = { ...(harga.manual || {}) };
+    delete manualLama.emas;
+    const baru: DataHarga = {
+      ...harga,
+      manual: Object.keys(manualLama).length > 0 ? manualLama : undefined,
+    };
+    perbaruiHargaState(baru);
+  };
+
+  const handleSimpanHargaManualKoin = (koinId: string, idr: number) => {
+    const baru: DataHarga = {
+      ...harga,
+      manual: {
+        ...(harga.manual || {}),
+        crypto: {
+          ...(harga.manual?.crypto || {}),
+          [koinId]: {
+            idr,
+            waktu: new Date().toISOString(),
+          },
+        },
+      },
+      waktu: new Date().toISOString(),
+    };
+    perbaruiHargaState(baru);
+  };
+
+  const handleHapusHargaManualKoin = (koinId: string) => {
+    const cryptoManual = { ...(harga.manual?.crypto || {}) };
+    delete cryptoManual[koinId];
+    const manualBaru = { ...(harga.manual || {}) };
+    if (Object.keys(cryptoManual).length > 0) {
+      manualBaru.crypto = cryptoManual;
+    } else {
+      delete manualBaru.crypto;
+    }
+    const baru: DataHarga = {
+      ...harga,
+      manual: Object.keys(manualBaru).length > 0 ? manualBaru : undefined,
     };
     perbaruiHargaState(baru);
   };
@@ -2061,21 +2141,6 @@ export default function App() {
 
   return (
     <>
-      {tema === "jujutsu" && (
-        <div
-          className="wallpaper-tokoh"
-          id="wallpaper-tokoh"
-          key={karakter}
-          aria-hidden="true"
-          style={{ "--wp": `url("${TOKOH_TEMA[karakter].wallpaper}")` } as React.CSSProperties}
-        >
-          <div className="wp-kabur" />
-          <div className="wp-gambar" />
-        </div>
-      )}
-      <div className="energi" id="energi" aria-hidden="true" />
-      <div className="pulsa" id="pulsa" aria-hidden="true" />
-
       <div className="app-layout">
         <aside className="sidebar" aria-label="Bilah navigasi samping">
           <Sidebar
@@ -2093,6 +2158,7 @@ export default function App() {
             }}
             karakter={karakter}
             lencanaSaya={jumlahPerhatianDepresiasi}
+            preferensi={preferensi}
           />
         </aside>
 
@@ -2102,6 +2168,7 @@ export default function App() {
             bulanTerpilih={bulanTerpilih}
             onPilihBulan={setBulanTerpilih}
             transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
+            preferensi={preferensi}
             profilPengguna={
               lihatKeluarga
                 ? {
@@ -2200,7 +2267,7 @@ export default function App() {
                     setCurrentView("saya");
                     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
                   }}
-                  onBukaTambahTabungan={(targetId, targetNama) => {
+                  onBukaTambahTabungan={(targetId, _targetNama) => {
                     setTargetTabunganAwalId(targetId);
                     setEditTransaksi(null);
                     setInitialScanMode(null);
@@ -2211,6 +2278,7 @@ export default function App() {
                     await handlePerbaruiAksesDrive();
                   }}
                   bacaSaja={Boolean(lihatKeluarga)}
+                  preferensi={preferensi}
                 />
               </div>
             )}
@@ -2234,11 +2302,16 @@ export default function App() {
                   onPerbaruiHarga={() => perbaruiHargaPasar(true)}
                   galatHarga={galatHarga}
                   onSimpanHargaManual={handleSimpanHargaManual}
+                  onHapusHargaManualEmas={handleHapusHargaManualEmas}
+                  onSimpanHargaManualKoin={handleSimpanHargaManualKoin}
+                  onHapusHargaManualKoin={handleHapusHargaManualKoin}
                   memuatHarga={memuatHarga}
                   googleUser={googleUser}
                   onTarikDrive={handleTarikDariDrive}
                   onKirimDrive={() => void handleKirimKeDrive()}
                   memuatDrive={memuatDrive}
+                  preferensi={preferensi}
+                  onUbahPreferensi={handleUbahPreferensi}
                 />
                 )}
               </div>
@@ -2264,6 +2337,10 @@ export default function App() {
                   karakter={karakter}
                   onGantiTema={setTema}
                   onGantiKarakter={setKarakter}
+                  preferensi={preferensi}
+                  onUbahPreferensi={handleUbahPreferensi}
+                  anggaranHarian={anggaran}
+                  onSimpanAnggaranHarian={handleSetAnggaran}
                   googleUser={googleUser}
                   googleLoading={googleLoading}
                   onGoogleLogin={async () => {
@@ -2392,36 +2469,17 @@ export default function App() {
         }}
         onBukaMenuTambah={() => setModalPilihanTambahBuka(true)}
         lencanaSaya={jumlahPerhatianDepresiasi}
+        preferensi={preferensi}
       />
 
       {/* Modal Pilihan Pengisian Struk Belanja / Transaksi saat Ikon Plus Ditekan */}
       {modalPilihanTambahBuka && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9999,
-            background: "rgba(0, 0, 0, 0.75)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
+          className="modal-backdrop neo-modal-backdrop"
           onClick={() => setModalPilihanTambahBuka(false)}
         >
           <div
-            className="card"
-            style={{
-              maxWidth: "440px",
-              width: "100%",
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "16px",
-              padding: "20px",
-              boxShadow: "0 12px 36px rgba(0, 0, 0, 0.5)",
-            }}
+            className="card neo-modal-card"
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
@@ -2433,7 +2491,7 @@ export default function App() {
                 className="btn-ikon"
                 onClick={() => setModalPilihanTambahBuka(false)}
                 aria-label="Tutup"
-                style={{ fontSize: "1.3rem", lineHeight: 1 }}
+                style={{ fontSize: "1.2rem", lineHeight: 1 }}
               >
                 <Simbol e="✕" />
               </button>
@@ -2454,6 +2512,7 @@ export default function App() {
                     const file = e.target.files?.[0];
                     e.target.value = "";
                     if (!file) return;
+                    mainkanUmpanBalik("ketuk");
                     setModalPilihanTambahBuka(false);
                     setInitialScanMode(null);
                     setInitialScanFile(file);
@@ -2478,6 +2537,7 @@ export default function App() {
                     const file = e.target.files?.[0];
                     e.target.value = "";
                     if (!file) return;
+                    mainkanUmpanBalik("ketuk");
                     setModalPilihanTambahBuka(false);
                     setInitialScanMode(null);
                     setInitialScanFile(file);
@@ -2497,6 +2557,7 @@ export default function App() {
                 type="button"
                 className="btn-pilihan-tambah manual"
                 onClick={() => {
+                  mainkanUmpanBalik("ketuk");
                   setModalPilihanTambahBuka(false);
                   setInitialScanMode(null);
                   setInitialScanFile(null);

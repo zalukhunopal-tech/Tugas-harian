@@ -1,6 +1,6 @@
 import React, { CSSProperties, useEffect, useState } from "react";
 import { BuktiItem, DokumenPendukungItem, FotoPendukung } from "../types";
-import { formatAngka, formatRupiah } from "../lib/constants";
+import { formatAngka, formatRupiahIdr } from "../lib/constants";
 import { RingkasanPenyelesaian } from "../lib/penyelesaianDana";
 import { DaftarPerdiemDokumen } from "../lib/timesheet";
 import { buktiPdf } from "../lib/gambarDokumen";
@@ -430,7 +430,7 @@ const BlokTransaksi: React.FC<{
           {"\u00a0\u00a0 "}
           {t.deskripsi}
         </span>
-        <span className="dsc-jumlah">{formatRupiah(t.jumlah)}</span>
+        <span className="dsc-jumlah">{formatRupiahIdr(t.jumlah)}</span>
       </div>
 
       {/* 3. Keterangan transaksi sebelum ruang tempel bukti fisik */}
@@ -768,17 +768,17 @@ export const RingkasanPenyelesaianCetak: React.FC<{ p: RingkasanPenyelesaian }> 
         {rincianPenyelesaian(p).map(([label, nilai]) => (
           <tr key={label}>
             <td>{label}</td>
-            <td className="dsc-jumlah">{formatRupiah(nilai)}</td>
+            <td className="dsc-jumlah">{formatRupiahIdr(nilai)}</td>
           </tr>
         ))}
         <tr className="dlk-ringkasan__total">
           <td>Total pengeluaran yang diakui</td>
-          <td className="dsc-jumlah">{formatRupiah(p.totalDiakui)}</td>
+          <td className="dsc-jumlah">{formatRupiahIdr(p.totalDiakui)}</td>
         </tr>
         <tr className="dlk-ringkasan__status">
           <td colSpan={2}>
             <div className="dlk-ringkasan__label">{p.labelStatus.toUpperCase()}</div>
-            <div className="dlk-ringkasan__nominal">{formatRupiah(p.jumlahStatus)}</div>
+            <div className="dlk-ringkasan__nominal">{formatRupiahIdr(p.jumlahStatus)}</div>
             <div className="dlk-ringkasan__rumus">{rumusPenyelesaian(p)}</div>
           </td>
         </tr>
@@ -837,7 +837,7 @@ export const DokumenLaporanKegiatan: React.FC<DokumenLaporanKegiatanProps> = ({ 
                   {kel.nomor}. {kel.judul.toUpperCase()}
                 </h3>
                 <p className="dlk-sub-kelompok">
-                  {kel.transaksi.length} bukti pengeluaran · Subtotal {formatRupiah(kel.subtotal)}
+                  {kel.transaksi.length} bukti pengeluaran · Subtotal {formatRupiahIdr(kel.subtotal)}
                 </p>
                 {kel.tabel && <TabelLaporan baris={kel.tabel} labelTotal={`Jumlah ${kel.judul}`} />}
               </>
