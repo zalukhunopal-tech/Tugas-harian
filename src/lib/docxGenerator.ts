@@ -57,6 +57,18 @@ export interface OpsiLaporanDocx {
   tampilkanTabelRingkasanKategori?: boolean;
 }
 
+/** Palet Pop-Art Neo-Brutalism untuk dokumen Word (.docx) agar serasi dengan pratinjau cetak/PDF. */
+const NB_INK = "141414";
+const NB_YELLOW = "FFD43B";
+const NB_YELLOW_SOFT = "FFF3BF";
+const NB_CREAM = "FAF5E8";
+const NB_MUTED = "3F3F46";
+const NB_BORDER_OUTER = { style: BorderStyle.SINGLE, size: 12, color: NB_INK };
+const NB_BORDER_SHADOW = { style: BorderStyle.SINGLE, size: 20, color: NB_INK };
+const NB_BORDER_INNER = { style: BorderStyle.SINGLE, size: 6, color: NB_INK };
+const NB_BORDER_DASHED = { style: BorderStyle.DASHED, size: 10, color: NB_INK };
+const NB_BORDER_NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+
 /** Foto bukti atau foto pendukung siap disisipkan (format dan ukuran asli dikenali), atau null bila tidak bisa dimuat. */
 async function muatGambar(item: SumberGambar, token?: string): Promise<GambarDokumen | null> {
   const data = await ambilByteBukti(item, token);
@@ -76,7 +88,7 @@ const teksKecilMiring = (teks: string) =>
   new Paragraph({
     alignment: AlignmentType.CENTER,
     spacing: { before: 40, after: 60 },
-    children: [new TextRun({ text: teks, italics: true, font: "Arial", size: 17, color: "555555" })],
+    children: [new TextRun({ text: teks, italics: true, font: "Arial", size: 17, color: NB_MUTED })],
   });
 
 /**
@@ -87,18 +99,18 @@ function buatGridFoto(daftar: Array<{ gambar: GambarDokumen; keterangan: string 
   if (daftar.length === 0) return [];
   const kepala = new Paragraph({
     spacing: { before: 120, after: 60 },
-    children: [new TextRun({ text: judul, bold: true, font: "Arial", size: 18, color: "555555" })],
+    children: [new TextRun({ text: judul, bold: true, font: "Arial", size: 18, color: NB_INK })],
   });
   if (daftar.length === 1) return [kepala, paragrafGambar(daftar[0].gambar, 453, 340), teksKecilMiring(daftar[0].keterangan)];
-  const tanpaGaris = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const garisTipis = { style: BorderStyle.SINGLE, size: 4, color: "DDDDDD" };
   const baris: TableRow[] = [];
   for (let i = 0; i < daftar.length; i += 2) {
     const sel = (item?: { gambar: GambarDokumen; keterangan: string }) =>
       new TableCell({
         width: { size: 50, type: WidthType.PERCENTAGE },
         verticalAlign: VerticalAlign.TOP,
-        borders: item ? { top: garisTipis, bottom: garisTipis, left: garisTipis, right: garisTipis } : { top: tanpaGaris, bottom: tanpaGaris, left: tanpaGaris, right: tanpaGaris },
+        borders: item
+          ? { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW }
+          : { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE },
         margins: { top: 80, bottom: 40, left: 80, right: 80 },
         children: item ? [paragrafGambar(item.gambar, 290, 300), teksKecilMiring(item.keterangan)] : [new Paragraph({ children: [] })],
       });
@@ -119,35 +131,42 @@ function paragrafKeterangan(baris: BarisKeterangan, sebelum = 0): Paragraph {
           italics: s.miring,
           font: "Arial",
           size: s.kecil ? 19 : 20,
-          color: s.warna === "merah" ? "B00020" : s.warna === "abu" ? "555555" : undefined,
+          color: s.warna === "merah" ? "B00020" : s.warna === "abu" ? NB_MUTED : NB_INK,
         })
     ),
   });
 }
 
 /**
- * Ringkasan penyelesaian dana sebagai kartu bertabel: pita judul gelap, rincian dana awal, realisasi, dan uang harian, baris
- * total yang diakui, lalu pita status berwarna dengan nominal besar (sisa dikembalikan atau kelebihan diganti), dan rumusnya.
+ * Ringkasan penyelesaian dana sebagai kartu bertabel Neo-Brutalism: pita judul hitam-kuning, rincian dana awal, realisasi,
+ * dan uang harian, baris total berlatar kuning lembut, lalu pita status berwarna dengan nominal besar dan rumusnya.
  */
 function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
   const w = warnaPenyelesaian(p.status);
-  const garis = { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" };
-  const garisTebal = { style: BorderStyle.SINGLE, size: 12, color: "1F2937" };
-  const tanpa = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const sel = (anak: Paragraph[], lebar: number, opsi: { isi?: string; span?: number; atas?: typeof garis; kiri?: typeof garis } = {}) =>
+  const garisTebal = { style: BorderStyle.SINGLE, size: 16, color: NB_INK };
+  const sel = (
+    anak: Paragraph[],
+    lebar: number,
+    opsi: { isi?: string; span?: number; atas?: typeof NB_BORDER_INNER; bawah?: typeof NB_BORDER_INNER; kiri?: typeof NB_BORDER_INNER; kanan?: typeof NB_BORDER_INNER } = {}
+  ) =>
     new TableCell({
       width: { size: lebar, type: WidthType.PERCENTAGE },
       columnSpan: opsi.span,
       verticalAlign: VerticalAlign.CENTER,
       shading: opsi.isi ? { type: ShadingType.CLEAR, fill: opsi.isi } : undefined,
       margins: { top: 90, bottom: 90, left: 160, right: 160 },
-      borders: { top: opsi.atas ?? garis, bottom: garis, left: opsi.kiri ?? garis, right: garis },
+      borders: {
+        top: opsi.atas ?? NB_BORDER_INNER,
+        bottom: opsi.bawah ?? NB_BORDER_INNER,
+        left: opsi.kiri ?? NB_BORDER_OUTER,
+        right: opsi.kanan ?? NB_BORDER_SHADOW,
+      },
       children: anak,
     });
   const teks = (isi: string, o: { tebal?: boolean; ukuran?: number; warna?: string; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; spasi?: number } = {}) =>
     new Paragraph({
       alignment: o.rata,
-      children: [new TextRun({ text: isi, bold: o.tebal, font: "Arial", size: o.ukuran ?? 20, color: o.warna, characterSpacing: o.spasi })],
+      children: [new TextRun({ text: isi, bold: o.tebal, font: "Arial", size: o.ukuran ?? 20, color: o.warna ?? NB_INK, characterSpacing: o.spasi })],
     });
   const rincian = rincianPenyelesaian(p);
   return new Table({
@@ -155,23 +174,45 @@ function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
     rows: [
       new TableRow({
         cantSplit: true,
-        children: [sel([teks("RINGKASAN PENYELESAIAN DANA KEGIATAN", { tebal: true, warna: "FFFFFF", ukuran: 21, spasi: 20 })], 100, { isi: "1F2937", span: 2 })],
+        children: [
+          sel([teks("RINGKASAN PENYELESAIAN DANA KEGIATAN", { tebal: true, warna: NB_YELLOW, ukuran: 21, spasi: 20 })], 100, {
+            isi: NB_INK,
+            span: 2,
+            atas: NB_BORDER_OUTER,
+            kiri: NB_BORDER_OUTER,
+            kanan: NB_BORDER_SHADOW,
+          }),
+        ],
       }),
       ...rincian.map(
         ([label, nilai], i) =>
           new TableRow({
             cantSplit: true,
             children: [
-              sel([teks(label, { warna: "334155" })], 65, { isi: i % 2 ? "F8FAFC" : "FFFFFF" }),
-              sel([teks(formatRupiahIdr(nilai), { rata: AlignmentType.RIGHT, warna: "111111" })], 35, { isi: i % 2 ? "F8FAFC" : "FFFFFF" }),
+              sel([teks(label, { tebal: true, warna: NB_INK })], 65, { isi: i % 2 ? NB_CREAM : "FFFFFF", kiri: NB_BORDER_OUTER, kanan: NB_BORDER_INNER }),
+              sel([teks(formatRupiahIdr(nilai), { tebal: true, rata: AlignmentType.RIGHT, warna: NB_INK })], 35, {
+                isi: i % 2 ? NB_CREAM : "FFFFFF",
+                kiri: NB_BORDER_INNER,
+                kanan: NB_BORDER_SHADOW,
+              }),
             ],
           })
       ),
       new TableRow({
         cantSplit: true,
         children: [
-          sel([teks("Total pengeluaran yang diakui", { tebal: true, ukuran: 21 })], 65, { isi: "EEF2F7", atas: garisTebal }),
-          sel([teks(formatRupiahIdr(p.totalDiakui), { tebal: true, ukuran: 21, rata: AlignmentType.RIGHT })], 35, { isi: "EEF2F7", atas: garisTebal }),
+          sel([teks("Total pengeluaran yang diakui", { tebal: true, ukuran: 21 })], 65, {
+            isi: NB_YELLOW_SOFT,
+            atas: garisTebal,
+            kiri: NB_BORDER_OUTER,
+            kanan: NB_BORDER_INNER,
+          }),
+          sel([teks(formatRupiahIdr(p.totalDiakui), { tebal: true, ukuran: 21, rata: AlignmentType.RIGHT })], 35, {
+            isi: NB_YELLOW_SOFT,
+            atas: garisTebal,
+            kiri: NB_BORDER_INNER,
+            kanan: NB_BORDER_SHADOW,
+          }),
         ],
       }),
       new TableRow({
@@ -181,20 +222,27 @@ function buatRingkasanPenyelesaian(p: RingkasanPenyelesaian): Table {
             [
               teks(p.labelStatus.toUpperCase(), { tebal: true, warna: w.teks, ukuran: 19, spasi: 10 }),
               teks(formatRupiahIdr(p.jumlahStatus), { tebal: true, warna: w.teks, ukuran: 34 }),
-              teks(rumusPenyelesaian(p), { warna: "475569", ukuran: 17 }),
+              teks(rumusPenyelesaian(p), { tebal: true, warna: NB_INK, ukuran: 17 }),
             ],
             100,
-            { isi: w.latar, span: 2, kiri: { style: BorderStyle.SINGLE, size: 36, color: w.garis } }
+            {
+              isi: w.latar,
+              span: 2,
+              atas: garisTebal,
+              bawah: NB_BORDER_SHADOW,
+              kiri: { style: BorderStyle.SINGLE, size: 40, color: w.garis },
+              kanan: NB_BORDER_SHADOW,
+            }
           ),
         ],
       }),
     ],
-    borders: { top: tanpa, bottom: tanpa, left: tanpa, right: tanpa, insideHorizontal: tanpa, insideVertical: tanpa },
+    borders: { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE, insideHorizontal: NB_BORDER_NONE, insideVertical: NB_BORDER_NONE },
   });
 }
 
 /**
- * Membuat tabel kotak tempel bukti fisik (nota, struk, kuitansi, dll.) dengan garis putus-putus abu-abu.
+ * Membuat tabel kotak tempel bukti fisik (nota, struk, kuitansi, dll.) dengan garis putus-putus tegas Neo-Brutalism.
  */
 function buatKotakTempel(
   teksUtama: string,
@@ -204,29 +252,18 @@ function buatKotakTempel(
   opsiTambahan?: { catatan?: string; lebarMm?: number; lebarAreaMm?: number; dimensiLabel?: string }
 ): Table {
   const tinggiTwip = convertMillimetersToTwip(tinggiMm);
-  const dashedBorder = {
-    style: BorderStyle.DASHED,
-    size: 6,
-    color: "888888",
-  };
-  const tanpaBorder = {
-    style: BorderStyle.NONE,
-    size: 0,
-    color: "FFFFFF",
-  };
-
   const borders = mountStyle?.border
     ? {
-        top: dashedBorder,
-        bottom: dashedBorder,
-        left: dashedBorder,
-        right: dashedBorder,
+        top: NB_BORDER_DASHED,
+        bottom: NB_BORDER_DASHED,
+        left: NB_BORDER_DASHED,
+        right: NB_BORDER_DASHED,
       }
     : {
-        top: tanpaBorder,
-        bottom: tanpaBorder,
-        left: tanpaBorder,
-        right: tanpaBorder,
+        top: NB_BORDER_NONE,
+        bottom: NB_BORDER_NONE,
+        left: NB_BORDER_NONE,
+        right: NB_BORDER_NONE,
       };
 
   const judulLengkap = opsiTambahan?.dimensiLabel ? `${teksUtama} | ${opsiTambahan.dimensiLabel}` : teksUtama;
@@ -241,7 +278,7 @@ function buatKotakTempel(
               bold: true,
               font: "Arial",
               size: 20, // 10pt
-              color: "777777",
+              color: NB_INK,
             }),
           ],
         }),
@@ -253,7 +290,7 @@ function buatKotakTempel(
               text: subTeks,
               font: "Arial",
               size: 18, // 9pt
-              color: "999999",
+              color: NB_MUTED,
             }),
           ],
         }),
@@ -268,7 +305,7 @@ function buatKotakTempel(
                     italics: true,
                     font: "Arial",
                     size: 16, // 8pt
-                    color: "AAAAAA",
+                    color: NB_MUTED,
                   }),
                 ],
               }),
@@ -293,7 +330,7 @@ function buatKotakTempel(
           new TableCell({
             verticalAlign: VerticalAlign.CENTER,
             borders,
-            shading: mountStyle?.fill ? { type: ShadingType.CLEAR, fill: "FAFAFA" } : undefined,
+            shading: mountStyle?.fill ? { type: ShadingType.CLEAR, fill: NB_CREAM } : undefined,
             children,
           }),
         ],
@@ -311,12 +348,10 @@ function buatKotakTempelDuaKolom(
   mountStyle?: MountStyleOptions
 ): Table {
   const tinggiTwip = convertMillimetersToTwip(Math.max(p1.kotak.tinggiMm, p2?.kotak.tinggiMm ?? 0));
-  const dashedBorder = { style: BorderStyle.DASHED, size: 6, color: "888888" };
-  const tanpaBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const bordersKotak = mountStyle?.border
-    ? { top: dashedBorder, bottom: dashedBorder, left: dashedBorder, right: dashedBorder }
-    : { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder };
-  const bordersKosong = { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder };
+    ? { top: NB_BORDER_DASHED, bottom: NB_BORDER_DASHED, left: NB_BORDER_DASHED, right: NB_BORDER_DASHED }
+    : { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE };
+  const bordersKosong = { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE };
 
   const buatSel = (p?: PasanganBuktiLaporan) => {
     if (!p) {
@@ -332,19 +367,19 @@ function buatKotakTempelDuaKolom(
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { before: 60, after: 30 },
-            children: [new TextRun({ text: judulLengkap, bold: true, font: "Arial", size: 18, color: "777777" })],
+            children: [new TextRun({ text: judulLengkap, bold: true, font: "Arial", size: 18, color: NB_INK })],
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { after: p.kotak.catatan ? 30 : 60 },
-            children: [new TextRun({ text: p.kotak.keterangan, font: "Arial", size: 16, color: "999999" })],
+            children: [new TextRun({ text: p.kotak.keterangan, font: "Arial", size: 16, color: NB_MUTED })],
           }),
           ...(p.kotak.catatan
             ? [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   spacing: { after: 60 },
-                  children: [new TextRun({ text: `(${p.kotak.catatan})`, italics: true, font: "Arial", size: 15, color: "AAAAAA" })],
+                  children: [new TextRun({ text: `(${p.kotak.catatan})`, italics: true, font: "Arial", size: 15, color: NB_MUTED })],
                 }),
               ]
             : []),
@@ -355,7 +390,7 @@ function buatKotakTempelDuaKolom(
       width: { size: 48, type: WidthType.PERCENTAGE },
       verticalAlign: VerticalAlign.CENTER,
       borders: bordersKotak,
-      shading: mountStyle?.fill ? { type: ShadingType.CLEAR, fill: "FAFAFA" } : undefined,
+      shading: mountStyle?.fill ? { type: ShadingType.CLEAR, fill: NB_CREAM } : undefined,
       children: isi,
     });
   };
@@ -391,14 +426,11 @@ function buatTabelBuktiDanDokumenSamping(
   lebarSampingMm: number,
   mountStyle?: MountStyleOptions
 ): Table {
-  const dashedBorder = { style: BorderStyle.DASHED, size: 6, color: "888888" };
-  const solidBorder = { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" };
-  const tanpaBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const bordersKotak = mountStyle?.border
-    ? { top: dashedBorder, bottom: dashedBorder, left: dashedBorder, right: dashedBorder }
-    : { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder };
-  const bordersKosong = { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder };
-  const bordersDok = { top: solidBorder, bottom: solidBorder, left: solidBorder, right: solidBorder };
+    ? { top: NB_BORDER_DASHED, bottom: NB_BORDER_DASHED, left: NB_BORDER_DASHED, right: NB_BORDER_DASHED }
+    : { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE };
+  const bordersKosong = { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE };
+  const bordersDok = { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW };
 
   const persenSamping = Math.min(52, Math.max(38, Math.round((lebarSampingMm / lebarAreaMm) * 100)));
   const persenSpacer = 3;
@@ -414,19 +446,19 @@ function buatTabelBuktiDanDokumenSamping(
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { before: 80, after: 40 },
-            children: [new TextRun({ text: judulLengkap, bold: true, font: "Arial", size: 19, color: "666666" })],
+            children: [new TextRun({ text: judulLengkap, bold: true, font: "Arial", size: 19, color: NB_INK })],
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { after: pUtama.kotak.catatan ? 40 : 80 },
-            children: [new TextRun({ text: pUtama.kotak.keterangan, font: "Arial", size: 17, color: "888888" })],
+            children: [new TextRun({ text: pUtama.kotak.keterangan, font: "Arial", size: 17, color: NB_MUTED })],
           }),
           ...(pUtama.kotak.catatan
             ? [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   spacing: { after: 80 },
-                  children: [new TextRun({ text: `(${pUtama.kotak.catatan})`, italics: true, font: "Arial", size: 15, color: "999999" })],
+                  children: [new TextRun({ text: `(${pUtama.kotak.catatan})`, italics: true, font: "Arial", size: 15, color: NB_MUTED })],
                 }),
               ]
             : []),
@@ -466,7 +498,7 @@ function buatTabelBuktiDanDokumenSamping(
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { before: 60, after: 40 },
-          children: [new TextRun({ text: label, bold: true, font: "Arial", size: 17, color: "334155" })],
+          children: [new TextRun({ text: label, bold: true, font: "Arial", size: 17, color: NB_INK })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
@@ -477,7 +509,7 @@ function buatTabelBuktiDanDokumenSamping(
               italics: true,
               font: "Arial",
               size: 16,
-              color: "64748B",
+              color: NB_MUTED,
             }),
           ],
         })
@@ -492,7 +524,7 @@ function buatTabelBuktiDanDokumenSamping(
     width: { size: persenKiri, type: WidthType.PERCENTAGE },
     verticalAlign: VerticalAlign.CENTER,
     borders: pasangan.length === 1 ? bordersKotak : bordersKosong,
-    shading: pasangan.length === 1 && mountStyle?.fill ? { type: ShadingType.CLEAR, fill: "FAFAFA" } : undefined,
+    shading: pasangan.length === 1 && mountStyle?.fill ? { type: ShadingType.CLEAR, fill: NB_CREAM } : undefined,
     margins: { top: 60, bottom: 60, left: 80, right: 80 },
     children: anakKiri,
   });
@@ -514,7 +546,7 @@ function buatTabelBuktiDanDokumenSamping(
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder, insideHorizontal: tanpaBorder, insideVertical: tanpaBorder },
+    borders: { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE, insideHorizontal: NB_BORDER_NONE, insideVertical: NB_BORDER_NONE },
     rows: [
       new TableRow({
         cantSplit: true,
@@ -535,9 +567,7 @@ function buatBagianDokumenBawah(
 ): (Paragraph | Table)[] {
   if (dokumenBawah.length === 0) return [];
   const hasil: (Paragraph | Table)[] = [];
-  const solidBorder = { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" };
-  const tanpaBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const bordersKartu = { top: solidBorder, bottom: solidBorder, left: solidBorder, right: solidBorder };
+  const bordersKartu = { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW };
   const tinggiMaksMm = dokumenBawah.length >= 2 ? (lanskapAkomodasi ? 66 : 64) : lanskapAkomodasi ? 82 : 95;
   const lebarMaksMm = lanskapAkomodasi ? (dokumenBawah.length >= 2 ? 124 : 255) : 168;
 
@@ -554,12 +584,12 @@ function buatBagianDokumenBawah(
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { before: 40, after: 20 },
-        children: [new TextRun({ text: label, bold: true, font: "Arial", size: 18, color: "334155" })],
+        children: [new TextRun({ text: label, bold: true, font: "Arial", size: 18, color: NB_INK })],
       }),
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { after: 40 },
-        children: [new TextRun({ text: `Berkas PDF / Lampiran: ${item.doc.driveLink || item.doc.nama}`, italics: true, font: "Arial", size: 17, color: "64748B" })],
+        children: [new TextRun({ text: `Berkas PDF / Lampiran: ${item.doc.driveLink || item.doc.nama}`, italics: true, font: "Arial", size: 17, color: NB_MUTED })],
       }),
     ];
   };
@@ -582,12 +612,12 @@ function buatBagianDokumenBawah(
             }),
             new TableCell({
               width: { size: 2, type: WidthType.PERCENTAGE },
-              borders: { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder },
+              borders: { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE },
               children: [new Paragraph({ children: [] })],
             }),
             new TableCell({
               width: { size: 49, type: WidthType.PERCENTAGE },
-              borders: d2 ? bordersKartu : { top: tanpaBorder, bottom: tanpaBorder, left: tanpaBorder, right: tanpaBorder },
+              borders: d2 ? bordersKartu : { top: NB_BORDER_NONE, bottom: NB_BORDER_NONE, left: NB_BORDER_NONE, right: NB_BORDER_NONE },
               verticalAlign: VerticalAlign.CENTER,
               margins: { top: 60, bottom: 40, left: 60, right: 60 },
               children: d2 ? buatIsiDok(d2, lebarMaksMm) : [new Paragraph({ children: [] })],
@@ -1241,21 +1271,32 @@ const TINGGI_BARIS_MAKS_TIMESHEET = 700;
  * Menggantikan kotak tempel per hari untuk kelompok Perdiem (perdiem tidak punya bukti fisik per hari).
  */
 function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | Table)[] {
-  const garis = { style: BorderStyle.SINGLE, size: 4, color: "808080" };
-  const garisTebal = { style: BorderStyle.SINGLE, size: 8, color: "111111" };
-  const tanpaGaris = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const bordersTabel = { top: garis, bottom: garis, left: garis, right: garis, insideHorizontal: garis, insideVertical: garis };
-  const bordersKosong = { top: tanpaGaris, bottom: tanpaGaris, left: tanpaGaris, right: tanpaGaris, insideHorizontal: tanpaGaris, insideVertical: tanpaGaris };
+  const bordersTabel = {
+    top: NB_BORDER_OUTER,
+    bottom: NB_BORDER_SHADOW,
+    left: NB_BORDER_OUTER,
+    right: NB_BORDER_SHADOW,
+    insideHorizontal: NB_BORDER_INNER,
+    insideVertical: NB_BORDER_INNER,
+  };
+  const bordersKosong = {
+    top: NB_BORDER_NONE,
+    bottom: NB_BORDER_NONE,
+    left: NB_BORDER_NONE,
+    right: NB_BORDER_NONE,
+    insideHorizontal: NB_BORDER_NONE,
+    insideVertical: NB_BORDER_NONE,
+  };
 
   const teks = (isi: string, opsi: { tebal?: boolean; ukuran?: number } = {}) =>
-    new TextRun({ text: isi, bold: opsi.tebal, font: "Arial", size: opsi.ukuran ?? 20, color: "111111" });
+    new TextRun({ text: isi, bold: opsi.tebal, font: "Arial", size: opsi.ukuran ?? 20, color: NB_INK });
 
   const sel = (isi: string, lebar: number, opsi: { tebal?: boolean; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; isi?: string } = {}) =>
     new TableCell({
       width: { size: lebar, type: WidthType.PERCENTAGE },
       borders: bordersTabel,
       shading: opsi.isi ? { type: ShadingType.CLEAR, fill: opsi.isi } : undefined,
-      margins: { top: 50, bottom: 50, left: 80, right: 80 },
+      margins: { top: 55, bottom: 55, left: 85, right: 85 },
       verticalAlign: VerticalAlign.CENTER,
       children: [new Paragraph({ alignment: opsi.rata, children: [teks(isi, { tebal: opsi.tebal, ukuran: 20 })] })],
     });
@@ -1271,31 +1312,61 @@ function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | 
     tableHeader: true,
     cantSplit: true,
     children: ["No", "Tanggal", "Keterangan", "Lokasi", "Jumlah (Rp.)"].map((h, i) =>
-      sel(h, LEBAR[i], { tebal: true, isi: "EFEFEF", rata: i === 4 ? AlignmentType.RIGHT : i < 2 ? AlignmentType.CENTER : undefined })
+      sel(h.toUpperCase(), LEBAR[i], { tebal: true, isi: NB_YELLOW, rata: i === 4 ? AlignmentType.RIGHT : i < 2 ? AlignmentType.CENTER : undefined })
     ),
   });
   const barisData = daftar.baris.map(
-    (b) =>
+    (b, idx) =>
       new TableRow({
         cantSplit: true,
         height: { value: tinggiBarisTwip, rule: HeightRule.ATLEAST },
         children: [
-          sel(String(b.no), LEBAR[0], { rata: AlignmentType.CENTER }),
-          sel(b.tanggal, LEBAR[1], { rata: AlignmentType.CENTER }),
-          sel(b.keterangan, LEBAR[2]),
-          sel(b.lokasi, LEBAR[3]),
-          sel(formatAngka(b.jumlah), LEBAR[4], { rata: AlignmentType.RIGHT }),
+          sel(String(b.no), LEBAR[0], { rata: AlignmentType.CENTER, isi: idx % 2 ? NB_CREAM : undefined }),
+          sel(b.tanggal, LEBAR[1], { rata: AlignmentType.CENTER, isi: idx % 2 ? NB_CREAM : undefined }),
+          sel(b.keterangan, LEBAR[2], { isi: idx % 2 ? NB_CREAM : undefined }),
+          sel(b.lokasi, LEBAR[3], { isi: idx % 2 ? NB_CREAM : undefined }),
+          sel(formatAngka(b.jumlah), LEBAR[4], { rata: AlignmentType.RIGHT, isi: idx % 2 ? NB_CREAM : undefined }),
         ],
       })
   );
   const barisTotal = new TableRow({
     cantSplit: true,
     children: [
-      sel("", LEBAR[0]),
-      sel("", LEBAR[1]),
-      sel("Total", LEBAR[2], { tebal: true }),
-      sel("", LEBAR[3]),
-      sel(formatAngka(daftar.total), LEBAR[4], { tebal: true, rata: AlignmentType.RIGHT }),
+      sel("", LEBAR[0], { isi: NB_YELLOW_SOFT }),
+      sel("", LEBAR[1], { isi: NB_YELLOW_SOFT }),
+      sel("Total", LEBAR[2], { tebal: true, isi: NB_YELLOW_SOFT }),
+      sel("", LEBAR[3], { isi: NB_YELLOW_SOFT }),
+      sel(formatAngka(daftar.total), LEBAR[4], { tebal: true, rata: AlignmentType.RIGHT, isi: NB_YELLOW_SOFT }),
+    ],
+  });
+
+  const kopTimesheet = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW, insideHorizontal: NB_BORDER_NONE, insideVertical: NB_BORDER_NONE },
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        children: [
+          new TableCell({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+            margins: { top: 90, bottom: 90, left: 140, right: 140 },
+            borders: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 20 },
+                children: [new TextRun({ text: "DETAIL KEUANGAN", bold: true, font: "Arial", size: 28, color: NB_INK })],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 0 },
+                children: [new TextRun({ text: "Uang Harian (Per Diem) Kegiatan Lapangan", bold: true, font: "Arial", size: 23, color: NB_INK })],
+              }),
+            ],
+          }),
+        ],
+      }),
     ],
   });
 
@@ -1307,7 +1378,7 @@ function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | 
   ];
   const tabelInfo = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: bordersKosong,
+    borders: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW, insideHorizontal: NB_BORDER_INNER, insideVertical: NB_BORDER_INNER },
     rows: barisInfo.map(
       ([label, nilai]) =>
         new TableRow({
@@ -1315,13 +1386,15 @@ function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | 
           children: [
             new TableCell({
               width: { size: 22, type: WidthType.PERCENTAGE },
-              borders: bordersKosong,
-              children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teks(label, { tebal: true })] })],
+              shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+              margins: { top: 45, bottom: 45, left: 100, right: 100 },
+              children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teks(label, { tebal: true })] })],
             }),
             new TableCell({
               width: { size: 78, type: WidthType.PERCENTAGE },
-              borders: bordersKosong,
-              children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teks(`: ${nilai}`)] })],
+              shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+              margins: { top: 45, bottom: 45, left: 100, right: 100 },
+              children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teks(`: ${nilai}`)] })],
             }),
           ],
         })
@@ -1337,7 +1410,7 @@ function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | 
         new Paragraph({ spacing: { before: 700 }, alignment: AlignmentType.CENTER, children: [] }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          children: [new TextRun({ text: nama, bold: true, underline: nama ? {} : undefined, font: "Arial", size: 20, color: "111111" })],
+          children: [new TextRun({ text: nama, bold: true, underline: nama ? {} : undefined, font: "Arial", size: 20, color: NB_INK })],
         }),
       ],
     });
@@ -1353,18 +1426,10 @@ function buatBagianPerdiemTimesheet(daftar: DaftarPerdiemDokumen): (Paragraph | 
   });
 
   return [
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 60, after: 0 },
-      children: [new TextRun({ text: "Detail Keuangan", bold: true, font: "Arial", size: 28, color: "111111" })],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: "Uang Harian (Per Diem) Kegiatan Lapangan", bold: true, font: "Arial", size: 24, color: "111111" })],
-    }),
+    kopTimesheet,
+    new Paragraph({ spacing: { before: 100, after: 0 }, children: [] }),
     tabelInfo,
-    new Paragraph({ spacing: { before: 120, after: 60 }, border: { bottom: garisTebal }, children: [] }),
+    new Paragraph({ spacing: { before: 120, after: 40 }, children: [] }),
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: bordersTabel,
@@ -1423,32 +1488,22 @@ export async function buatDokumenLaporanKegiatanDocx(
   const profilPelapor = susunan.profil;
   const penyelesaian = susunan.penyelesaian;
 
-  // Border standar tabel
-  const thinBorder = {
-    style: BorderStyle.SINGLE,
-    size: 4,
-    color: "D0D0D0",
-  };
+  // Border standar tabel Neo-Brutalism
   const tableBordersStandard = {
-    top: thinBorder,
-    bottom: thinBorder,
-    left: thinBorder,
-    right: thinBorder,
-    insideHorizontal: thinBorder,
-    insideVertical: thinBorder,
-  };
-  const borderNone = {
-    style: BorderStyle.NONE,
-    size: 0,
-    color: "FFFFFF",
+    top: NB_BORDER_OUTER,
+    bottom: NB_BORDER_SHADOW,
+    left: NB_BORDER_OUTER,
+    right: NB_BORDER_SHADOW,
+    insideHorizontal: NB_BORDER_INNER,
+    insideVertical: NB_BORDER_INNER,
   };
   const tableBordersNone = {
-    top: borderNone,
-    bottom: borderNone,
-    left: borderNone,
-    right: borderNone,
-    insideHorizontal: borderNone,
-    insideVertical: borderNone,
+    top: NB_BORDER_NONE,
+    bottom: NB_BORDER_NONE,
+    left: NB_BORDER_NONE,
+    right: NB_BORDER_NONE,
+    insideHorizontal: NB_BORDER_NONE,
+    insideVertical: NB_BORDER_NONE,
   };
 
   // Dokumen Word dibagi menjadi beberapa bagian (section): daftar perdiem berformat timesheet dicetak lanskap supaya kolomnya
@@ -1474,43 +1529,61 @@ export async function buatDokumenLaporanKegiatanDocx(
   };
 
   // ==========================================
-  // BAGIAN 3A: JUDUL & IDENTITAS
+  // BAGIAN 3A: JUDUL & IDENTITAS (POP-ART NEO-BRUTALISM)
   // ==========================================
-  childrenSections.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 0, after: 60 },
-      children: [
-        new TextRun({
-          text: "LAPORAN KEUANGAN KEGIATAN",
-          bold: true,
-          font: "Arial",
-          size: 28, // 14pt
-          color: "111111",
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 200 },
-      children: [
-        new TextRun({
-          text: kegiatan.nama.toUpperCase(),
-          bold: true,
-          font: "Arial",
-          size: 24, // 12pt
-          color: "333333",
-        }),
-      ],
-    })
-  );
+  const kopLaporanNeo = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW, insideHorizontal: NB_BORDER_NONE, insideVertical: NB_BORDER_NONE },
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        children: [
+          new TableCell({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+            margins: { top: 110, bottom: 110, left: 160, right: 160 },
+            borders: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 40 },
+                children: [
+                  new TextRun({
+                    text: "LAPORAN KEUANGAN KEGIATAN",
+                    bold: true,
+                    font: "Arial",
+                    size: 28, // 14pt
+                    color: NB_INK,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 0 },
+                children: [
+                  new TextRun({
+                    text: kegiatan.nama.toUpperCase(),
+                    bold: true,
+                    font: "Arial",
+                    size: 24, // 12pt
+                    color: NB_INK,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+  childrenSections.push(kopLaporanNeo, new Paragraph({ spacing: { before: 120, after: 0 }, children: [] }));
 
-  // Tabel Identitas Tanpa Garis
+  // Tabel Identitas Neo-Brutalism (latar krem + label kuning lembut + garis tegas)
   const barisIdentitasData = susunan.identitas;
 
   const tabelIdentitas = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: tableBordersNone,
+    borders: tableBordersStandard,
     rows: barisIdentitasData.map(
       (item) =>
         new TableRow({
@@ -1518,16 +1591,18 @@ export async function buatDokumenLaporanKegiatanDocx(
           children: [
             new TableCell({
               width: { size: 34, type: WidthType.PERCENTAGE },
-              borders: tableBordersNone,
+              shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+              margins: { top: 50, bottom: 50, left: 100, right: 80 },
               children: [
                 new Paragraph({
-                  spacing: { before: 20, after: 20 },
+                  spacing: { before: 10, after: 10 },
                   children: [
                     new TextRun({
                       text: item.label,
                       bold: true,
                       font: "Arial",
                       size: 21,
+                      color: NB_INK,
                     }),
                   ],
                 }),
@@ -1535,25 +1610,29 @@ export async function buatDokumenLaporanKegiatanDocx(
             }),
             new TableCell({
               width: { size: 4, type: WidthType.PERCENTAGE },
-              borders: tableBordersNone,
+              shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+              margins: { top: 50, bottom: 50, left: 40, right: 40 },
               children: [
                 new Paragraph({
-                  spacing: { before: 20, after: 20 },
-                  children: [new TextRun({ text: ":", font: "Arial", size: 21 })],
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 10, after: 10 },
+                  children: [new TextRun({ text: ":", bold: true, font: "Arial", size: 21, color: NB_INK })],
                 }),
               ],
             }),
             new TableCell({
               width: { size: 62, type: WidthType.PERCENTAGE },
-              borders: tableBordersNone,
+              shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+              margins: { top: 50, bottom: 50, left: 80, right: 100 },
               children: [
                 new Paragraph({
-                  spacing: { before: 20, after: 20 },
+                  spacing: { before: 10, after: 10 },
                   children: [
                     new TextRun({
                       text: item.nilai,
                       font: "Arial",
                       size: 21,
+                      color: NB_INK,
                     }),
                   ],
                 }),
@@ -1570,20 +1649,33 @@ export async function buatDokumenLaporanKegiatanDocx(
   // BAGIAN 3B: "Rekapitulasi Penggunaan Dana" dan ringkasan penyelesaian (dipasang di akhir dokumen, sesudah semua kategori
   // dan lampirannya)
   // ==========================================
-  const selRekap = (isi: string, lebar: number, o: { tebal?: boolean; kepala?: boolean; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; span?: number; total?: boolean } = {}) =>
+  const selRekap = (
+    isi: string,
+    lebar: number,
+    o: { tebal?: boolean; kepala?: boolean; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; span?: number; total?: boolean; latar?: string } = {}
+  ) =>
     new TableCell({
       width: { size: lebar, type: WidthType.PERCENTAGE },
       columnSpan: o.span,
-      shading: o.kepala ? { type: ShadingType.CLEAR, fill: "F0F0F0" } : o.total ? { type: ShadingType.CLEAR, fill: "F8F8F8" } : undefined,
+      shading: o.kepala
+        ? { type: ShadingType.CLEAR, fill: NB_YELLOW }
+        : o.total
+          ? { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT }
+          : o.latar
+            ? { type: ShadingType.CLEAR, fill: o.latar }
+            : undefined,
       borders: tableBordersStandard,
+      margins: { top: 55, bottom: 55, left: 90, right: 90 },
       verticalAlign: VerticalAlign.CENTER,
-      children: [new Paragraph({ alignment: o.rata, children: [new TextRun({ text: isi, bold: o.tebal || o.kepala || o.total, font: "Arial", size: 20 })] })],
+      children: [new Paragraph({ alignment: o.rata, children: [new TextRun({ text: isi, bold: o.tebal || o.kepala || o.total, font: "Arial", size: 20, color: NB_INK })] })],
     });
   const isiRekap: (Paragraph | Table)[] = [
     new Paragraph({
       pageBreakBefore: true,
-      spacing: { before: 80, after: 100 },
-      children: [new TextRun({ text: "Rekapitulasi Penggunaan Dana", bold: true, font: "Arial", size: 23, color: "111111" })],
+      spacing: { before: 80, after: 120 },
+      shading: { type: ShadingType.CLEAR, fill: NB_INK },
+      border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+      children: [new TextRun({ text: "  Rekapitulasi Penggunaan Dana", bold: true, font: "Arial", size: 23, color: NB_YELLOW })],
     }),
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -1593,21 +1685,21 @@ export async function buatDokumenLaporanKegiatanDocx(
           cantSplit: true,
           tableHeader: true,
           children: [
-            selRekap("No", 8, { kepala: true, rata: AlignmentType.CENTER }),
-            selRekap("Kelompok Penggunaan Anggaran", 52, { kepala: true }),
-            selRekap("Jumlah Bukti", 16, { kepala: true, rata: AlignmentType.CENTER }),
-            selRekap("Jumlah (Rp)", 24, { kepala: true, rata: AlignmentType.RIGHT }),
+            selRekap("NO", 8, { kepala: true, rata: AlignmentType.CENTER }),
+            selRekap("KELOMPOK PENGGUNAAN ANGGARAN", 52, { kepala: true }),
+            selRekap("JUMLAH BUKTI", 16, { kepala: true, rata: AlignmentType.CENTER }),
+            selRekap("JUMLAH (RP)", 24, { kepala: true, rata: AlignmentType.RIGHT }),
           ],
         }),
         ...susunan.rekap.map(
-          (r) =>
+          (r, idx) =>
             new TableRow({
               cantSplit: true,
               children: [
-                selRekap(String(r.nomor), 8, { rata: AlignmentType.CENTER }),
-                selRekap(r.label, 52),
-                selRekap(`${r.jumlahBukti} bukti`, 16, { rata: AlignmentType.CENTER }),
-                selRekap(formatAngka(r.jumlah), 24, { rata: AlignmentType.RIGHT }),
+                selRekap(String(r.nomor), 8, { rata: AlignmentType.CENTER, latar: idx % 2 ? NB_CREAM : undefined }),
+                selRekap(r.label, 52, { latar: idx % 2 ? NB_CREAM : undefined }),
+                selRekap(`${r.jumlahBukti} bukti`, 16, { rata: AlignmentType.CENTER, latar: idx % 2 ? NB_CREAM : undefined }),
+                selRekap(formatAngka(r.jumlah), 24, { rata: AlignmentType.RIGHT, latar: idx % 2 ? NB_CREAM : undefined }),
               ],
             })
         ),
@@ -1626,7 +1718,7 @@ export async function buatDokumenLaporanKegiatanDocx(
   ];
 
   // ==========================================
-  // TABEL PER KELOMPOK: No | Tanggal | Uraian | Jumlah. Uraian memuat "Diklaim untuk", kelengkapan menurut ketentuan SPJ
+  // TABEL PER KELOMPOK: No | Tanggal | Uraian | Jumlah. Uraian memuat "Diklaim untuk", kelengkapan menurut ketentuan
   // kategori, dan metode pembayaran. Judul kegiatan tidak diulang (sudah ada di judul dokumen).
   // ==========================================
   const selTabel = (anak: Paragraph[], lebar: number, opsi: { isi?: string; span?: number } = {}) =>
@@ -1634,6 +1726,7 @@ export async function buatDokumenLaporanKegiatanDocx(
       width: { size: lebar, type: WidthType.PERCENTAGE },
       shading: opsi.isi ? { type: ShadingType.CLEAR, fill: opsi.isi } : undefined,
       borders: tableBordersStandard,
+      margins: { top: 50, bottom: 50, left: 80, right: 80 },
       columnSpan: opsi.span,
       verticalAlign: VerticalAlign.CENTER,
       children: anak,
@@ -1641,35 +1734,36 @@ export async function buatDokumenLaporanKegiatanDocx(
   const teksTabel = (isi: string, opsi: { tebal?: boolean; ukuran?: number; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; warna?: string } = {}) =>
     new Paragraph({
       alignment: opsi.rata,
-      children: [new TextRun({ text: isi, bold: opsi.tebal, font: "Arial", size: opsi.ukuran ?? 19, color: opsi.warna })],
+      children: [new TextRun({ text: isi, bold: opsi.tebal, font: "Arial", size: opsi.ukuran ?? 19, color: opsi.warna ?? NB_INK })],
     });
   const buatTabelKelompok = (daftar: BarisTabelLaporan[], labelTotal: string): Table => {
     const kepalaTabel = new TableRow({
       cantSplit: true,
       tableHeader: true,
       children: [
-        selTabel([teksTabel("No", { tebal: true, rata: AlignmentType.CENTER })], 7, { isi: "F0F0F0" }),
-        selTabel([teksTabel("Tanggal", { tebal: true, rata: AlignmentType.CENTER })], 15, { isi: "F0F0F0" }),
-        selTabel([teksTabel("Uraian", { tebal: true })], 58, { isi: "F0F0F0" }),
-        selTabel([teksTabel("Jumlah (Rp)", { tebal: true, rata: AlignmentType.RIGHT })], 20, { isi: "F0F0F0" }),
+        selTabel([teksTabel("NO", { tebal: true, rata: AlignmentType.CENTER })], 7, { isi: NB_YELLOW }),
+        selTabel([teksTabel("TANGGAL", { tebal: true, rata: AlignmentType.CENTER })], 15, { isi: NB_YELLOW }),
+        selTabel([teksTabel("URAIAN", { tebal: true })], 58, { isi: NB_YELLOW }),
+        selTabel([teksTabel("JUMLAH (RP)", { tebal: true, rata: AlignmentType.RIGHT })], 20, { isi: NB_YELLOW }),
       ],
     });
     const barisTabel = daftar.map(
-      (b) =>
+      (b, idx) =>
         new TableRow({
           cantSplit: true,
           children: [
-            selTabel([teksTabel(b.nomor, { rata: AlignmentType.CENTER })], 7),
-            selTabel([teksTabel(b.tanggal, { rata: AlignmentType.CENTER })], 15),
+            selTabel([teksTabel(b.nomor, { rata: AlignmentType.CENTER })], 7, { isi: idx % 2 ? NB_CREAM : undefined }),
+            selTabel([teksTabel(b.tanggal, { rata: AlignmentType.CENTER })], 15, { isi: idx % 2 ? NB_CREAM : undefined }),
             selTabel(
               [
                 teksTabel(b.uraian, { tebal: true }),
-                ...b.rincian.map((r) => teksTabel(r, { ukuran: 17, tebal: r.startsWith("Diklaim untuk:"), warna: "333333" })),
-                teksTabel(b.metode, { ukuran: 17, warna: "555555" }),
+                ...b.rincian.map((r) => teksTabel(r, { ukuran: 17, tebal: r.startsWith("Diklaim untuk:"), warna: NB_MUTED })),
+                teksTabel(b.metode, { ukuran: 17, warna: NB_MUTED }),
               ],
-              58
+              58,
+              { isi: idx % 2 ? NB_CREAM : undefined }
             ),
-            selTabel([teksTabel(formatAngka(b.jumlah), { rata: AlignmentType.RIGHT })], 20),
+            selTabel([teksTabel(formatAngka(b.jumlah), { tebal: true, rata: AlignmentType.RIGHT })], 20, { isi: idx % 2 ? NB_CREAM : undefined }),
           ],
         })
     );
@@ -1677,8 +1771,8 @@ export async function buatDokumenLaporanKegiatanDocx(
     const barisJumlah = new TableRow({
       cantSplit: true,
       children: [
-        selTabel([teksTabel(labelTotal, { tebal: true, ukuran: 20, rata: AlignmentType.RIGHT })], 80, { isi: "F8F8F8", span: 3 }),
-        selTabel([teksTabel(formatAngka(jumlah), { tebal: true, ukuran: 20, rata: AlignmentType.RIGHT })], 20, { isi: "F8F8F8" }),
+        selTabel([teksTabel(labelTotal, { tebal: true, ukuran: 20, rata: AlignmentType.RIGHT })], 80, { isi: NB_YELLOW_SOFT, span: 3 }),
+        selTabel([teksTabel(formatAngka(jumlah), { tebal: true, ukuran: 20, rata: AlignmentType.RIGHT })], 20, { isi: NB_YELLOW_SOFT }),
       ],
     });
     return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: tableBordersStandard, rows: [kepalaTabel, ...barisTabel, barisJumlah] });
@@ -1688,8 +1782,10 @@ export async function buatDokumenLaporanKegiatanDocx(
   if (susunan.penerimaan.length > 0) {
     childrenSections.push(
       new Paragraph({
-        spacing: { before: 280, after: 100 },
-        children: [new TextRun({ text: "Penerimaan Dana (Dana Awal Kegiatan)", bold: true, font: "Arial", size: 23, color: "111111" })],
+        spacing: { before: 240, after: 100 },
+        shading: { type: ShadingType.CLEAR, fill: NB_INK },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+        children: [new TextRun({ text: "  Penerimaan Dana (Dana Awal Kegiatan)", bold: true, font: "Arial", size: 22, color: NB_YELLOW })],
       }),
       buatTabelKelompok(susunan.penerimaan, "Jumlah Penerimaan Dana")
     );
@@ -1706,21 +1802,24 @@ export async function buatDokumenLaporanKegiatanDocx(
       new Paragraph({
         pageBreakBefore: !bagianBaruKelompok,
         spacing: { before: 80, after: 40 },
-        children: [new TextRun({ text: `${kel.nomor}. ${kel.judul.toUpperCase()}`, bold: true, font: "Arial", size: 26, color: "000000" })],
+        shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+        children: [new TextRun({ text: `  ${kel.nomor}. ${kel.judul.toUpperCase()}`, bold: true, font: "Arial", size: 26, color: NB_INK })],
       }),
       new Paragraph({
-        spacing: { after: 60 },
+        spacing: { before: 40, after: 120 },
+        shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+        border: { top: NB_BORDER_INNER, bottom: NB_BORDER_INNER, left: NB_BORDER_SHADOW, right: NB_BORDER_INNER },
         children: [
           new TextRun({
-            text: `${kel.transaksi.length} bukti pengeluaran · Subtotal ${formatRupiahIdr(kel.subtotal)}`,
-            italics: true,
+            text: `  ${kel.transaksi.length} bukti pengeluaran · Subtotal ${formatRupiahIdr(kel.subtotal)}`,
+            bold: true,
             font: "Arial",
             size: 19,
-            color: "555555",
+            color: NB_INK,
           }),
         ],
-      }),
-      new Paragraph({ spacing: { after: 140 }, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: "444444" } }, children: [] })
+      })
     );
     if (kel.tabel) {
       childrenSections.push(buatTabelKelompok(kel.tabel, `Jumlah ${kel.judul}`), new Paragraph({ spacing: { after: 60 }, children: [] }));
@@ -1734,14 +1833,15 @@ export async function buatDokumenLaporanKegiatanDocx(
         childrenSections.push(
           new Paragraph({
             spacing: { before: 200, after: 60 },
-            border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "64748b" } },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+            border: { top: NB_BORDER_INNER, bottom: NB_BORDER_OUTER, left: NB_BORDER_SHADOW, right: NB_BORDER_INNER },
             children: [
               new TextRun({
-                text: `${blok.subkategoriNomor}. ${blok.subkategoriNama.toUpperCase()}`,
+                text: `  ${blok.subkategoriNomor}. ${blok.subkategoriNama.toUpperCase()}`,
                 bold: true,
                 font: "Arial",
-                size: 23,
-                color: "1e293b",
+                size: 22,
+                color: NB_INK,
               }),
             ],
           })
@@ -1756,23 +1856,25 @@ export async function buatDokumenLaporanKegiatanDocx(
                 italics: true,
                 font: "Arial",
                 size: 19,
-                color: "64748b",
+                color: NB_MUTED,
               }),
             ],
           })
         );
       }
 
-      // 2. Kepala transaksi
+      // 2. Kepala transaksi Neo-Brutalism
       childrenSections.push(
         new Paragraph({
           pageBreakBefore: blok.halamanBaru,
           keepNext: true,
           spacing: { before: blok.halamanBaru ? 80 : 180, after: 60 },
+          shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+          border: { top: NB_BORDER_INNER, bottom: NB_BORDER_OUTER, left: NB_BORDER_SHADOW, right: NB_BORDER_OUTER },
           tabStops: [{ type: AlignmentType.RIGHT, position: convertMillimetersToTwip(lanskapAkomodasi ? 240 : 170) }],
           children: [
-            new TextRun({ text: `No. ${blok.nomor}   ${trx.deskripsi}`, bold: true, underline: {}, font: "Arial", size: 22, color: "111111" }),
-            new TextRun({ text: `\t${formatRupiahIdr(trx.jumlah)}`, bold: true, underline: {}, font: "Arial", size: 22, color: "111111" }),
+            new TextRun({ text: `  No. ${blok.nomor}   ${trx.deskripsi}`, bold: true, font: "Arial", size: 22, color: NB_INK }),
+            new TextRun({ text: `\t${formatRupiahIdr(trx.jumlah)}  `, bold: true, font: "Arial", size: 22, color: NB_INK }),
           ],
         })
       );
@@ -1879,13 +1981,24 @@ export async function buatDokumenLaporanKegiatanDocx(
     pindahOrientasi(false);
   }
   const teksArial = (isi: string, o: { tebal?: boolean; ukuran?: number; warna?: string; garisBawah?: boolean } = {}) =>
-    new TextRun({ text: isi, bold: o.tebal, underline: o.garisBawah ? {} : undefined, font: "Arial", size: o.ukuran ?? 21, color: o.warna });
-  const selTs = (isi: string, lebar: number | undefined, o: { kepala?: boolean; total?: boolean; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; span?: number } = {}) =>
+    new TextRun({ text: isi, bold: o.tebal, underline: o.garisBawah ? {} : undefined, font: "Arial", size: o.ukuran ?? 21, color: o.warna ?? NB_INK });
+  const selTs = (
+    isi: string,
+    lebar: number | undefined,
+    o: { kepala?: boolean; total?: boolean; rata?: (typeof AlignmentType)[keyof typeof AlignmentType]; span?: number; latar?: string } = {}
+  ) =>
     new TableCell({
       width: lebar ? { size: lebar, type: WidthType.PERCENTAGE } : undefined,
       columnSpan: o.span,
-      shading: o.kepala ? { type: ShadingType.CLEAR, fill: "F0F0F0" } : o.total ? { type: ShadingType.CLEAR, fill: "F8F8F8" } : undefined,
+      shading: o.kepala
+        ? { type: ShadingType.CLEAR, fill: NB_YELLOW }
+        : o.total
+          ? { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT }
+          : o.latar
+            ? { type: ShadingType.CLEAR, fill: o.latar }
+            : undefined,
       borders: tableBordersStandard,
+      margins: { top: 50, bottom: 50, left: 80, right: 80 },
       verticalAlign: VerticalAlign.CENTER,
       children: [new Paragraph({ alignment: o.rata, children: [teksArial(isi, { tebal: o.kepala || o.total, ukuran: o.total ? 20 : 19 })] })],
     });
@@ -1893,7 +2006,7 @@ export async function buatDokumenLaporanKegiatanDocx(
   const buatTabelIdentitasKontrak = (baris: Array<[string, string]>) =>
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBordersNone,
+      borders: tableBordersStandard,
       rows: baris.map(
         ([label, nilai]) =>
           new TableRow({
@@ -1901,18 +2014,21 @@ export async function buatDokumenLaporanKegiatanDocx(
             children: [
               new TableCell({
                 width: { size: 24, type: WidthType.PERCENTAGE },
-                borders: tableBordersNone,
-                children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(label, { ukuran: 20 })] })],
+                shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+                margins: { top: 40, bottom: 40, left: 80, right: 60 },
+                children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teksArial(label, { tebal: true, ukuran: 20 })] })],
               }),
               new TableCell({
                 width: { size: 4, type: WidthType.PERCENTAGE },
-                borders: tableBordersNone,
-                children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(":", { ukuran: 20 })] })],
+                shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+                margins: { top: 40, bottom: 40, left: 30, right: 30 },
+                children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 10, after: 10 }, children: [teksArial(":", { tebal: true, ukuran: 20 })] })],
               }),
               new TableCell({
                 width: { size: 72, type: WidthType.PERCENTAGE },
-                borders: tableBordersNone,
-                children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(nilai || "-", { ukuran: 20 })] })],
+                shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+                margins: { top: 40, bottom: 40, left: 80, right: 80 },
+                children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teksArial(nilai || "-", { ukuran: 20 })] })],
               }),
             ],
           })
@@ -1924,8 +2040,10 @@ export async function buatDokumenLaporanKegiatanDocx(
       new Paragraph({
         pageBreakBefore: true,
         alignment: AlignmentType.CENTER,
-        spacing: { before: 60, after: 180 },
-        children: [teksArial("SURAT PERJANJIAN SEWA KENDARAAN BERMOTOR", { tebal: true, ukuran: 24, garisBawah: true })],
+        spacing: { before: 60, after: 160 },
+        shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+        children: [teksArial("SURAT PERJANJIAN SEWA KENDARAAN BERMOTOR", { tebal: true, ukuran: 24 })],
       }),
       new Paragraph({
         spacing: { after: 100 },
@@ -1993,7 +2111,7 @@ export async function buatDokumenLaporanKegiatanDocx(
                 borders: tableBordersNone,
                 children: [
                   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 120 }, children: [teksArial("Pihak Pertama", { tebal: true, ukuran: 20 })] }),
-                  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 140 }, children: [teksArial("(Materai Rp10.000)", { ukuran: 17, warna: "777777" })] }),
+                  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 140 }, children: [teksArial("(Materai Rp10.000)", { ukuran: 17, warna: NB_MUTED })] }),
                   new Paragraph({ alignment: AlignmentType.CENTER, children: [teksArial(`( ${k.pihakPertama.nama} )`, { tebal: true, ukuran: 20 })] }),
                 ],
               }),
@@ -2014,8 +2132,15 @@ export async function buatDokumenLaporanKegiatanDocx(
 
   for (const r of susunan.rental) {
     childrenSections.push(
-      new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.CENTER, spacing: { before: 80, after: 60 }, children: [teksArial(r.judul, { tebal: true, ukuran: 26 })] }),
-      new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 160 }, children: [teksArial(r.info, { ukuran: 20, warna: "444444" })] }),
+      new Paragraph({
+        pageBreakBefore: true,
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 80, after: 60 },
+        shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+        children: [teksArial(r.judul, { tebal: true, ukuran: 26 })],
+      }),
+      new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 160 }, children: [teksArial(r.info, { tebal: true, ukuran: 20, warna: NB_INK })] }),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
         borders: tableBordersStandard,
@@ -2024,23 +2149,23 @@ export async function buatDokumenLaporanKegiatanDocx(
             cantSplit: true,
             tableHeader: true,
             children: [
-              selTs("No", 6, { kepala: true, rata: AlignmentType.CENTER }),
-              selTs("Tanggal", 18, { kepala: true, rata: AlignmentType.CENTER }),
-              selTs("Lokasi Basecamp / Rute", 30, { kepala: true }),
-              selTs("Cakupan Aktivitas", 32, { kepala: true }),
-              selTs("Jarak (km)", 14, { kepala: true, rata: AlignmentType.RIGHT }),
+              selTs("NO", 6, { kepala: true, rata: AlignmentType.CENTER }),
+              selTs("TANGGAL", 18, { kepala: true, rata: AlignmentType.CENTER }),
+              selTs("LOKASI BASECAMP / RUTE", 30, { kepala: true }),
+              selTs("CAKUPAN AKTIVITAS", 32, { kepala: true }),
+              selTs("JARAK (KM)", 14, { kepala: true, rata: AlignmentType.RIGHT }),
             ],
           }),
           ...r.baris.map(
-            (b) =>
+            (b, idx) =>
               new TableRow({
                 cantSplit: true,
                 children: [
-                  selTs(String(b.no), undefined, { rata: AlignmentType.CENTER }),
-                  selTs(b.tanggal, undefined, { rata: AlignmentType.CENTER }),
-                  selTs(b.lokasi, undefined),
-                  selTs(b.aktivitas, undefined),
-                  selTs(`${formatAngka(b.jarakKm)} km`, undefined, { rata: AlignmentType.RIGHT }),
+                  selTs(String(b.no), undefined, { rata: AlignmentType.CENTER, latar: idx % 2 ? NB_CREAM : undefined }),
+                  selTs(b.tanggal, undefined, { rata: AlignmentType.CENTER, latar: idx % 2 ? NB_CREAM : undefined }),
+                  selTs(b.lokasi, undefined, { latar: idx % 2 ? NB_CREAM : undefined }),
+                  selTs(b.aktivitas, undefined, { latar: idx % 2 ? NB_CREAM : undefined }),
+                  selTs(`${formatAngka(b.jarakKm)} km`, undefined, { rata: AlignmentType.RIGHT, latar: idx % 2 ? NB_CREAM : undefined }),
                 ],
               })
           ),
@@ -2088,24 +2213,46 @@ export async function buatDokumenLaporanKegiatanDocx(
   for (const j of susunan.justifikasi) {
     const paragrafNarasi = await susunNarasiSuratJustifikasi(j.paramNarasi);
     childrenSections.push(
-      new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.CENTER, spacing: { before: 80, after: 40 }, children: [teksArial("SURAT JUSTIFIKASI", { tebal: true, ukuran: 26 })] }),
+      new Paragraph({
+        pageBreakBefore: true,
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 80, after: 40 },
+        shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
+        children: [teksArial("SURAT JUSTIFIKASI", { tebal: true, ukuran: 26 })],
+      }),
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { after: 180 },
-        children: [teksArial(`KETIDAKLENGKAPAN DOKUMEN ${j.jenisBukti}`, { tebal: true, ukuran: 22, warna: "333333" })],
+        children: [teksArial(`KETIDAKLENGKAPAN DOKUMEN ${j.jenisBukti}`, { tebal: true, ukuran: 22, warna: NB_INK })],
       }),
       new Paragraph({ spacing: { after: 80 }, children: [teksArial("Yang bertanda tangan di bawah ini:")] }),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBordersNone,
+        borders: tableBordersStandard,
         rows: j.identitas.map(
           (row) =>
             new TableRow({
               cantSplit: true,
               children: [
-                new TableCell({ width: { size: 32, type: WidthType.PERCENTAGE }, borders: tableBordersNone, children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(row.label, { tebal: true })] })] }),
-                new TableCell({ width: { size: 4, type: WidthType.PERCENTAGE }, borders: tableBordersNone, children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(":")] })] }),
-                new TableCell({ width: { size: 64, type: WidthType.PERCENTAGE }, borders: tableBordersNone, children: [new Paragraph({ spacing: { before: 20, after: 20 }, children: [teksArial(row.nilai || "-")] })] }),
+                new TableCell({
+                  width: { size: 32, type: WidthType.PERCENTAGE },
+                  shading: { type: ShadingType.CLEAR, fill: NB_YELLOW_SOFT },
+                  margins: { top: 40, bottom: 40, left: 80, right: 60 },
+                  children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teksArial(row.label, { tebal: true })] })],
+                }),
+                new TableCell({
+                  width: { size: 4, type: WidthType.PERCENTAGE },
+                  shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+                  margins: { top: 40, bottom: 40, left: 30, right: 30 },
+                  children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 10, after: 10 }, children: [teksArial(":", { tebal: true })] })],
+                }),
+                new TableCell({
+                  width: { size: 64, type: WidthType.PERCENTAGE },
+                  shading: { type: ShadingType.CLEAR, fill: NB_CREAM },
+                  margins: { top: 40, bottom: 40, left: 80, right: 80 },
+                  children: [new Paragraph({ spacing: { before: 10, after: 10 }, children: [teksArial(row.nilai || "-")] })],
+                }),
               ],
             })
         ),
@@ -2133,7 +2280,7 @@ export async function buatDokumenLaporanKegiatanDocx(
                   new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 30 }, children: [teksArial(j.tempatTanggal)] }),
                   new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 400 }, children: [teksArial("Yang membuat pernyataan,")] }),
                   new Paragraph({ alignment: AlignmentType.RIGHT, children: [teksArial(profilPelapor.nama, { tebal: true, garisBawah: true })] }),
-                  new Paragraph({ alignment: AlignmentType.RIGHT, children: [teksArial(profilPelapor.jabatan, { ukuran: 19, warna: "444444" })] }),
+                  new Paragraph({ alignment: AlignmentType.RIGHT, children: [teksArial(profilPelapor.jabatan, { ukuran: 19, warna: NB_MUTED })] }),
                 ],
               }),
             ],
@@ -2157,12 +2304,15 @@ export async function buatDokumenLaporanKegiatanDocx(
         pageBreakBefore: true,
         alignment: AlignmentType.CENTER,
         spacing: { before: 80, after: 40 },
+        shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
+        border: { top: NB_BORDER_OUTER, bottom: NB_BORDER_SHADOW, left: NB_BORDER_OUTER, right: NB_BORDER_SHADOW },
         children: [
           new TextRun({
-            text: "DAFTAR PERIKSA KELENGKAPAN SPJ",
+            text: "DAFTAR PERIKSA KELENGKAPAN LAPORAN KEGIATAN",
             bold: true,
             font: "Arial",
-            size: 26,
+            size: 24,
+            color: NB_INK,
           }),
         ],
       }),
@@ -2175,7 +2325,7 @@ export async function buatDokumenLaporanKegiatanDocx(
             italics: true,
             font: "Arial",
             size: 19,
-            color: "777777",
+            color: NB_MUTED,
           }),
         ],
       })
@@ -2187,47 +2337,51 @@ export async function buatDokumenLaporanKegiatanDocx(
         children: [
           new TableCell({
             width: { size: 6, type: WidthType.PERCENTAGE },
-            shading: { type: ShadingType.CLEAR, fill: "F0F0F0" },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
             borders: tableBordersStandard,
+            margins: { top: 50, bottom: 50, left: 60, right: 60 },
             verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
                 alignment: AlignmentType.CENTER,
-                children: [new TextRun({ text: "No", bold: true, font: "Arial", size: 19 })],
+                children: [new TextRun({ text: "NO", bold: true, font: "Arial", size: 19, color: NB_INK })],
               }),
             ],
           }),
           new TableCell({
             width: { size: 24, type: WidthType.PERCENTAGE },
-            shading: { type: ShadingType.CLEAR, fill: "F0F0F0" },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
             borders: tableBordersStandard,
+            margins: { top: 50, bottom: 50, left: 80, right: 80 },
             verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
-                children: [new TextRun({ text: "Jenis", bold: true, font: "Arial", size: 19 })],
+                children: [new TextRun({ text: "JENIS", bold: true, font: "Arial", size: 19, color: NB_INK })],
               }),
             ],
           }),
           new TableCell({
             width: { size: 64, type: WidthType.PERCENTAGE },
-            shading: { type: ShadingType.CLEAR, fill: "F0F0F0" },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
             borders: tableBordersStandard,
+            margins: { top: 50, bottom: 50, left: 80, right: 80 },
             verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
-                children: [new TextRun({ text: "Dokumen pendukung", bold: true, font: "Arial", size: 19 })],
+                children: [new TextRun({ text: "DOKUMEN PENDUKUNG", bold: true, font: "Arial", size: 19, color: NB_INK })],
               }),
             ],
           }),
           new TableCell({
             width: { size: 6, type: WidthType.PERCENTAGE },
-            shading: { type: ShadingType.CLEAR, fill: "F0F0F0" },
+            shading: { type: ShadingType.CLEAR, fill: NB_YELLOW },
             borders: tableBordersStandard,
+            margins: { top: 50, bottom: 50, left: 40, right: 40 },
             verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
                 alignment: AlignmentType.CENTER,
-                children: [new TextRun({ text: "cek", bold: true, font: "Arial", size: 19 })],
+                children: [new TextRun({ text: "CEK", bold: true, font: "Arial", size: 19, color: NB_INK })],
               }),
             ],
           }),
@@ -2236,36 +2390,43 @@ export async function buatDokumenLaporanKegiatanDocx(
     ];
 
     (susunan.daftarPeriksa ?? []).forEach((item, idx) => {
+      const latarBaris = idx % 2 ? { type: ShadingType.CLEAR, fill: NB_CREAM } : undefined;
       barisChecklist.push(
         new TableRow({
           cantSplit: true,
           children: [
             new TableCell({
               width: { size: 6, type: WidthType.PERCENTAGE },
+              shading: latarBaris,
               borders: tableBordersStandard,
+              margins: { top: 40, bottom: 40, left: 60, right: 60 },
               verticalAlign: VerticalAlign.TOP,
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
-                  spacing: { before: 30, after: 30 },
-                  children: [new TextRun({ text: String(item.nomor ?? idx + 1), font: "Arial", size: 19 })],
+                  spacing: { before: 20, after: 20 },
+                  children: [new TextRun({ text: String(item.nomor ?? idx + 1), bold: true, font: "Arial", size: 19, color: NB_INK })],
                 }),
               ],
             }),
             new TableCell({
               width: { size: 24, type: WidthType.PERCENTAGE },
+              shading: latarBaris,
               borders: tableBordersStandard,
+              margins: { top: 40, bottom: 40, left: 80, right: 80 },
               verticalAlign: VerticalAlign.TOP,
               children: [
                 new Paragraph({
-                  spacing: { before: 30, after: 30 },
-                  children: [new TextRun({ text: item.jenis || item.judul, bold: true, font: "Arial", size: 19 })],
+                  spacing: { before: 20, after: 20 },
+                  children: [new TextRun({ text: item.jenis || item.judul, bold: true, font: "Arial", size: 19, color: NB_INK })],
                 }),
               ],
             }),
             new TableCell({
               width: { size: 64, type: WidthType.PERCENTAGE },
+              shading: latarBaris,
               borders: tableBordersStandard,
+              margins: { top: 40, bottom: 40, left: 80, right: 80 },
               verticalAlign: VerticalAlign.TOP,
               children: item.butir.map((b, bi) =>
                 new Paragraph({
@@ -2275,6 +2436,7 @@ export async function buatDokumenLaporanKegiatanDocx(
                       text: item.butir.length > 1 ? `${bi + 1}. ${b}` : b,
                       font: "Arial",
                       size: 19,
+                      color: NB_INK,
                     }),
                   ],
                 })
@@ -2282,18 +2444,21 @@ export async function buatDokumenLaporanKegiatanDocx(
             }),
             new TableCell({
               width: { size: 6, type: WidthType.PERCENTAGE },
+              shading: latarBaris,
               borders: tableBordersStandard,
+              margins: { top: 40, bottom: 40, left: 40, right: 40 },
               verticalAlign: VerticalAlign.TOP,
               children: [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
-                  spacing: { before: 30, after: 30 },
+                  spacing: { before: 20, after: 20 },
                   children: [
                     new TextRun({
                       text: "☐",
+                      bold: true,
                       font: "Arial",
                       size: 22,
-                      color: "555555",
+                      color: NB_INK,
                     }),
                   ],
                 }),
@@ -2315,7 +2480,7 @@ export async function buatDokumenLaporanKegiatanDocx(
 
   // ==========================================
   // BANGUN DOKUMEN DOCX
-  // Margin 2cm, A4, Arial 11, Header & Footer
+  // Margin 2cm, A4, Arial 11, Header & Footer Neo-Brutalism
   // ==========================================
   const doc = new Document({
     styles: {
@@ -2324,7 +2489,7 @@ export async function buatDokumenLaporanKegiatanDocx(
           run: {
             font: "Arial",
             size: 22, // 11pt (22 half-points)
-            color: "000000",
+            color: NB_INK,
           },
         },
       },
@@ -2361,12 +2526,14 @@ export async function buatDokumenLaporanKegiatanDocx(
               new Paragraph({
                 alignment: AlignmentType.RIGHT,
                 spacing: { after: 120 },
+                border: { bottom: NB_BORDER_DASHED },
                 children: [
                   new TextRun({
                     text: susunan.kepalaHalaman,
+                    bold: true,
                     font: "Arial",
                     size: 18, // 9pt
-                    color: "777777",
+                    color: NB_INK,
                   }),
                 ],
               }),
@@ -2379,30 +2546,35 @@ export async function buatDokumenLaporanKegiatanDocx(
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 spacing: { before: 120 },
+                border: { top: NB_BORDER_INNER },
                 children: [
                   new TextRun({
                     text: "Halaman ",
+                    bold: true,
                     font: "Arial",
                     size: 18,
-                    color: "777777",
+                    color: NB_INK,
                   }),
                   new TextRun({
                     children: [PageNumber.CURRENT],
+                    bold: true,
                     font: "Arial",
                     size: 18,
-                    color: "777777",
+                    color: NB_INK,
                   }),
                   new TextRun({
                     text: " dari ",
+                    bold: true,
                     font: "Arial",
                     size: 18,
-                    color: "777777",
+                    color: NB_INK,
                   }),
                   new TextRun({
                     children: [PageNumber.TOTAL_PAGES],
+                    bold: true,
                     font: "Arial",
                     size: 18,
-                    color: "777777",
+                    color: NB_INK,
                   }),
                 ],
               }),

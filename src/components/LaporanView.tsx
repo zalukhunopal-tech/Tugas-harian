@@ -569,18 +569,18 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
   return (
     <div className="laporan-container" style={{ width: "100%" }}>
-      {/* ===== HERO DOKUMEN SPJ · UNDUH WORD / PDF / CSV ===== */}
+      {/* ===== HERO LAPORAN KEGIATAN · UNDUH WORD / PDF / CSV ===== */}
       <div className="dok-spj-hero no-print">
         <div className="dok-spj-hero__head">
           <div>
             <span className="dok-spj-hero__eyebrow">
-              {dana === "Dana Kegiatan" ? "DOKUMEN SPJ · DANA KEGIATAN" : `DOKUMEN KEUANGAN · ${dana.toUpperCase()}`}
+              {dana === "Dana Kegiatan" ? "LAPORAN KEGIATAN · DANA KEGIATAN" : `LAPORAN KEUANGAN · ${dana.toUpperCase()}`}
             </span>
             <h2 className="dok-spj-hero__judul">
               {kegiatanTerpilih ? kegiatanTerpilih.nama : judulLaporan}
             </h2>
             <p className="dok-spj-hero__sub">
-              Himpun pemasukan, pengeluaran, bukti kuitansi, dan prasyarat klaim menjadi dokumen siap unduh.
+              Himpun pemasukan, pengeluaran, bukti kuitansi, dan prasyarat klaim menjadi dokumen siap unduh bergaya Neo-Brutalism.
             </p>
           </div>
           {dana === "Dana Kegiatan" && ringkasKlaimLaporan.total > 0 && (
@@ -590,7 +590,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               }`}
             >
               {ringkasKlaimLaporan.kurang === 0
-                ? "SPJ LENGKAP!"
+                ? "SIAP KLAIM!"
                 : `KLAIM ${ringkasKlaimLaporan.siap}/${ringkasKlaimLaporan.total}`}
             </span>
           )}
@@ -623,12 +623,12 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               }}
               title={
                 kegiatanTerpilih
-                  ? "Unduh Dokumen SPJ lengkap (.docx) beserta bukti & checklist"
+                  ? "Unduh Laporan Kegiatan lengkap (.docx) beserta bukti & checklist"
                   : "Pilih salah satu Kegiatan Lapangan di bawah untuk mengunduh file Word (.docx)"
               }
             >
               <Download size={16} strokeWidth={2.6} aria-hidden="true" />
-              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh Dokumen SPJ (.docx)"}</span>
+              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh Laporan Kegiatan (.docx)"}</span>
             </button>
           )}
           <button
@@ -672,7 +672,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
           <div>
             <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 900, display: "flex", alignItems: "center", gap: "8px" }}>
-              <FileText size={18} strokeWidth={2.5} aria-hidden="true" /> Parameter Dokumen SPJ
+              <FileText size={18} strokeWidth={2.5} aria-hidden="true" /> Parameter Laporan Kegiatan
             </h2>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--muted)" }}>
               Saring pembukuan berdasarkan jenis dana, rentang tanggal, dan kegiatan lapangan.

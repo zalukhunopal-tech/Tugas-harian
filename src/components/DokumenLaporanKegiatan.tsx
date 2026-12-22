@@ -50,8 +50,8 @@ export function teksKontenCss(teks: string): string {
 /** Kepala halaman dan nomor halaman di margin cetak (kotak margin @page), sama dengan header dan footer dokumen Word. */
 const GayaHalamanCetak: React.FC<{ kepala: string }> = ({ kepala }) => {
   const kotak = [
-    `@top-right { content: ${teksKontenCss(kepala)}; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #777777; vertical-align: bottom; padding-bottom: 5mm; }`,
-    `@bottom-center { content: "Halaman " counter(page) " dari " counter(pages); font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #777777; vertical-align: top; padding-top: 5mm; }`,
+    `@top-right { content: ${teksKontenCss(kepala)}; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; font-weight: 700; color: #141414; vertical-align: bottom; padding-bottom: 5mm; }`,
+    `@bottom-center { content: "Halaman " counter(page) " dari " counter(pages); font-family: Arial, Helvetica, sans-serif; font-size: 9pt; font-weight: 700; color: #141414; vertical-align: top; padding-top: 5mm; }`,
   ].join(" ");
   return (
     <style>{`
@@ -800,8 +800,10 @@ export const DokumenLaporanKegiatan: React.FC<DokumenLaporanKegiatanProps> = ({ 
 
       {/* 2. Judul, identitas, dan Penerimaan Dana */}
       <Lembar kepala={kepala} data-testid="dlk-identitas">
-        <h2 className="dlk-judul">LAPORAN KEUANGAN KEGIATAN</h2>
-        <p className="dlk-subjudul">{susunan.kegiatan.nama.toUpperCase()}</p>
+        <header className="dlk-kop-neo">
+          <h2 className="dlk-judul">LAPORAN KEUANGAN KEGIATAN</h2>
+          <p className="dlk-subjudul">{susunan.kegiatan.nama.toUpperCase()}</p>
+        </header>
         <table className="dlk-identitas">
           <tbody>
             {susunan.identitas.map((r) => (
@@ -904,7 +906,7 @@ export const DokumenLaporanKegiatan: React.FC<DokumenLaporanKegiatanProps> = ({ 
       {/* 6. Daftar periksa kelengkapan (Tabel Lembaga 17 Kategori Otoritatif) */}
       {susunan.daftarPeriksa && (
         <Lembar kepala={kepala} data-testid="dlk-daftar-periksa">
-          <h3 className="dlk-judul-tengah">DAFTAR PERIKSA KELENGKAPAN SPJ</h3>
+          <h3 className="dlk-judul-tengah">DAFTAR PERIKSA KELENGKAPAN LAPORAN KEGIATAN</h3>
           <p className="dlk-catatan-tengah">Kelengkapan Pelaporan Keuangan - dokumen lembaga</p>
           <table className="dlk-tabel dlk-periksa">
             <colgroup>
