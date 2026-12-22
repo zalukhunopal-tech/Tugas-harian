@@ -177,6 +177,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
 }) => {
   const pref = preferensi ?? muatPreferensiAplikasi();
   const [appAktif, setAppAktif] = useState<IdAplikasi | null>(null);
+  const [subTabAkun, setSubTabAkun] = useState<"akun" | "laporan">("akun");
   useEffect(() => {
     if (!bukaDepresiasi) return;
     setAppAktif("depresiasi");
@@ -185,6 +186,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
   }, [bukaDepresiasi, onDepresiasiDibuka]);
   useEffect(() => {
     if (!bukaAkun) return;
+    setSubTabAkun("akun");
     setAppAktif("akun");
     window.scrollTo({ top: 0 });
     onAkunDibuka?.();
@@ -457,16 +459,16 @@ export const SayaView: React.FC<SayaViewProps> = ({
 
   const aplikasi: AplikasiSaya[] = [
     {
-      id: "laporan",
-      nama: teks("menu_dokumen_spj", pref.bahasa),
+      id: "akun",
+      nama: "Akun",
       status: !profilForm.nama
-        ? "isi profil pelapor"
+        ? "profil & laporan"
         : daftarKegiatan.length > 0
-          ? `${daftarKegiatan.length} kegiatan`
-          : "PDF & Word",
-      ikon: FileText,
-      warna: ["#FFD43B", "#FFD43B"],
-      titik: profilForm.nama ? undefined : "perhatian",
+          ? `profil · ${daftarKegiatan.length} laporan`
+          : "profil, update & laporan",
+      ikon: UserRound,
+      warna: ["#59C3FF", "#59C3FF"],
+      titik: !profilForm.nama ? "perhatian" : akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
     },
     {
       id: "drive",
@@ -482,14 +484,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
       status: `${labelModeSingkat} · ${pref.mataUang}`,
       ikon: Settings,
       warna: ["#FF85B3", "#FF85B3"],
-    },
-    {
-      id: "akun",
-      nama: "Akun",
-      status: akunTitikTapak?.nama || googleUser?.displayName || "profil & update",
-      ikon: UserRound,
-      warna: ["#59C3FF", "#59C3FF"],
-      titik: akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
     },
     {
       id: "grafik",
@@ -508,7 +502,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
             ? `${daftarPenyusutan.length} barang`
             : "umur barang",
       ikon: TrendingDown,
-      warna: ["#FF85B3", "#FF85B3"],
+      warna: ["#FFD43B", "#FFD43B"],
       titik: jumlahPerhatian > 0 ? "perhatian" : undefined,
       angka: jumlahPerhatian > 0 ? jumlahPerhatian : undefined,
     },
@@ -539,7 +533,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
 
   const aplikasiAktif = aplikasi.find((a) => a.id === appAktif) ?? null;
 
-  const bukaAplikasi = (id: IdAplikasi | null) => {
+  const bukaAplikasi = (id: IdAplikasi | null, tabAkun: "akun" | "laporan" = "akun") => {
     mainkanUmpanBalik("ketuk");
     if (id === "grafik" && onBukaGrafik) {
       onBukaGrafik();
@@ -548,6 +542,15 @@ export const SayaView: React.FC<SayaViewProps> = ({
     if (id === "pengaturan" && onBukaPengaturan) {
       onBukaPengaturan();
       return;
+    }
+    if (id === "laporan") {
+      setSubTabAkun("laporan");
+      setAppAktif("akun");
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (id === "akun") {
+      setSubTabAkun(tabAkun);
     }
     setAppAktif(id);
     window.scrollTo({ top: 0 });
@@ -560,7 +563,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
     <section className="view" id="view-saya" data-view="saya">
       {!aplikasiAktif ? (
         <div className="saya-home-stack">
-          {/* Kartu Peluncur Menu Saya (persis Pratinjau v3 Screen 5) */}
+          {/* Kartu Peluncur Menu Saya (8 ubin simetris 2x4; Laporan Kegiatan tergabung di Akun) */}
           <div className="saya-launcher-card">
             <div className="saya-peluncur-topbar no-print">
               <div className="saya-peluncur-judul">
@@ -640,11 +643,11 @@ export const SayaView: React.FC<SayaViewProps> = ({
             </nav>
           </div>
 
-          {/* Kartu Ringkas Dokumen SPJ · Dana Kegiatan (persis Pratinjau v3 Screen 5) */}
-          <section className="saya-spj-card" aria-label="Ringkasan Dokumen SPJ Dana Kegiatan">
+          {/* Kartu Ringkas Laporan Kegiatan · Dana Kegiatan (terhubung langsung ke Menu Akun → Laporan Kegiatan) */}
+          <section className="saya-spj-card" aria-label="Ringkasan Laporan Kegiatan Dana Kegiatan">
             <div className="saya-spj-head">
               <div className="saya-spj-title-wrap">
-                <h3 className="saya-spj-title">Dokumen SPJ · Dana Kegiatan</h3>
+                <h3 className="saya-spj-title">{teks("menu_dokumen_spj", pref.bahasa)} · Dana Kegiatan</h3>
                 <p className="saya-spj-sub">{ringkasSpjSaya.kegiatanTerbaru}</p>
               </div>
               <span
@@ -681,7 +684,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 {ringkasSpjSaya.siap}/{ringkasSpjSaya.totalItem} item lengkap
               </strong>{" "}
               {ringkasSpjSaya.totalItem === 0
-                ? "(catat transaksi Dana Kegiatan untuk menyusun SPJ)."
+                ? "(catat transaksi Dana Kegiatan untuk menyusun Laporan Kegiatan)."
                 : ringkasSpjSaya.siap === ringkasSpjSaya.totalItem
                   ? "— siap diunduh sebagai Word (.docx) atau PDF."
                   : `(${ringkasSpjSaya.totalItem - ringkasSpjSaya.siap} item menunggu bukti/prasyarat).`}
@@ -691,14 +694,14 @@ export const SayaView: React.FC<SayaViewProps> = ({
               <button
                 type="button"
                 className="saya-spj-btn saya-spj-btn--word"
-                onClick={() => bukaAplikasi("laporan")}
+                onClick={() => bukaAplikasi("akun", "laporan")}
               >
                 Unduh Word (.docx)
               </button>
               <button
                 type="button"
                 className="saya-spj-btn saya-spj-btn--pdf"
-                onClick={() => bukaAplikasi("laporan")}
+                onClick={() => bukaAplikasi("akun", "laporan")}
               >
                 Unduh / Cetak PDF
               </button>
@@ -733,43 +736,104 @@ export const SayaView: React.FC<SayaViewProps> = ({
             <span className="saya-appbar-ikon" style={gayaIkon(aplikasiAktif)} aria-hidden="true">
               <aplikasiAktif.ikon size={18} strokeWidth={2.4} />
             </span>
-            <h2 className="saya-appbar-judul">{aplikasiAktif.nama}</h2>
+            <h2 className="saya-appbar-judul">
+              {aplikasiAktif.id === "akun" && subTabAkun === "laporan"
+                ? teks("menu_dokumen_spj", pref.bahasa)
+                : aplikasiAktif.nama}
+            </h2>
           </div>
 
-          {aplikasiAktif.id === "laporan" ? (
+          {aplikasiAktif.id === "akun" ? (
             <>
-              {/* Profil Pelapor (identitas penyusun SPJ) digabung ke Dokumen SPJ; tidak ikut dicetak. */}
-              <details
-                className="folder saya-panel profil-lipat no-print"
-                id="panel-profil"
-                open={profilTerbuka}
-                onToggle={(e) => setProfilTerbuka((e.currentTarget as HTMLDetailsElement).open)}
-              >
-                <summary className="profil-lipat__ringkas">
-                  <span className="profil-lipat__ikon" aria-hidden="true">
-                    <IdCard size={18} strokeWidth={2.4} />
-                  </span>
-                  <span className="profil-lipat__teks">
-                    <strong>Profil Pelapor</strong>
-                    <span>
-                      {profilPelapor?.nama
-                        ? [profilPelapor.nama, profilPelapor.jabatan, profilPelapor.lembaga].filter(Boolean).join(" · ")
-                        : "Belum diisi. Isi supaya nama Anda tercantum di Dokumen SPJ."}
-                    </span>
-                  </span>
-                </summary>
-                <div className="folder-body">{isiProfil}</div>
-              </details>
-              <LaporanView
-                transaksi={transaksi}
-                profilPelapor={profilPelapor}
-                daftarKegiatan={daftarKegiatan}
-                onUpdateKegiatan={onUpdateKegiatan}
-                onSimpanProfilPelapor={onSimpanProfilPelapor}
-                onTambahKegiatan={onTambahKegiatan}
-                googleToken={googleToken}
-                isLoggedInGoogle={Boolean(googleUser)}
-              />
+              {/* Sub-tab gabungan Menu Akun: Akun & Profil | Laporan Kegiatan */}
+              <div className="akun-subtabs no-print" role="tablist" aria-label="Menu Akun dan Laporan Kegiatan">
+                <button
+                  type="button"
+                  role="tab"
+                  className={`akun-subtab${subTabAkun === "akun" ? " is-active" : ""}`}
+                  aria-selected={subTabAkun === "akun"}
+                  data-subtab="akun"
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setSubTabAkun("akun");
+                  }}
+                >
+                  <UserRound size={15} strokeWidth={2.5} aria-hidden="true" />
+                  <span>Akun &amp; Profil</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={`akun-subtab${subTabAkun === "laporan" ? " is-active" : ""}`}
+                  aria-selected={subTabAkun === "laporan"}
+                  data-subtab="laporan"
+                  onClick={() => {
+                    mainkanUmpanBalik("ketuk");
+                    setSubTabAkun("laporan");
+                  }}
+                >
+                  <FileText size={15} strokeWidth={2.5} aria-hidden="true" />
+                  <span>{teks("menu_dokumen_spj", pref.bahasa)}</span>
+                </button>
+              </div>
+
+              {subTabAkun === "laporan" ? (
+                <>
+                  {/* Profil Pelapor (identitas penyusun laporan); tidak ikut dicetak. */}
+                  <details
+                    className="folder saya-panel profil-lipat no-print"
+                    id="panel-profil"
+                    open={profilTerbuka}
+                    onToggle={(e) => setProfilTerbuka((e.currentTarget as HTMLDetailsElement).open)}
+                  >
+                    <summary className="profil-lipat__ringkas">
+                      <span className="profil-lipat__ikon" aria-hidden="true">
+                        <IdCard size={18} strokeWidth={2.4} />
+                      </span>
+                      <span className="profil-lipat__teks">
+                        <strong>Profil Pelapor</strong>
+                        <span>
+                          {profilPelapor?.nama
+                            ? [profilPelapor.nama, profilPelapor.jabatan, profilPelapor.lembaga].filter(Boolean).join(" · ")
+                            : "Belum diisi. Isi supaya nama Anda tercantum di Laporan Kegiatan."}
+                        </span>
+                      </span>
+                    </summary>
+                    <div className="folder-body">{isiProfil}</div>
+                  </details>
+                  <LaporanView
+                    transaksi={transaksi}
+                    profilPelapor={profilPelapor}
+                    daftarKegiatan={daftarKegiatan}
+                    onUpdateKegiatan={onUpdateKegiatan}
+                    onSimpanProfilPelapor={onSimpanProfilPelapor}
+                    onTambahKegiatan={onTambahKegiatan}
+                    googleToken={googleToken}
+                    isLoggedInGoogle={Boolean(googleUser)}
+                  />
+                </>
+              ) : (
+                <div className="folder saya-panel" id="panel-akun">
+                  <div className="folder-body">
+                    <AkunView
+                      akun={akunTitikTapak}
+                      masukAktif={masukTitikTapakAktif}
+                      emailGoogle={googleUser?.email ?? null}
+                      namaGoogle={googleUser?.displayName ?? null}
+                      fotoGoogle={googleUser?.photoURL ?? null}
+                      fotoProfil={fotoProfil}
+                      namaPelapor={profilPelapor?.nama ?? null}
+                      onUbahFotoProfil={onUbahFotoProfil}
+                      jumlahTransaksi={transaksi.length}
+                      jumlahAset={aset.length}
+                      onKeluarAkun={() => onKeluarTitikTapak?.()}
+                      onResetData={onResetData ?? (async () => {})}
+                    >
+                      {isiProfil}
+                    </AkunView>
+                  </div>
+                </div>
+              )}
             </>
           ) : aplikasiAktif.id === "pengaturan" ? (
             <PengaturanView
@@ -821,24 +885,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     transaksi={transaksi}
                     onLihatAplikasi={onLihatAplikasiKeluarga}
                   />
-                )}
-                {aplikasiAktif.id === "akun" && (
-                  <AkunView
-                    akun={akunTitikTapak}
-                    masukAktif={masukTitikTapakAktif}
-                    emailGoogle={googleUser?.email ?? null}
-                    namaGoogle={googleUser?.displayName ?? null}
-                    fotoGoogle={googleUser?.photoURL ?? null}
-                    fotoProfil={fotoProfil}
-                    namaPelapor={profilPelapor?.nama ?? null}
-                    onUbahFotoProfil={onUbahFotoProfil}
-                    jumlahTransaksi={transaksi.length}
-                    jumlahAset={aset.length}
-                    onKeluarAkun={() => onKeluarTitikTapak?.()}
-                    onResetData={onResetData ?? (async () => {})}
-                  >
-                    {isiProfil}
-                  </AkunView>
                 )}
                 {aplikasiAktif.id === "rutin" && isiRutin}
                 {aplikasiAktif.id === "kunci" && isiKunci}

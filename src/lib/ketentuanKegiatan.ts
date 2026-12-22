@@ -417,7 +417,7 @@ export function ringkasStatusKlaimKegiatan(
       wajib: true,
     });
     butir.push({
-      label: "Kaitan nama kegiatan terhubung untuk Dokumen SPJ",
+      label: "Kaitan nama kegiatan terhubung untuk Laporan Kegiatan",
       terpenuhi: kaitanAda,
       wajib: true,
     });

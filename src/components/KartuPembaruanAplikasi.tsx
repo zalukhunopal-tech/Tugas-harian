@@ -39,21 +39,21 @@ export const KartuPembaruanAplikasi: React.FC = () => {
       keadaan = s.total > 0 ? `Mengunduh APK baru… ${persen}%` : "Mengunduh APK baru…";
       break;
     case "siap":
-      keadaan = "Versi baru sudah terunduh. Muat ulang untuk memakainya.";
+      keadaan = "Versi baru sudah terunduh (tanpa instal ulang). Muat ulang untuk langsung memakainya.";
       break;
     case "web_tersedia":
-      keadaan = `Versi baru ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)}. Diunduh otomatis saat tersambung Wi-Fi.`;
+      keadaan = `Pembaruan ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)} dan dipasang langsung tanpa instal ulang.`;
       break;
     case "apk_tersedia":
       keadaan = s.perluCopot
-        ? `APK baru ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)}, tetapi ditandatangani kunci lain. Sinkronkan data ke Google Drive, copot aplikasi ini, lalu pasang APK baru dari menu Instal.`
-        : `APK baru ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)}.`;
+        ? `APK versi ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)} dengan kunci tanda tangan tetap yang baru. Sinkronkan data ke Google Drive, pasang APK ini satu kali saja, lalu semua pembaruan berikutnya akan otomatis berjalan tanpa instal ulang.`
+        : `Pembaruan APK ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)}. Pembaruan dipasang langsung menimpa versi lama tanpa hapus data.`;
       break;
     case "galat":
       keadaan = s.pesan || "Pemeriksaan gagal. Coba lagi.";
       break;
     default:
-      keadaan = `Diperiksa otomatis saat aplikasi dibuka dan setiap ${menit} menit.`;
+      keadaan = `Diperiksa otomatis saat aplikasi dibuka dan setiap ${menit} menit (tanpa instal ulang).`;
   }
 
   const sibuk = s.tahap === "memeriksa" || s.tahap === "mengunduh" || s.tahap === "apk_mengunduh";
@@ -80,7 +80,7 @@ export const KartuPembaruanAplikasi: React.FC = () => {
           </button>
         ) : s.tahap === "web_tersedia" || (s.tahap === "apk_tersedia" && !s.perluCopot) ? (
           <button type="button" className="btn-primary akun-tombol" onClick={() => void unduhPembaruan()}>
-            <Download size={18} aria-hidden="true" /> {s.tahap === "web_tersedia" ? "Unduh sekarang" : "Unduh dan pasang APK"}
+            <Download size={18} aria-hidden="true" /> {s.tahap === "web_tersedia" ? "Perbarui tanpa instal ulang" : "Perbarui APK sekarang"}
           </button>
         ) : (
           <button

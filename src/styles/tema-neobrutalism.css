@@ -3606,17 +3606,572 @@ html[data-tema="neobrutalism"] .saya-sync-desc {
 }
 
 /* ==========================================================================
-   CETAK DOKUMEN SPJ RESMI — TETAP KERTAS PUTIH BERSIH
+   LAYAR KUNCI PIN & TOTP (100% SOLID NEO-BRUTALISM — FOTO PROFIL / INISIAL)
+   ========================================================================== */
+html[data-tema="neobrutalism"] .app-lock-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999999 !important;
+  background-color: var(--bg) !important;
+  background-image:
+    linear-gradient(to right, var(--nb-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nb-grid-line) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  backdrop-filter: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+}
+html[data-tema="neobrutalism"] .app-lock-card {
+  position: relative !important;
+  max-width: 360px !important;
+  width: 100% !important;
+  padding: 24px 18px 20px !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 3px solid var(--nb-ink) !important;
+  box-shadow: 6px 6px 0 var(--nb-shadow-color) !important;
+  text-align: center !important;
+}
+html[data-tema="neobrutalism"] .app-lock-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .app-lock-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  border: 3px solid var(--nb-ink);
+  box-shadow: 4px 4px 0 var(--nb-shadow-color);
+  background: var(--nb-cobalt);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+html[data-tema="neobrutalism"] .app-lock-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+html[data-tema="neobrutalism"] .app-lock-inisial {
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+html[data-tema="neobrutalism"] .app-lock-nama-pill {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: var(--nb-yellow);
+  color: #141414;
+  border: 2px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+html[data-tema="neobrutalism"] .app-lock-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+html[data-tema="neobrutalism"] .app-lock-badge-ikon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--nb-pink);
+  color: #141414;
+  border: 2px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html[data-tema="neobrutalism"] .app-lock-judul {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: var(--text);
+}
+html[data-tema="neobrutalism"] .app-lock-sub {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .app-lock-help {
+  margin: 0 0 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+html[data-tema="neobrutalism"] .app-lock-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  height: 26px;
+}
+html[data-tema="neobrutalism"] .app-lock-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 2.5px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+html[data-tema="neobrutalism"] .app-lock-dot.is-terisi {
+  background: var(--nb-yellow);
+  transform: scale(1.1);
+}
+html[data-tema="neobrutalism"] .app-lock-error {
+  background: var(--nb-tint-red);
+  color: var(--keluar);
+  border: 2px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-shadow-color);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .app-lock-warn {
+  background: var(--nb-tint-yellow);
+  color: var(--text);
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+html[data-tema="neobrutalism"] .app-lock-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  max-width: 276px;
+  margin: 0 auto 14px;
+}
+html[data-tema="neobrutalism"] .app-lock-key {
+  height: 50px !important;
+  font-size: 1.25rem !important;
+  font-weight: 900 !important;
+  border-radius: 10px !important;
+  border: 2.5px solid var(--nb-ink) !important;
+  box-shadow: 3px 3px 0 var(--nb-shadow-color) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  cursor: pointer !important;
+}
+html[data-tema="neobrutalism"] .app-lock-key:active:not(:disabled) {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 var(--nb-shadow-color) !important;
+}
+html[data-tema="neobrutalism"] .app-lock-key--muted {
+  background: var(--surface-2) !important;
+  font-size: 0.88rem !important;
+}
+html[data-tema="neobrutalism"] .app-lock-totp-input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  font-size: 1.6rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 8px !important;
+  margin-bottom: 12px !important;
+}
+html[data-tema="neobrutalism"] .app-lock-aksi-btn {
+  width: 100% !important;
+  justify-content: center !important;
+  margin-bottom: 8px !important;
+}
+
+/* Sub-tab gabungan Menu Akun (Akun & Profil | Laporan Kegiatan) */
+html[data-tema="neobrutalism"] .akun-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+html[data-tema="neobrutalism"] .akun-subtab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 2.5px solid var(--nb-ink);
+  box-shadow: 3px 3px 0 var(--nb-shadow-color);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+html[data-tema="neobrutalism"] .akun-subtab.is-active {
+  background: var(--nb-yellow);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .akun-subtab:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--nb-shadow-color);
+}
+
+/* ==========================================================================
+   DOKUMEN LAPORAN KEGIATAN — GAYA POP-ART NEO-BRUTALISM (PRATINJAU & CETAK PDF)
+   Tetap berkertas putih solid (#FFFFFF) + tinta hitam tegas (#141414) baik di
+   mode Siang maupun Malam agar pratinjau layar sama persis dengan hasil cetak/PDF.
+   ========================================================================== */
+html[data-tema="neobrutalism"] .dokumen-siap-cetak .dsc-toolbar {
+  background: var(--surface) !important;
+  border: 2.5px solid var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-md) !important;
+  border-radius: 12px !important;
+  padding: 14px !important;
+}
+html[data-tema="neobrutalism"] .dsc-kertas,
+html[data-tema="neobrutalism"] .dsc-kertas.dlk-lembar,
+html[data-tema="neobrutalism"] .dsc-kertas.dsc-timesheet {
+  background: #FFFFFF !important;
+  color: #141414 !important;
+  border: 3px solid #141414 !important;
+  box-shadow: 6px 6px 0 #141414 !important;
+  border-radius: 4px !important;
+}
+html[data-tema="neobrutalism"] .dlk-kepala-layar {
+  color: #141414 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em;
+  border-bottom: 1.5px dashed #141414;
+  padding-bottom: calc(2 * var(--pt, 1px));
+}
+
+/* Kop / Banner Judul Dokumen & Timesheet */
+html[data-tema="neobrutalism"] .dlk-kop-neo,
+html[data-tema="neobrutalism"] .dsc-kop,
+html[data-tema="neobrutalism"] .dsc-ts__kop {
+  background: #FFD43B !important;
+  color: #141414 !important;
+  border: max(2px, calc(2 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3.5 * var(--pt, 1px)) calc(3.5 * var(--pt, 1px)) 0 #141414 !important;
+  padding: calc(8 * var(--pt, 1px)) calc(12 * var(--pt, 1px)) !important;
+  margin-bottom: calc(11 * var(--pt, 1px)) !important;
+  text-align: center !important;
+  border-radius: 0 !important;
+}
+html[data-tema="neobrutalism"] .dlk-kop-neo .dlk-judul,
+html[data-tema="neobrutalism"] .dsc-kop__judul,
+html[data-tema="neobrutalism"] .dsc-ts__kop-judul {
+  color: #141414 !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+  margin-bottom: calc(2 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-kop-neo .dlk-subjudul,
+html[data-tema="neobrutalism"] .dsc-kop__sub,
+html[data-tema="neobrutalism"] .dsc-ts__kop-sub {
+  color: #141414 !important;
+  font-weight: 800 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Kotak Identitas Kegiatan & Info Timesheet */
+html[data-tema="neobrutalism"] .dlk-identitas,
+html[data-tema="neobrutalism"] .dsc-ts__info {
+  background: #FAF5E8 !important;
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3 * var(--pt, 1px)) calc(3 * var(--pt, 1px)) 0 #141414 !important;
+  margin-bottom: calc(10 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-identitas td {
+  padding: calc(3 * var(--pt, 1px)) calc(6 * var(--pt, 1px)) !important;
+  border-bottom: 1px solid #141414;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .dlk-identitas tr:last-child td {
+  border-bottom: none;
+}
+html[data-tema="neobrutalism"] .dlk-identitas td:first-child {
+  font-weight: 900 !important;
+  background: #FFF3BF !important;
+  border-right: 1px solid #141414;
+}
+html[data-tema="neobrutalism"] .dsc-ts__info {
+  padding: calc(6 * var(--pt, 1px)) calc(10 * var(--pt, 1px)) !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .dsc-ts__info dt {
+  font-weight: 900 !important;
+  color: #141414 !important;
+}
+
+/* Judul Kelompok, Subbagian & Judul Tengah (Kontrak, Rental, Justifikasi, Daftar Periksa) */
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-judul-kelompok,
+html[data-tema="neobrutalism"] .dsc-kertas .dsc-judul-kelompok {
+  background: #FFD43B !important;
+  color: #141414 !important;
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3 * var(--pt, 1px)) calc(3 * var(--pt, 1px)) 0 #141414 !important;
+  padding: calc(4.5 * var(--pt, 1px)) calc(8 * var(--pt, 1px)) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.03em;
+  margin-bottom: calc(6 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-sub-kelompok {
+  font-style: normal !important;
+  font-weight: 800 !important;
+  color: #141414 !important;
+  background: #FAF5E8 !important;
+  border: 1.5px solid #141414 !important;
+  border-left: calc(4 * var(--pt, 1px)) solid #141414 !important;
+  padding: calc(3 * var(--pt, 1px)) calc(7 * var(--pt, 1px)) !important;
+  margin-bottom: calc(8 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-judul-bagian {
+  background: #141414 !important;
+  color: #FFD43B !important;
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3 * var(--pt, 1px)) calc(3 * var(--pt, 1px)) 0 #FFD43B !important;
+  padding: calc(4 * var(--pt, 1px)) calc(8 * var(--pt, 1px)) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: calc(7 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-judul-tengah,
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-kontrak__judul {
+  background: #FFD43B !important;
+  color: #141414 !important;
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3 * var(--pt, 1px)) calc(3 * var(--pt, 1px)) 0 #141414 !important;
+  padding: calc(5 * var(--pt, 1px)) calc(10 * var(--pt, 1px)) !important;
+  font-weight: 900 !important;
+  text-decoration: none !important;
+  margin-bottom: calc(6 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-subjudul--kecil,
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-info-tengah,
+html[data-tema="neobrutalism"] .dlk-lembar .dlk-catatan-tengah {
+  color: #141414 !important;
+  font-weight: 700 !important;
+}
+
+/* Tabel Laporan, Timesheet & Rekapitulasi */
+html[data-tema="neobrutalism"] .dlk-tabel,
+html[data-tema="neobrutalism"] .dsc-tabel,
+html[data-tema="neobrutalism"] .dsc-ts__tabel {
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(3 * var(--pt, 1px)) calc(3 * var(--pt, 1px)) 0 #141414 !important;
+  background: #FFFFFF !important;
+  margin-bottom: calc(8 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel th,
+html[data-tema="neobrutalism"] .dlk-tabel td,
+html[data-tema="neobrutalism"] .dsc-tabel th,
+html[data-tema="neobrutalism"] .dsc-tabel td,
+html[data-tema="neobrutalism"] .dsc-ts__tabel th,
+html[data-tema="neobrutalism"] .dsc-ts__tabel td {
+  border: 1.5px solid #141414 !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel thead th,
+html[data-tema="neobrutalism"] .dsc-tabel thead th,
+html[data-tema="neobrutalism"] .dsc-ts__tabel thead th {
+  background: #FFD43B !important;
+  color: #141414 !important;
+  font-weight: 900 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+html[data-tema="neobrutalism"] .dlk-tabel tbody tr:nth-child(even) td,
+html[data-tema="neobrutalism"] .dsc-tabel tbody tr:nth-child(even) td,
+html[data-tema="neobrutalism"] .dsc-ts__tabel tbody tr:nth-child(even) td {
+  background: #FAF5E8 !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel tfoot td,
+html[data-tema="neobrutalism"] .dsc-tabel tfoot .dsc-tabel__total td,
+html[data-tema="neobrutalism"] .dsc-ts__tabel tfoot .dsc-ts__total td {
+  background: #FFF3BF !important;
+  color: #141414 !important;
+  font-weight: 900 !important;
+  border-top: max(2px, calc(2 * var(--pt, 1px))) solid #141414 !important;
+}
+html[data-tema="neobrutalism"] .dsc-ts__tabel tfoot .dsc-ts__ttd-baris td {
+  background: #FFFFFF !important;
+  border: none !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel__uraian,
+html[data-tema="neobrutalism"] .dsc-uraian__utama {
+  font-weight: 900 !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel__metode,
+html[data-tema="neobrutalism"] .dlk-tabel__rincian {
+  color: #3F3F46 !important;
+}
+html[data-tema="neobrutalism"] .dlk-tabel td.dlk-periksa__cek {
+  color: #141414 !important;
+  font-weight: 900 !important;
+}
+
+/* Kepala Blok Transaksi, Kotak Tempel Bukti Fisik & Lampiran */
+html[data-tema="neobrutalism"] .dlk-blok__kepala {
+  background: #FFF3BF !important;
+  color: #141414 !important;
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  border-left: calc(4.5 * var(--pt, 1px)) solid #141414 !important;
+  box-shadow: calc(2.5 * var(--pt, 1px)) calc(2.5 * var(--pt, 1px)) 0 #141414 !important;
+  padding: calc(3.5 * var(--pt, 1px)) calc(7 * var(--pt, 1px)) !important;
+  font-weight: 900 !important;
+  margin-bottom: calc(5 * var(--pt, 1px)) !important;
+}
+html[data-tema="neobrutalism"] .dlk-kotak:not(.dlk-kotak--bersih) {
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) dashed #141414 !important;
+  background: #FAF5E8 !important;
+}
+html[data-tema="neobrutalism"] .dlk-kotak__judul {
+  color: #141414 !important;
+  font-weight: 900 !important;
+}
+html[data-tema="neobrutalism"] .dlk-kotak__ket,
+html[data-tema="neobrutalism"] .dlk-kotak__uraian,
+html[data-tema="neobrutalism"] .dlk-kotak__catatan {
+  color: #3F3F46 !important;
+  font-weight: 700 !important;
+}
+html[data-tema="neobrutalism"] .dlk-dok-card,
+html[data-tema="neobrutalism"] .dlk-foto-kisi .dlk-foto,
+html[data-tema="neobrutalism"] .dsc-kotak {
+  border: max(1.5px, calc(1.5 * var(--pt, 1px))) solid #141414 !important;
+  background: #FFFFFF !important;
+  box-shadow: calc(2.5 * var(--pt, 1px)) calc(2.5 * var(--pt, 1px)) 0 #141414 !important;
+}
+html[data-tema="neobrutalism"] .dlk-dok-card__label,
+html[data-tema="neobrutalism"] .dsc-kotak__kepala {
+  background: #FFF3BF !important;
+  color: #141414 !important;
+  border-bottom: 1.5px solid #141414 !important;
+  font-weight: 900 !important;
+}
+html[data-tema="neobrutalism"] .dsc-kotak__area {
+  border: 1.5px dashed #141414 !important;
+  background: #FAF5E8 !important;
+  color: #141414 !important;
+  font-weight: 800 !important;
+}
+html[data-tema="neobrutalism"] .dlk-pemisah {
+  border-bottom: 1.5px dashed #141414 !important;
+}
+
+/* Ringkasan Penyelesaian Dana — Kartu Bertabel Neo-Brutalism */
+html[data-tema="neobrutalism"] .dlk-ringkasan {
+  border: max(2px, calc(2 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: calc(4 * var(--pt, 1px)) calc(4 * var(--pt, 1px)) 0 #141414 !important;
+  background: #FFFFFF !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan th,
+html[data-tema="neobrutalism"] .dlk-ringkasan td {
+  border: 1.5px solid #141414 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan thead th {
+  background: #141414 !important;
+  border-color: #141414 !important;
+  color: #FFD43B !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan tbody td:first-child {
+  color: #141414 !important;
+  font-weight: 700 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan tbody td.dsc-jumlah {
+  color: #141414 !important;
+  font-weight: 800 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan tbody tr:nth-child(2) td {
+  background: #FAF5E8 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan tbody .dlk-ringkasan__total td {
+  background: #FFF3BF !important;
+  border-top: max(2px, calc(2 * var(--pt, 1px))) solid #141414 !important;
+  color: #141414 !important;
+  font-weight: 900 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan tbody .dlk-ringkasan__status td {
+  background: var(--rs-latar) !important;
+  border-top: max(2px, calc(2 * var(--pt, 1px))) solid #141414 !important;
+  box-shadow: inset calc(6 * var(--pt, 1px)) 0 0 var(--rs-garis) !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan__label,
+html[data-tema="neobrutalism"] .dlk-ringkasan__nominal {
+  font-weight: 900 !important;
+}
+html[data-tema="neobrutalism"] .dlk-ringkasan__rumus {
+  color: #141414 !important;
+  font-weight: 700 !important;
+}
+
+/* Rekapitulasi laporan umum (non-kegiatan) */
+html[data-tema="neobrutalism"] .dsc-daftar {
+  border: 2px solid #141414 !important;
+  box-shadow: 3px 3px 0 #141414 !important;
+  background: #FAF5E8 !important;
+}
+html[data-tema="neobrutalism"] .dsc-baris--ringkas {
+  border-bottom: 1.5px solid #141414 !important;
+  padding: calc(5 * var(--pt, 1px)) calc(8 * var(--pt, 1px)) !important;
+  color: #141414 !important;
+}
+html[data-tema="neobrutalism"] .dsc-baris--ringkas:last-child {
+  border-bottom: none !important;
+  background: #FFF3BF !important;
+  font-weight: 900 !important;
+}
+
+/* ==========================================================================
+   CETAK / EKSPOR PDF LAPORAN KEGIATAN — PERTAHANKAN GAYA NEO-BRUTALISM
    ========================================================================== */
 @media print {
+  html[data-tema="neobrutalism"],
+  html[data-tema="neobrutalism"] body,
+  html[data-tema="neobrutalism"] .dsc-kertas,
+  html[data-tema="neobrutalism"] .dsc-kertas * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   html[data-tema="neobrutalism"],
   html[data-tema="neobrutalism"] body,
   html[data-tema="neobrutalism"] .card,
   html[data-tema="neobrutalism"] .printable-report {
     background: #FFFFFF !important;
-    color: #000000 !important;
+    color: #141414 !important;
     border: none !important;
     box-shadow: none !important;
+  }
+  html[data-tema="neobrutalism"] .dsc-kertas,
+  html[data-tema="neobrutalism"] .dsc-kertas.dlk-lembar,
+  html[data-tema="neobrutalism"] .dsc-kertas.dsc-timesheet {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
   html[data-tema="neobrutalism"] .topbar,
   html[data-tema="neobrutalism"] .navbar,

@@ -2,29 +2,38 @@ import React, { useState, useEffect, useCallback } from "react";
 import { AppLockConfig, KarakterId } from "../types";
 import { verifyPin, authenticateBiometric } from "../lib/appLock";
 import { muatTotp, perluKodeTotp, periksaDanCatatTotp, sisaDetikKunci } from "../lib/totp";
-import { KarakterAnimasi } from "./KarakterAnimasi";
-import { Fingerprint } from "lucide-react";
-import { Simbol } from "./Simbol";
+import { ambilInisialNama } from "../lib/fotoProfil";
+import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { Fingerprint, Lock } from "lucide-react";
 
 interface AppLockModalProps {
   config: AppLockConfig;
-  karakter: KarakterId;
+  karakter?: KarakterId;
+  fotoProfil?: string | null;
+  namaPengguna?: string;
   onUnlock: () => void;
 }
 
 export const AppLockModal: React.FC<AppLockModalProps> = ({
   config,
-  karakter,
+  karakter: _karakter,
+  fotoProfil,
+  namaPengguna = "Pengguna Lokal",
   onUnlock,
 }) => {
   const [pin, setPin] = useState<string>("");
   const [errorPesan, setErrorPesan] = useState<string>("");
   const [memverifikasi, setMemverifikasi] = useState<boolean>(false);
   const [goyang, setGoyang] = useState<boolean>(false);
+  const [fotoGagal, setFotoGagal] = useState<boolean>(false);
   // Langkah kedua (Google Authenticator) hanya bila diaktifkan dan masa percaya perangkat sudah habis.
   const [tahap, setTahap] = useState<"pin" | "totp">("pin");
   const [kodeTotp, setKodeTotp] = useState<string>("");
   const [sisaKunci, setSisaKunci] = useState<number>(0);
+
+  useEffect(() => {
+    setFotoGagal(false);
+  }, [fotoProfil]);
 
   const lanjutSetelahFaktorPertama = useCallback(() => {
     const t = muatTotp();
@@ -73,8 +82,10 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
       try {
         const cocok = await verifyPin(pinInput, config);
         if (cocok) {
+          mainkanUmpanBalik("sukses");
           lanjutSetelahFaktorPertama();
         } else {
+          mainkanUmpanBalik("peringatan");
           setGoyang(true);
           setErrorPesan("PIN salah. Silakan coba lagi.");
           setPin("");
@@ -91,10 +102,10 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
 
   const handleTekanAngka = (angka: string) => {
     if (pin.length >= 6 || memverifikasi) return;
+    mainkanUmpanBalik("ketuk");
     const pinBaru = pin + angka;
     setPin(pinBaru);
     setErrorPesan("");
-    // Jika sudah mencapai minimal 4 digit dan panjangnya cocok, periksa langsung bila 6 digit
     if (pinBaru.length === 6) {
       void prosesVerifikasiPin(pinBaru);
     }
@@ -102,6 +113,7 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
 
   const handleHapusSatu = () => {
     if (pin.length > 0 && !memverifikasi) {
+      mainkanUmpanBalik("ketuk");
       setPin((prev) => prev.slice(0, -1));
       setErrorPesan("");
     }
@@ -109,6 +121,7 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
 
   const handleResetPin = () => {
     if (!memverifikasi) {
+      mainkanUmpanBalik("ketuk");
       setPin("");
       setErrorPesan("");
     }
@@ -116,6 +129,7 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
 
   const handleKirimPin = () => {
     if (pin.length < 4) {
+      mainkanUmpanBalik("peringatan");
       setErrorPesan("PIN minimal 4 angka.");
       return;
     }
@@ -158,8 +172,10 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
       try {
         const hasil = await periksaDanCatatTotp(kode);
         if (hasil.cocok) {
+          mainkanUmpanBalik("sukses");
           onUnlock();
         } else {
+          mainkanUmpanBalik("peringatan");
           setGoyang(true);
           setErrorPesan(hasil.pesan);
           setKodeTotp("");
@@ -182,54 +198,52 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
     if (bersih.length === 6 && sisaKunci <= 0) void kirimKodeTotp(bersih);
   };
 
+  const fotoValid = Boolean(fotoProfil && !fotoGagal);
+  const inisial = ambilInisialNama(namaPengguna || "Pengguna Lokal");
+
   return (
-    <div
-      className="modal-backdrop app-lock-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 999999,
-        background: "rgba(10, 10, 15, 0.96)",
-        backdropFilter: "blur(16px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-      }}
-    >
-      <div
-        className={`card app-lock-card ${goyang ? "shake-anim" : ""}`}
-        style={{
-          maxWidth: "380px",
-          width: "100%",
-          padding: "28px 24px",
-          borderRadius: "24px",
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.8), 0 0 24px var(--aura)",
-          textAlign: "center",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "14px" }}>
-          <KarakterAnimasi karakter={karakter} ukuran={56} showAura interaktif />
+    <div className="modal-backdrop app-lock-overlay" role="dialog" aria-modal="true" aria-label="Layar kunci aplikasi">
+      <div className={`card app-lock-card ${goyang ? "shake-anim" : ""}`}>
+        <span className="selotip-kiri" aria-hidden="true" />
+        <span className="selotip-kanan" aria-hidden="true" />
+
+        {/* Avatar Foto Profil atau Singkatan Nama bergaya Pop-Art Neo-Brutalism */}
+        <div className="app-lock-avatar-wrap">
+          <div className="app-lock-avatar" data-testid="app-lock-avatar" aria-hidden="true">
+            {fotoValid && fotoProfil ? (
+              <img
+                src={fotoProfil}
+                alt=""
+                width={72}
+                height={72}
+                decoding="async"
+                onError={() => setFotoGagal(true)}
+              />
+            ) : (
+              <span className="app-lock-inisial">{inisial}</span>
+            )}
+          </div>
+          <span className="app-lock-nama-pill">{namaPengguna || "Pengguna Lokal"}</span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "6px" }}>
-          <span style={{ fontSize: "1.4rem" }}><Simbol e="🔒" /></span>
-          <h2 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 800 }}>Aplikasi Terkunci</h2>
+        <div className="app-lock-head">
+          <span className="app-lock-badge-ikon" aria-hidden="true">
+            <Lock size={16} strokeWidth={2.8} strokeLinecap="square" />
+          </span>
+          <h2 className="app-lock-judul">Aplikasi Terkunci</h2>
         </div>
+
         {tahap === "totp" ? (
           <form
             id="lock-totp"
+            className="app-lock-totp"
             onSubmit={(e) => {
               e.preventDefault();
               if (kodeTotp.length === 6 && sisaKunci <= 0) void kirimKodeTotp(kodeTotp);
             }}
           >
-            <p className="help" style={{ margin: "0 0 6px", fontSize: "0.9rem", fontWeight: 600 }}>
-              Verifikasi Google Authenticator
-            </p>
-            <p className="help" style={{ margin: "0 0 16px", fontSize: "0.82rem", overflowWrap: "anywhere" }}>
+            <p className="app-lock-sub">Verifikasi Google Authenticator</p>
+            <p className="app-lock-help">
               Masukkan kode 6 angka dari entri <strong>Catatan Keuangan</strong>
               {muatTotp()?.email ? ` (${muatTotp()!.email})` : ""} di Google Authenticator.
             </p>
@@ -245,215 +259,124 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
               disabled={memverifikasi}
               placeholder="000000"
               aria-label="Kode Google Authenticator"
-              style={{ width: "100%", boxSizing: "border-box", textAlign: "center", fontSize: "1.8rem", letterSpacing: "10px", marginBottom: "12px" }}
+              className="app-lock-totp-input"
             />
             {sisaKunci > 0 && (
-              <div id="lock-totp-jeda" style={{ color: "#f59e0b", fontSize: "0.85rem", fontWeight: 600, marginBottom: "8px" }}>
+              <div id="lock-totp-jeda" className="app-lock-warn">
                 Dikunci sementara: {sisaKunci} detik
               </div>
             )}
             {errorPesan && (
-              <div id="lock-totp-galat" role="alert" style={{ color: "#ef4444", fontSize: "0.85rem", fontWeight: 600, marginBottom: "12px" }}>
+              <div id="lock-totp-galat" role="alert" className="app-lock-error">
                 {errorPesan}
               </div>
             )}
             <button
               type="submit"
-              className="btn-primary"
+              className="btn-primary app-lock-aksi-btn"
               disabled={memverifikasi || kodeTotp.length !== 6 || sisaKunci > 0}
-              style={{ width: "100%", justifyContent: "center", marginBottom: "10px" }}
             >
               {memverifikasi ? "Memeriksa…" : "Verifikasi"}
             </button>
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-secondary app-lock-aksi-btn"
               onClick={() => {
+                mainkanUmpanBalik("ketuk");
                 setTahap("pin");
                 setPin("");
                 setErrorPesan("");
               }}
               disabled={memverifikasi}
-              style={{ width: "100%", justifyContent: "center" }}
             >
               Kembali ke PIN
             </button>
           </form>
         ) : (
           <>
-        <p className="help" style={{ margin: "0 0 20px", fontSize: "0.85rem" }}>
-          Masukkan PIN 4–6 angka Anda untuk membuka
-        </p>
+            <p className="app-lock-sub">Masukkan PIN 4–6 angka untuk membuka</p>
 
-        {/* Indikator Titik PIN */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            gap: "12px",
-            marginBottom: "16px",
-            height: "28px",
-            alignItems: "center",
-          }}
-        >
-          {Array.from({ length: 6 }).map((_, idx) => {
-            const terisi = idx < pin.length;
-            return (
-              <span
-                key={idx}
-                style={{
-                  width: terisi ? "14px" : "12px",
-                  height: terisi ? "14px" : "12px",
-                  borderRadius: "50%",
-                  backgroundColor: terisi ? "var(--primary)" : "var(--border)",
-                  boxShadow: terisi ? "0 0 10px var(--primary)" : "none",
-                  transition: "all 0.15s ease",
-                  border: "1px solid var(--border)",
-                }}
-              />
-            );
-          })}
-        </div>
+            {/* Indikator Titik PIN Neo-Brutalism */}
+            <div className="app-lock-dots" aria-label={`${pin.length} dari 6 digit dimasukkan`}>
+              {Array.from({ length: 6 }).map((_, idx) => {
+                const terisi = idx < pin.length;
+                return <span key={idx} className={`app-lock-dot${terisi ? " is-terisi" : ""}`} />;
+              })}
+            </div>
 
-        {errorPesan && (
-          <div
-            style={{
-              color: "#ef4444",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              marginBottom: "12px",
-              minHeight: "20px",
-            }}
-          >
-            {errorPesan}
-          </div>
-        )}
+            {errorPesan && (
+              <div className="app-lock-error" role="alert">
+                {errorPesan}
+              </div>
+            )}
 
-        {/* Keypad Angka */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "10px",
-            maxWidth: "280px",
-            margin: "0 auto 16px",
-          }}
-        >
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="btn-keypad"
-              disabled={memverifikasi}
-              onClick={() => handleTekanAngka(n)}
-              style={{
-                height: "54px",
-                fontSize: "1.35rem",
-                fontWeight: 700,
-                borderRadius: "14px",
-                border: "1px solid var(--border)",
-                background: "var(--surface-hover, rgba(255, 255, 255, 0.05))",
-                color: "var(--text)",
-                cursor: "pointer",
-                transition: "all 0.1s ease",
-              }}
-            >
-              {n}
-            </button>
-          ))}
+            {/* Keypad Angka Neo-Brutalism 100% Solid */}
+            <div className="app-lock-keypad">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="btn-keypad app-lock-key"
+                  disabled={memverifikasi}
+                  onClick={() => handleTekanAngka(n)}
+                >
+                  {n}
+                </button>
+              ))}
 
-          <button
-            type="button"
-            className="btn-keypad"
-            disabled={memverifikasi || pin.length === 0}
-            onClick={handleResetPin}
-            style={{
-              height: "54px",
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              borderRadius: "14px",
-              border: "1px solid var(--border)",
-              background: "transparent",
-              color: "var(--text-muted)",
-              cursor: "pointer",
-            }}
-          >
-            Hapus
-          </button>
+              <button
+                type="button"
+                className="btn-keypad app-lock-key app-lock-key--muted"
+                disabled={memverifikasi || pin.length === 0}
+                onClick={handleResetPin}
+              >
+                Hapus
+              </button>
 
-          <button
-            type="button"
-            className="btn-keypad"
-            disabled={memverifikasi}
-            onClick={() => handleTekanAngka("0")}
-            style={{
-              height: "54px",
-              fontSize: "1.35rem",
-              fontWeight: 700,
-              borderRadius: "14px",
-              border: "1px solid var(--border)",
-              background: "var(--surface-hover, rgba(255, 255, 255, 0.05))",
-              color: "var(--text)",
-              cursor: "pointer",
-            }}
-          >
-            0
-          </button>
+              <button
+                type="button"
+                className="btn-keypad app-lock-key"
+                disabled={memverifikasi}
+                onClick={() => handleTekanAngka("0")}
+              >
+                0
+              </button>
 
-          <button
-            type="button"
-            className="btn-keypad"
-            disabled={memverifikasi || pin.length === 0}
-            onClick={handleHapusSatu}
-            style={{
-              height: "54px",
-              fontSize: "1.1rem",
-              fontWeight: 600,
-              borderRadius: "14px",
-              border: "1px solid var(--border)",
-              background: "transparent",
-              color: "var(--text)",
-              cursor: "pointer",
-            }}
-            aria-label="Hapus satu angka"
-          >
-            ⌫
-          </button>
-        </div>
+              <button
+                type="button"
+                className="btn-keypad app-lock-key app-lock-key--muted"
+                disabled={memverifikasi || pin.length === 0}
+                onClick={handleHapusSatu}
+                aria-label="Hapus satu angka"
+              >
+                ⌫
+              </button>
+            </div>
 
-        {/* Tombol OK jika 4 atau 5 angka */}
-        {pin.length >= 4 && pin.length < 6 && (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleKirimPin}
-            disabled={memverifikasi}
-            style={{ width: "100%", marginBottom: "12px", justifyContent: "center" }}
-          >
-            {memverifikasi ? "Memeriksa…" : "Buka Kunci (Enter)"}
-          </button>
-        )}
+            {/* Tombol OK jika 4 atau 5 angka */}
+            {pin.length >= 4 && pin.length < 6 && (
+              <button
+                type="button"
+                className="btn-primary app-lock-aksi-btn"
+                onClick={handleKirimPin}
+                disabled={memverifikasi}
+              >
+                {memverifikasi ? "Memeriksa…" : "Buka Kunci (Enter)"}
+              </button>
+            )}
 
-        {/* Tombol Biometrik WebAuthn */}
-        {config.webAuthnEnabled && (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void handleCobaBiometrik()}
-            disabled={memverifikasi}
-            style={{
-              width: "100%",
-              justifyContent: "center",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginTop: "4px",
-            }}
-          >
-            <span style={{ fontSize: "1.2rem" }}><Simbol ikon={Fingerprint} /></span>
-            <span>Gunakan Sidik Jari / Face ID</span>
-          </button>
-        )}
+            {/* Tombol Biometrik WebAuthn */}
+            {config.webAuthnEnabled && (
+              <button
+                type="button"
+                className="btn-secondary app-lock-aksi-btn"
+                onClick={() => void handleCobaBiometrik()}
+                disabled={memverifikasi}
+              >
+                <Fingerprint size={17} strokeWidth={2.5} aria-hidden="true" />
+                <span>Gunakan Sidik Jari / Face ID</span>
+              </button>
+            )}
           </>
         )}
       </div>

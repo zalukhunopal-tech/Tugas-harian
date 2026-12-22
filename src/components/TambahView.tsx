@@ -1107,7 +1107,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           <strong className="spj-prasyarat-card__judul">
             {statusKlaimForm.siapKlaim
               ? "Bukti & prasyarat klaim sudah lengkap"
-              : "Lengkapi bukti berikut agar dapat diklaim di Dokumen SPJ"}
+              : "Lengkapi bukti berikut agar dapat diklaim di Laporan Kegiatan"}
           </strong>
         </div>
         <span className={`stempel-pop ${statusKlaimForm.siapKlaim ? "stempel-pop--mint" : "stempel-pop--kuning"}`}>

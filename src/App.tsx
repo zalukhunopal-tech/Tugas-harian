@@ -2641,7 +2641,8 @@ export default function App() {
       {isAppLocked && appLockConfig.enabled && (
         <AppLockModal
           config={appLockConfig}
-          karakter={karakter}
+          fotoProfil={fotoProfil || googleUser?.photoURL || null}
+          namaPengguna={akunTitikTapak?.nama || googleUser?.displayName || profilPelapor?.nama || "Pengguna Lokal"}
           onUnlock={() => setIsAppLocked(false)}
         />
       )}

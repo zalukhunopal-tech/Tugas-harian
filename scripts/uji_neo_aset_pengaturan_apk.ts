@@ -51,7 +51,7 @@ async function main() {
   assert.equal(resolusiModeTampilan("siang"), "siang");
   assert.equal(resolusiModeTampilan("malam"), "malam");
   assert.equal(teks("menu_pengaturan", "id"), "Pengaturan");
-  assert.equal(teks("menu_dokumen_spj", "id"), "Dokumen SPJ");
+  assert.equal(teks("menu_dokumen_spj", "id"), "Laporan Kegiatan");
   assert.equal(teks("menu_pengaturan", "en"), "Settings");
 
   // Ganti mata uang UI ke USD -> formatRupiah berubah ke USD, tapi formatRupiahIdr TETAP Rp (SPJ aman!)
