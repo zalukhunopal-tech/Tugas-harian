@@ -9,6 +9,7 @@ import {
   hargaKoin,
   koinDipakai,
   hitungAlokasiAset,
+  ringkasJmo,
 } from "../lib/aset";
 import {
   muatPreferensiAplikasi,
@@ -120,6 +121,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
   const alokasi = useMemo(() => hitungAlokasiAset(ringkasan), [ringkasan]);
   const emasAktif = useMemo(() => hargaEmasEfektif(harga), [harga]);
   const daftarKoinPantau = useMemo(() => koinDipakai(aset), [aset]);
+  const jmoRingkas = useMemo(() => ringkasJmo(aset), [aset]);
 
   const kelompokMap = new Map<JenisAset, typeof ringkasan.item>();
   for (const x of ringkasan.item) {
@@ -492,6 +494,37 @@ export const AsetView: React.FC<AsetViewProps> = ({
               </div>
             );
           })}
+
+          {jmoRingkas.jumlahAset > 0 && (
+            <div className="aset-ticker-item aset-ticker-item--jmo" data-testid="ticker-jmo">
+              <div className="aset-ticker-top">
+                <span className="aset-ticker-kode">JMO · JHT BPJS Ketenagakerjaan</span>
+                <span className="aset-ticker-badge is-auto">HITUNG</span>
+              </div>
+              <div className="aset-ticker-harga">{formatRupiah(jmoRingkas.nilai)}</div>
+              <div className="aset-ticker-sub">Perkiraan saldo hari ini</div>
+              <div className="aset-jmo-rinci">
+                <div className="aset-jmo-sel">
+                  <span>Hasil pengembangan</span>
+                  <strong className={jmoRingkas.hasil >= 0 ? "untung" : "rugi"}>
+                    {jmoRingkas.hasil >= 0 ? "+" : "−"}
+                    {formatRupiah(Math.abs(jmoRingkas.hasil))}
+                  </strong>
+                </div>
+                <div className="aset-jmo-sel">
+                  <span>Iuran per bulan</span>
+                  <strong>{formatRupiah(jmoRingkas.iuranBulanan)}</strong>
+                </div>
+                <div className="aset-jmo-sel aset-jmo-sel--lebar">
+                  <span>Perkiraan 12 bulan lagi</span>
+                  <strong>{formatRupiah(jmoRingkas.proyeksi12)}</strong>
+                </div>
+              </div>
+              <div className="aset-ticker-sub">
+                Dihitung dari saldo JMO yang dicatat, iuran, dan hasil pengembangan per tahun.
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Kontrol Interval & Editor Harga Manual */}

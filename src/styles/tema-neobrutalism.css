@@ -4229,3 +4229,15 @@ html[data-tema="neobrutalism"] .card > details.bagian-lipat[open] > summary.bagi
 html[data-tema="neobrutalism"] .keluarga-kartu > details.bagian-lipat[open] > summary.bagian-lipat__judul {
   background: transparent;
 }
+
+/* TAHAP 3 (Des 2026): ubin JMO/JHT */
+html[data-tema="neobrutalism"] .aset-ticker-item--jmo {
+  grid-column: 1 / -1;
+  background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .aset-jmo-sel {
+  background: var(--surface);
+  border: 2px solid var(--nb-ink);
+  border-radius: 6px;
+  color: var(--muted);
+}
