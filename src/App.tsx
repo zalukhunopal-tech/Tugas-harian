@@ -122,6 +122,7 @@ import { RiwayatView } from "./components/RiwayatView";
 import { AsetView } from "./components/AsetView";
 import { TambahView } from "./components/TambahView";
 import { GrafikView } from "./components/GrafikView";
+import { PengaturanView } from "./components/PengaturanView";
 import { SayaView } from "./components/SayaView";
 import { DialogDepresiasi, ModeDialogDepresiasi } from "./components/DialogDepresiasi";
 import { itemPerluPeringatan } from "./lib/penyusutan";
@@ -251,7 +252,7 @@ export default function App() {
     }
   }, []);
   useGesekMenu(currentView !== "tambah" && !modalPilihanTambahBuka, (arah) => {
-    const urutan: ViewTab[] = ["riwayat", "aset", "grafik", "saya"];
+    const urutan: ViewTab[] = ["riwayat", "aset", "pengaturan", "saya"];
     const tujuan = urutan[urutan.indexOf(currentView) + arah];
     if (!tujuan || (isAppLocked && appLockConfig.enabled)) return;
     setArahGeser(arah === 1 ? "kiri" : "kanan");
@@ -2317,8 +2318,35 @@ export default function App() {
               </div>
             )}
 
+            {(currentView === "pengaturan" || (currentView === "tambah" && lastActiveTab === "pengaturan")) && (
+              <div className={currentView === "tambah" ? "view-bg-pc-only" : undefined}>
+                <section className="view" id="view-pengaturan" data-view="pengaturan">
+                  <PengaturanView
+                    preferensi={preferensi}
+                    onUbahPreferensi={handleUbahPreferensi}
+                    anggaranHarian={anggaran}
+                    onSimpanAnggaranHarian={handleSetAnggaran}
+                  />
+                </section>
+              </div>
+            )}
+
             {(currentView === "grafik" || (currentView === "tambah" && lastActiveTab === "grafik")) && (
               <div className={currentView === "tambah" ? "view-bg-pc-only" : undefined}>
+                <div className="saya-appbar no-print" style={{ marginBottom: 10 }}>
+                  <button
+                    type="button"
+                    className="saya-kembali"
+                    onClick={() => {
+                      mainkanUmpanBalik("ketuk");
+                      setCurrentView("saya");
+                    }}
+                    aria-label="Kembali ke Menu Saya"
+                  >
+                    ←
+                  </button>
+                  <h2 className="saya-appbar-judul">Grafik &amp; Anggaran</h2>
+                </div>
                 <GrafikView
                   transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
                   bulanTerpilih={bulanTerpilih}
@@ -2341,6 +2369,8 @@ export default function App() {
                   onUbahPreferensi={handleUbahPreferensi}
                   anggaranHarian={anggaran}
                   onSimpanAnggaranHarian={handleSetAnggaran}
+                  onBukaGrafik={() => setCurrentView("grafik")}
+                  onBukaPengaturan={() => setCurrentView("pengaturan")}
                   googleUser={googleUser}
                   googleLoading={googleLoading}
                   onGoogleLogin={async () => {

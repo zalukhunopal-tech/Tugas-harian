@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Plus, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Plus, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
-import { PROFIL_PELAPOR_DEFAULT, hariIni } from "../lib/constants";
+import { PROFIL_PELAPOR_DEFAULT, formatRupiahIdr, hariIni } from "../lib/constants";
+import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { User } from "firebase/auth";
 import { KeuanganDriveContents } from "../lib/gdriveSync";
 import { AppLockKelolaModal } from "./AppLockKelolaModal";
@@ -31,6 +32,8 @@ interface SayaViewProps {
   onUbahPreferensi?: (sebagian: Partial<PreferensiAplikasi>) => void;
   anggaranHarian?: number;
   onSimpanAnggaranHarian?: (nilai: number) => void;
+  onBukaGrafik?: () => void;
+  onBukaPengaturan?: () => void;
 
   // Google Drive Direct Sync
   googleUser: User | null;
@@ -99,7 +102,7 @@ interface SayaViewProps {
 }
 
 /** Aplikasi-aplikasi di tab Saya: tiap pilihan tampil sebagai ikon di layar utama, lalu membuka isinya satu per satu. */
-type IdAplikasi = "akun" | "drive" | "laporan" | "depresiasi" | "keluarga" | "pengaturan" | "rutin" | "kunci";
+type IdAplikasi = "akun" | "drive" | "laporan" | "depresiasi" | "keluarga" | "pengaturan" | "grafik" | "rutin" | "kunci";
 
 interface AplikasiSaya {
   id: IdAplikasi;
@@ -124,6 +127,8 @@ export const SayaView: React.FC<SayaViewProps> = ({
   onUbahPreferensi,
   anggaranHarian = 0,
   onSimpanAnggaranHarian,
+  onBukaGrafik,
+  onBukaPengaturan,
   googleUser,
   googleLoading,
   onGoogleLogin,
@@ -438,44 +443,70 @@ export const SayaView: React.FC<SayaViewProps> = ({
         ? teks("mode_malam", pref.bahasa)
         : teks("mode_sistem", pref.bahasa);
 
+  const ringkasSpjSaya = useMemo(() => {
+    const trxKeg = transaksi.filter((t) => t.dana === "Dana Kegiatan" && t.kategori !== "Pindah Dana");
+    const masuk = trxKeg.filter((t) => t.jenis === "pemasukan").reduce((s, t) => s + t.jumlah, 0);
+    const keluar = trxKeg.filter((t) => t.jenis === "pengeluaran").reduce((s, t) => s + t.jumlah, 0);
+    let siap = 0;
+    for (const t of trxKeg) {
+      if (ringkasStatusKlaimKegiatan(t).siapKlaim) siap++;
+    }
+    const kegiatanTerbaru = daftarKegiatan[0]?.nama || (trxKeg.length > 0 ? "Ringkasan Dana Kegiatan" : "Belum ada kegiatan");
+    return { masuk, keluar, sisa: masuk - keluar, totalItem: trxKeg.length, siap, kegiatanTerbaru };
+  }, [transaksi, daftarKegiatan]);
+
   const aplikasi: AplikasiSaya[] = [
-    {
-      id: "akun",
-      nama: "Akun",
-      status: akunTitikTapak?.nama || googleUser?.displayName || "foto profil, pembaruan & instal",
-      ikon: UserRound,
-      warna: ["#226CE0", "#226CE0"],
-      titik: akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
-    },
-    {
-      id: "drive",
-      nama: "Sinkron",
-      status: googleUser ? "terhubung · APK & PWA" : "belum masuk",
-      ikon: Cloud,
-      warna: ["#59C3FF", "#59C3FF"],
-      titik: googleUser ? "ok" : "perhatian",
-    },
     {
       id: "laporan",
       nama: teks("menu_dokumen_spj", pref.bahasa),
       status: !profilForm.nama
         ? "isi profil pelapor"
         : daftarKegiatan.length > 0
-          ? `${daftarKegiatan.length} kegiatan · PDF/Word`
-          : "unduh PDF & Word",
+          ? `${daftarKegiatan.length} kegiatan`
+          : "PDF & Word",
       ikon: FileText,
       warna: ["#FFD43B", "#FFD43B"],
       titik: profilForm.nama ? undefined : "perhatian",
+    },
+    {
+      id: "drive",
+      nama: "Sinkron",
+      status: googleUser ? "APK + PWA aktif" : "belum masuk",
+      ikon: Cloud,
+      warna: ["#2CC990", "#2CC990"],
+      titik: googleUser ? "ok" : "perhatian",
+    },
+    {
+      id: "pengaturan",
+      nama: teks("menu_pengaturan", pref.bahasa),
+      status: `${labelModeSingkat} · ${pref.mataUang}`,
+      ikon: Settings,
+      warna: ["#FF85B3", "#FF85B3"],
+    },
+    {
+      id: "akun",
+      nama: "Akun",
+      status: akunTitikTapak?.nama || googleUser?.displayName || "profil & update",
+      ikon: UserRound,
+      warna: ["#59C3FF", "#59C3FF"],
+      titik: akunTitikTapak || googleUser ? "ok" : masukTitikTapakAktif ? "perhatian" : undefined,
+    },
+    {
+      id: "grafik",
+      nama: teks("nav_grafik", pref.bahasa),
+      status: "grafik & anggaran",
+      ikon: BarChart3,
+      warna: ["#226CE0", "#226CE0"],
     },
     {
       id: "depresiasi",
       nama: "Depresiasi",
       status:
         jumlahPerhatian > 0
-          ? `${jumlahPerhatian} perlu perhatian`
+          ? `${jumlahPerhatian} perhatian`
           : daftarPenyusutan.length > 0
-            ? `${daftarPenyusutan.length} barang dipantau`
-            : "nilai & umur barang",
+            ? `${daftarPenyusutan.length} barang`
+            : "umur barang",
       ikon: TrendingDown,
       warna: ["#FF85B3", "#FF85B3"],
       titik: jumlahPerhatian > 0 ? "perhatian" : undefined,
@@ -484,21 +515,14 @@ export const SayaView: React.FC<SayaViewProps> = ({
     {
       id: "keluarga",
       nama: "Keluarga",
-      status: googleUser ? "hubungkan & bagikan" : "masuk Google dulu",
+      status: googleUser ? "berbagi" : "masuk dulu",
       ikon: Users,
       warna: ["#FF5449", "#FF5449"],
     },
     {
-      id: "pengaturan",
-      nama: teks("menu_pengaturan", pref.bahasa),
-      status: `${labelModeSingkat} · ${pref.mataUang} · ${pref.suaraAktif || pref.getarAktif ? "Getar/Suara" : "Senyap"}`,
-      ikon: Settings,
-      warna: ["#FFD43B", "#FFD43B"],
-    },
-    {
       id: "rutin",
       nama: "Rutin",
-      status: jumlahTransaksiBerulang > 0 ? `${jumlahTransaksiBerulang} jadwal aktif` : "transaksi berulang",
+      status: jumlahTransaksiBerulang > 0 ? `${jumlahTransaksiBerulang} jadwal` : "berulang",
       ikon: CalendarClock,
       warna: ["#2CC990", "#2CC990"],
       angka: jumlahTransaksiBerulang > 0 ? jumlahTransaksiBerulang : undefined,
@@ -517,6 +541,14 @@ export const SayaView: React.FC<SayaViewProps> = ({
 
   const bukaAplikasi = (id: IdAplikasi | null) => {
     mainkanUmpanBalik("ketuk");
+    if (id === "grafik" && onBukaGrafik) {
+      onBukaGrafik();
+      return;
+    }
+    if (id === "pengaturan" && onBukaPengaturan) {
+      onBukaPengaturan();
+      return;
+    }
     setAppAktif(id);
     window.scrollTo({ top: 0 });
   };
@@ -527,85 +559,171 @@ export const SayaView: React.FC<SayaViewProps> = ({
   return (
     <section className="view" id="view-saya" data-view="saya">
       {!aplikasiAktif ? (
-        <>
-          {/* Judul dan pengatur ukuran ikon dalam satu baris tipis */}
-          <div className="saya-peluncur-topbar no-print">
-            <div className="saya-peluncur-judul">
-              Layanan &amp; Fitur
-              <span className="saya-peluncur-kolom" title={infoUkuran.label}>
-                {infoUkuran.kolom} kolom
-              </span>
+        <div className="saya-home-stack">
+          {/* Kartu Peluncur Menu Saya (persis Pratinjau v3 Screen 5) */}
+          <div className="saya-launcher-card">
+            <div className="saya-peluncur-topbar no-print">
+              <div className="saya-peluncur-judul">
+                Menu Saya
+                <span className="saya-peluncur-kolom" title={infoUkuran.label}>
+                  {infoUkuran.kolom} kol
+                </span>
+              </div>
+              <div className="saya-ukuran" role="group" aria-label="Ukuran ikon">
+                <button
+                  type="button"
+                  className="saya-ukuran-btn"
+                  onClick={() => handleGantiUkuran(ukuranIkonPx - 6)}
+                  disabled={ukuranIkonPx <= 52}
+                  aria-label="Perkecil ikon"
+                  title="Perkecil ikon"
+                >
+                  <Minus size={14} strokeWidth={2.6} />
+                </button>
+                <input
+                  type="range"
+                  className="saya-ukuran-geser"
+                  min="52"
+                  max="92"
+                  step="2"
+                  value={ukuranIkonPx}
+                  onChange={(e) => handleGantiUkuran(Number(e.target.value))}
+                  aria-label="Ukuran ikon"
+                  aria-valuetext={`${infoUkuran.kolom} kolom, ${infoUkuran.label}`}
+                  style={{ "--isi": `${((ukuranIkonPx - 52) / 40) * 100}%` } as React.CSSProperties}
+                />
+                <button
+                  type="button"
+                  className="saya-ukuran-btn"
+                  onClick={() => handleGantiUkuran(ukuranIkonPx + 6)}
+                  disabled={ukuranIkonPx >= 92}
+                  aria-label="Perbesar ikon"
+                  title="Perbesar ikon"
+                >
+                  <Plus size={14} strokeWidth={2.6} />
+                </button>
+              </div>
             </div>
-            <div className="saya-ukuran" role="group" aria-label="Ukuran ikon">
-              <button
-                type="button"
-                className="saya-ukuran-btn"
-                onClick={() => handleGantiUkuran(ukuranIkonPx - 6)}
-                disabled={ukuranIkonPx <= 52}
-                aria-label="Perkecil ikon"
-                title="Perkecil ikon"
-              >
-                <Minus size={14} strokeWidth={2.6} />
-              </button>
-              <input
-                type="range"
-                className="saya-ukuran-geser"
-                min="52"
-                max="92"
-                step="2"
-                value={ukuranIkonPx}
-                onChange={(e) => handleGantiUkuran(Number(e.target.value))}
-                aria-label="Ukuran ikon"
-                aria-valuetext={`${infoUkuran.kolom} kolom, ${infoUkuran.label}`}
-                style={{ "--isi": `${((ukuranIkonPx - 52) / 40) * 100}%` } as React.CSSProperties}
-              />
-              <button
-                type="button"
-                className="saya-ukuran-btn"
-                onClick={() => handleGantiUkuran(ukuranIkonPx + 6)}
-                disabled={ukuranIkonPx >= 92}
-                aria-label="Perbesar ikon"
-                title="Perbesar ikon"
-              >
-                <Plus size={14} strokeWidth={2.6} />
-              </button>
-            </div>
+
+            <nav
+              className="saya-peluncur"
+              style={{
+                "--saya-kolom": infoUkuran.kolom,
+                "--saya-ukuran": `${ukuranIkonPx}px`,
+                "--saya-skala": Number((ukuranIkonPx / 72).toFixed(3)),
+                "--saya-gap-y": `${infoUkuran.gapY}px`,
+                "--saya-gap-x": `${infoUkuran.gapX}px`,
+              } as React.CSSProperties}
+              aria-label="Aplikasi"
+            >
+              {aplikasi.map((a) => {
+                const Ikon = a.ikon;
+                const svgUkuran = Math.round(ukuranIkonPx * 0.44);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className="saya-app"
+                    data-app={a.id}
+                    onClick={() => bukaAplikasi(a.id)}
+                  >
+                    <span className="saya-app-ikon" style={gayaIkon(a)} aria-hidden="true">
+                      <Ikon size={svgUkuran} strokeWidth={2.4} />
+                      {a.titik && <span className={`saya-app-titik ${a.titik}`} />}
+                      {a.angka !== undefined && <span className="saya-app-angka">{a.angka}</span>}
+                    </span>
+                    <span className="saya-app-nama">{a.nama}</span>
+                    <span className="saya-app-status">{a.status}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav
-            className="saya-peluncur"
-            style={{
-              "--saya-kolom": infoUkuran.kolom,
-              "--saya-ukuran": `${ukuranIkonPx}px`,
-              "--saya-skala": Number((ukuranIkonPx / 72).toFixed(3)),
-              "--saya-gap-y": `${infoUkuran.gapY}px`,
-              "--saya-gap-x": `${infoUkuran.gapX}px`,
-            } as React.CSSProperties}
-            aria-label="Aplikasi"
+          {/* Kartu Ringkas Dokumen SPJ · Dana Kegiatan (persis Pratinjau v3 Screen 5) */}
+          <section className="saya-spj-card" aria-label="Ringkasan Dokumen SPJ Dana Kegiatan">
+            <div className="saya-spj-head">
+              <div className="saya-spj-title-wrap">
+                <h3 className="saya-spj-title">Dokumen SPJ · Dana Kegiatan</h3>
+                <p className="saya-spj-sub">{ringkasSpjSaya.kegiatanTerbaru}</p>
+              </div>
+              <span
+                className={`stempel-pop ${
+                  ringkasSpjSaya.totalItem > 0 && ringkasSpjSaya.siap === ringkasSpjSaya.totalItem
+                    ? "stempel-pop--hijau"
+                    : "stempel-pop--kuning"
+                }`}
+              >
+                {ringkasSpjSaya.totalItem > 0 && ringkasSpjSaya.siap === ringkasSpjSaya.totalItem
+                  ? "SIAP UNDUH"
+                  : `${ringkasSpjSaya.siap}/${ringkasSpjSaya.totalItem} SIAP`}
+              </span>
+            </div>
+
+            <div className="saya-spj-metrics">
+              <div className="saya-spj-metric">
+                <span className="saya-spj-metric-label">Pemasukan</span>
+                <strong className="saya-spj-metric-val is-masuk">{formatRupiahIdr(ringkasSpjSaya.masuk)}</strong>
+              </div>
+              <div className="saya-spj-metric">
+                <span className="saya-spj-metric-label">Pengeluaran</span>
+                <strong className="saya-spj-metric-val is-keluar">{formatRupiahIdr(ringkasSpjSaya.keluar)}</strong>
+              </div>
+              <div className="saya-spj-metric">
+                <span className="saya-spj-metric-label">Sisa Dana</span>
+                <strong className="saya-spj-metric-val">{formatRupiahIdr(ringkasSpjSaya.sisa)}</strong>
+              </div>
+            </div>
+
+            <div className="saya-spj-note">
+              Kelengkapan Prasyarat Klaim:{" "}
+              <strong>
+                {ringkasSpjSaya.siap}/{ringkasSpjSaya.totalItem} item lengkap
+              </strong>{" "}
+              {ringkasSpjSaya.totalItem === 0
+                ? "(catat transaksi Dana Kegiatan untuk menyusun SPJ)."
+                : ringkasSpjSaya.siap === ringkasSpjSaya.totalItem
+                  ? "— siap diunduh sebagai Word (.docx) atau PDF."
+                  : `(${ringkasSpjSaya.totalItem - ringkasSpjSaya.siap} item menunggu bukti/prasyarat).`}
+            </div>
+
+            <div className="saya-spj-actions">
+              <button
+                type="button"
+                className="saya-spj-btn saya-spj-btn--word"
+                onClick={() => bukaAplikasi("laporan")}
+              >
+                Unduh Word (.docx)
+              </button>
+              <button
+                type="button"
+                className="saya-spj-btn saya-spj-btn--pdf"
+                onClick={() => bukaAplikasi("laporan")}
+              >
+                Unduh / Cetak PDF
+              </button>
+            </div>
+          </section>
+
+          {/* Kartu Status Sinkron Google Drive APK + PWA */}
+          <button
+            type="button"
+            className="saya-sync-card"
+            onClick={() => bukaAplikasi("drive")}
           >
-            {aplikasi.map((a) => {
-              const Ikon = a.ikon;
-              const svgUkuran = Math.round(ukuranIkonPx * 0.44);
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  className="saya-app"
-                  data-app={a.id}
-                  onClick={() => bukaAplikasi(a.id)}
-                >
-                  <span className="saya-app-ikon" style={gayaIkon(a)} aria-hidden="true">
-                    <Ikon size={svgUkuran} strokeWidth={2.4} />
-                    {a.titik && <span className={`saya-app-titik ${a.titik}`} />}
-                    {a.angka !== undefined && <span className="saya-app-angka">{a.angka}</span>}
-                  </span>
-                  <span className="saya-app-nama">{a.nama}</span>
-                  <span className="saya-app-status">{a.status}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </>
+            <div className="saya-sync-head">
+              <strong className="saya-sync-title">SINKRON GOOGLE DRIVE</strong>
+              <span className={`saya-sync-pill${googleUser ? " is-aktif" : ""}`}>
+                {googleUser ? "APK + PWA AKTIF" : "SIAP APK + PWA"}
+              </span>
+            </div>
+            <p className="saya-sync-desc">
+              {googleUser
+                ? `Terhubung sebagai ${googleUser.email || googleUser.displayName}. Login & sinkronisasi berjalan di APK Android (deep-link) maupun PWA.`
+                : "Login Google berjalan di APK Android lewat Chrome sistem + deep-link eksklusif maupun PWA. Ketuk untuk menghubungkan."}
+            </p>
+          </button>
+        </div>
       ) : (
         <>
           <div className="saya-appbar no-print">
