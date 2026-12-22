@@ -68,6 +68,51 @@ export async function bersihkanWorkerOcr(): Promise<void> {
   }
 }
 
+interface JalurOcrLokal {
+  workerPath: string;
+  corePath: string;
+  langPath: string;
+}
+
+let jalurOcrLokalCache: JalurOcrLokal | null | undefined;
+
+/** Mencari folder ocr/ yang ikut dibangun bersama aplikasi (ditandai ocr/versi.json). */
+async function cariAsetOcrLokal(): Promise<JalurOcrLokal | null> {
+  if (jalurOcrLokalCache !== undefined) return jalurOcrLokalCache;
+  jalurOcrLokalCache = null;
+  try {
+    if (typeof document === "undefined" || typeof fetch === "undefined") return null;
+    const dasar = new URL("ocr/", document.baseURI).href;
+    const res = await fetch(`${dasar}versi.json`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const tanpaGaris = dasar.replace(/\/$/, "");
+    jalurOcrLokalCache = { workerPath: `${dasar}worker.min.js`, corePath: tanpaGaris, langPath: tanpaGaris };
+  } catch {
+    jalurOcrLokalCache = null;
+  }
+  return jalurOcrLokalCache;
+}
+
+/**
+ * Mengubah hasil Tesseract (blok > paragraf > baris > kata) menjadi daftar baris dan kata.
+ * Tesseract.js 6+ hanya mengembalikan teks kecuali `blocks: true` diminta.
+ */
+export function ratakanBlokOcr(data: any): { lines: any[]; words: any[] } {
+  const lines: any[] = [];
+  const words: any[] = [];
+  for (const blok of data?.blocks ?? []) {
+    for (const par of blok?.paragraphs ?? []) {
+      for (const baris of par?.lines ?? []) {
+        lines.push(baris);
+        for (const kata of baris?.words ?? []) words.push(kata);
+      }
+    }
+  }
+  if (lines.length === 0 && Array.isArray(data?.lines)) lines.push(...data.lines);
+  if (words.length === 0 && Array.isArray(data?.words)) words.push(...data.words);
+  return { lines, words };
+}
+
 /**
  * Menginisialisasi Tesseract Worker dengan penanganan offline dan fallback bahasa.
  */
@@ -114,13 +159,28 @@ async function dapatkanWorkerOcr(
     });
   };
 
-  try {
-    const worker = await createWorker(bahasaTarget, 1, {
+  // Mesin OCR (worker, inti WebAssembly, dan model bahasa) disimpan di dalam aplikasi pada folder ocr/ (lihat
+  // scripts/salin_aset_ocr.mjs) supaya scan tidak bergantung pada CDN dan bekerja offline di APK. Bila folder itu
+  // tidak ada (mis. saat dijalankan dari AI Studio), Tesseract memakai CDN bawaannya.
+  const jalurLokal = await cariAsetOcrLokal();
+  const buatWorker = (lokal: JalurOcrLokal | null) =>
+    createWorker(bahasaTarget, 1, {
+      ...(lokal ? { workerPath: lokal.workerPath, corePath: lokal.corePath, langPath: lokal.langPath, gzip: false } : {}),
       logger: tanganiLogger,
       errorHandler: (err: any) => {
         console.warn("Peringatan internal Tesseract Worker:", err);
       },
     });
+
+  try {
+    let worker: any;
+    try {
+      worker = await buatWorker(jalurLokal);
+    } catch (errLokal) {
+      if (!jalurLokal) throw errLokal;
+      console.warn("Mesin OCR di dalam aplikasi gagal dimuat, mencoba CDN:", errLokal);
+      worker = await buatWorker(null);
+    }
 
     workerInstance = worker;
     bahasaTerpasang = bahasaTarget;
@@ -228,10 +288,11 @@ export async function prosesStrukLokal(
     });
 
     // 4. Jalankan pengenalan teks pada canvas hasil pra-pemrosesan
-    const res = await worker.recognize(pra.canvas);
+    const res = await worker.recognize(pra.canvas, {}, { text: true, blocks: true });
     const teksMentah = res?.data?.text || "";
+    const rata = ratakanBlokOcr(res?.data);
 
-    const lines = res?.data?.lines?.map((l: any) => ({
+    const lines = rata.lines.map((l: any) => ({
       teks: l.text || "",
       confidence: l.confidence || 0,
       bbox: l.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 },
@@ -242,7 +303,7 @@ export async function prosesStrukLokal(
       })),
     }));
 
-    const words = res?.data?.words?.map((w: any) => ({
+    const words = rata.words.map((w: any) => ({
       teks: w.text || "",
       confidence: w.confidence || 0,
       bbox: w.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 },

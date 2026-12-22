@@ -51,8 +51,18 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
         // Wallpaper tokoh besar (sekitar 80 KB per gambar), jadi tidak ikut dipasang sekaligus: hanya yang pernah dipilih
         // disimpan untuk mode offline.
-        globIgnores: ["**/wallpaper-*.webp"],
+        // Mesin OCR scan struk (ocr/, sekitar 19 MB) tidak ikut dipasang sekaligus; disimpan saat pertama dipakai.
+        globIgnores: ["**/wallpaper-*.webp", "**/ocr/**"],
         runtimeCaching: [
+          {
+            urlPattern: /\/ocr\/[^/]+\.(js|traineddata)$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mesin-ocr",
+              expiration: { maxEntries: 12 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /\/assets\/wallpaper-[^/]+\.webp$/,
             handler: "CacheFirst",

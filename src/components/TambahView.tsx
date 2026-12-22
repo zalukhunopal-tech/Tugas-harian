@@ -2209,7 +2209,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             </p>
           )}
 
-          {/* 1. Switcher Dana Pribadi vs Dana Kegiatan (SPJ) di paling atas sesuai pratinjau v3 */}
+          {/* 1. Switcher Dana Pribadi vs Dana Kegiatan di paling atas */}
           {modeTransaksi !== "pindah_dana" && (
             <div className="field f-dana tf-dana-switch">
               <div className="tf-dana-pills" role="group" aria-label="Sumber Dana">
@@ -2233,7 +2233,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     setDana("Dana Kegiatan");
                   }}
                 >
-                  <span>Dana Kegiatan (SPJ)</span>
+                  <span>Dana Kegiatan</span>
                 </button>
               </div>
               <select
@@ -2250,7 +2250,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             </div>
           )}
 
-          {/* 2. Kartu STRUK bergerigi: STRUK · SCAN KAMERA HP + AUTO OCR */}
+          {/* 2. Kartu STRUK: SCAN KAMERA HP + AUTO OCR, dipisah garis lurus dari isian di bawahnya */}
           {!editTransaksi && modeTransaksi === "pengeluaran" && (
             <div className="tf-scan-wrap">
               <div className="tf-scan-strip kartu-struk" aria-label="Isi cepat pengeluaran dari foto struk">
@@ -2292,9 +2292,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   </label>
                 </div>
               </div>
-              <svg className="gerigi-struk" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0,0 L0,10 L12,2 L24,10 L36,2 L48,10 L60,2 L72,10 L84,2 L96,10 L108,2 L120,10 L132,2 L144,10 L156,2 L168,10 L180,2 L192,10 L204,2 L216,10 L228,2 L240,10 L252,2 L264,10 L276,2 L288,10 L300,2 L312,10 L324,2 L336,10 L348,2 L360,10 L360,0 Z" />
-              </svg>
+              <hr className="tf-scan-garis" aria-hidden="true" />
             </div>
           )}
 
