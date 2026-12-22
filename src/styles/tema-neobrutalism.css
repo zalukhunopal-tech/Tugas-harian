@@ -4180,3 +4180,25 @@ html[data-tema="neobrutalism"] .dsc-baris--ringkas:last-child {
     display: none !important;
   }
 }
+
+/* TAHAP 1 (Des 2026): bilah atas di bawah bilah notifikasi, jarak bulan dan ringkasan lebih renggang,
+   judul "Menu" di tengah, ikon Grafik pada bilah judul sama dengan ubin Menu. */
+@media (max-width: 1023.98px) {
+  html[data-tema="neobrutalism"] .topbar {
+    padding-top: calc(12px + var(--inset-atas)) !important;
+  }
+}
+html[data-tema="neobrutalism"] .topbar .ringkasan-bulan {
+  margin-top: 14px !important;
+}
+html[data-tema="neobrutalism"] .saya-launcher-card .saya-peluncur-judul--tengah {
+  font-size: 1rem;
+  font-weight: 900;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  margin: 2px 0 6px;
+}
+html[data-tema="neobrutalism"] .saya-appbar-ikon[data-app="grafik"] {
+  color: #ffffff !important;
+}

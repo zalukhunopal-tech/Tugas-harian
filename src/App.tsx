@@ -1,3 +1,4 @@
+import { ArrowLeft, BarChart3 } from "lucide-react";
 import React, { useState, useEffect, useCallback } from "react";
 import { User } from "firebase/auth";
 import {
@@ -2341,11 +2342,19 @@ export default function App() {
                       mainkanUmpanBalik("ketuk");
                       setCurrentView("saya");
                     }}
-                    aria-label="Kembali ke Menu Saya"
+                    aria-label="Kembali ke Menu"
                   >
-                    ←
+                    <ArrowLeft size={22} strokeWidth={2.6} />
                   </button>
-                  <h2 className="saya-appbar-judul">Grafik &amp; Anggaran</h2>
+                  <span
+                    className="saya-appbar-ikon"
+                    data-app="grafik"
+                    style={{ "--ikon-1": "#226CE0", "--ikon-2": "#226CE0" } as React.CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <BarChart3 size={18} strokeWidth={2.4} />
+                  </span>
+                  <h2 className="saya-appbar-judul">Grafik</h2>
                 </div>
                 <GrafikView
                   transaksi={lihatKeluarga ? lihatKeluarga.transaksi : transaksi}
