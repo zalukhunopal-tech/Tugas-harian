@@ -86,6 +86,11 @@ export const DAFTAR_JENIS_BUKTI = [
   "Bukti tidak lengkap",
 ] as const;
 
+/** Ganti ejaan "kwitansi" (huruf kecil, kapital awal, atau kapital semua) menjadi ejaan baku KBBI "kuitansi". */
+export function ejaanBakuKuitansi(teks: string): string {
+  return teks.replace(/KWITANSI/g, "KUITANSI").replace(/Kwitansi/g, "Kuitansi").replace(/kwitansi/gi, "kuitansi");
+}
+
 /** Penulisan lama ("kwitansi") pada data yang sudah tersimpan atau tertarik dari Drive diubah ke ejaan baku KBBI ("kuitansi"). */
 export function normalisasiJenisBukti(jenis: string | undefined): JenisBukti | undefined {
   if (!jenis) return undefined;

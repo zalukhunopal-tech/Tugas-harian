@@ -1,5 +1,5 @@
 import type { BuktiItem, DataKegiatan, DokumenPendukungItem, FotoPendukung, ProfilPelapor, Transaksi, UkuranKotakTempel } from "../types";
-import { formatAngka, formatRupiah, hariIni, KELOMPOK_DANA_KEGIATAN, labelKategori } from "./constants";
+import { ejaanBakuKuitansi, formatAngka, formatRupiah, hariIni, KELOMPOK_DANA_KEGIATAN, labelKategori } from "./constants";
 import { KETENTUAN_DANA_KEGIATAN } from "./ketentuanKegiatan";
 import { hitungPenyelesaian, KATEGORI_PERDIEM, RingkasanPenyelesaian, transaksiKegiatan } from "./penyelesaianDana";
 import { adalahKudapanPerjalanan, barisPenerimaManfaat, plafonKudapan } from "./penerimaManfaat";
@@ -1197,11 +1197,12 @@ export function susunLaporanKegiatan(o: OpsiSusunanLaporan): SusunanLaporan {
 
   let daftarPeriksa: SusunanLaporan["daftarPeriksa"] = null;
   if (o.sertakanDaftarPeriksa ?? true) {
+    // Ejaan baku KBBI "kuitansi" dipakai di laporan (pilihan pemilik, Des 2026); isi lain tabel lembaga tetap apa adanya.
     daftarPeriksa = TABEL_KELENGKAPAN_LEMBAGA.map((item) => ({
       nomor: item.nomor,
-      judul: `${item.nomor}. ${item.jenis}`,
-      jenis: item.jenis,
-      butir: item.dokumenPendukung,
+      judul: `${item.nomor}. ${ejaanBakuKuitansi(item.jenis)}`,
+      jenis: ejaanBakuKuitansi(item.jenis),
+      butir: item.dokumenPendukung.map(ejaanBakuKuitansi),
     }));
   }
 
