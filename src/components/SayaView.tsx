@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Minus, Plus, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
 import { PROFIL_PELAPOR_DEFAULT, formatRupiahIdr, hariIni } from "../lib/constants";
@@ -118,6 +118,9 @@ interface AplikasiSaya {
   angka?: number;
 }
 
+/** Ukuran ikon Menu tetap (standar 4 kolom). */
+const UKURAN_IKON_MENU = 70;
+
 export const SayaView: React.FC<SayaViewProps> = ({
   tema: _tema,
   karakter: _karakter,
@@ -195,41 +198,12 @@ export const SayaView: React.FC<SayaViewProps> = ({
   const [modalTotpBuka, setModalTotpBuka] = useState(false);
   const [modalKeluarBuka, setModalKeluarBuka] = useState(false);
   const [totp, setTotp] = useState(() => muatTotp());
-  const [ukuranIkonPx, setUkuranIkonPx] = useState<number>(() => {
+  // Menu Saya tetap 2 baris x 4 kolom dengan ukuran ikon standar (pengatur ukuran dihapus atas permintaan pemilik)
+  useEffect(() => {
     try {
-      const u = localStorage.getItem("keuangan-ukuran-ikon-px");
-      if (u) {
-        const val = Number(u);
-        if (!isNaN(val) && val >= 52 && val <= 92) return val;
-      }
+      localStorage.removeItem("keuangan-ukuran-ikon-px");
     } catch (_) {}
-    return 70; // Standar default: 4 kolom
-  });
-
-  const handleGantiUkuran = (val: number) => {
-    const clamped = Math.max(52, Math.min(92, val));
-    setUkuranIkonPx(clamped);
-    try {
-      localStorage.setItem("keuangan-ukuran-ikon-px", String(clamped));
-    } catch (_) {}
-  };
-
-  // Menentukan jumlah kolom dan label berdasarkan ukuran ikon sehingga pilihan berpindah posisi saat ukuran dinaik-turunkan
-  const infoUkuran = React.useMemo(() => {
-    if (ukuranIkonPx < 58) {
-      return { kolom: 6, label: "Sangat Kecil", gapX: 4, gapY: 14 };
-    }
-    if (ukuranIkonPx < 66) {
-      return { kolom: 5, label: "Kecil", gapX: 6, gapY: 18 };
-    }
-    if (ukuranIkonPx <= 76) {
-      return { kolom: 4, label: "Standar", gapX: 8, gapY: 24 };
-    }
-    if (ukuranIkonPx <= 84) {
-      return { kolom: 3, label: "Besar", gapX: 14, gapY: 28 };
-    }
-    return { kolom: 2, label: "Sangat Besar", gapX: 20, gapY: 32 };
-  }, [ukuranIkonPx]);
+  }, []);
 
   const [profilForm, setProfilForm] = useState<ProfilPelapor>(() => {
     return profilPelapor || PROFIL_PELAPOR_DEFAULT;
@@ -563,65 +537,24 @@ export const SayaView: React.FC<SayaViewProps> = ({
     <section className="view" id="view-saya" data-view="saya">
       {!aplikasiAktif ? (
         <div className="saya-home-stack">
-          {/* Kartu Peluncur Menu Saya (8 ubin simetris 2x4; Laporan Kegiatan tergabung di Akun) */}
+          {/* Kartu Menu (8 ubin tetap 2 baris x 4 kolom; hanya nama menu; Laporan Kegiatan tergabung di Akun) */}
           <div className="saya-launcher-card">
-            <div className="saya-peluncur-topbar no-print">
-              <div className="saya-peluncur-judul">
-                Menu Saya
-                <span className="saya-peluncur-kolom" title={infoUkuran.label}>
-                  {infoUkuran.kolom} kol
-                </span>
-              </div>
-              <div className="saya-ukuran" role="group" aria-label="Ukuran ikon">
-                <button
-                  type="button"
-                  className="saya-ukuran-btn"
-                  onClick={() => handleGantiUkuran(ukuranIkonPx - 6)}
-                  disabled={ukuranIkonPx <= 52}
-                  aria-label="Perkecil ikon"
-                  title="Perkecil ikon"
-                >
-                  <Minus size={14} strokeWidth={2.6} />
-                </button>
-                <input
-                  type="range"
-                  className="saya-ukuran-geser"
-                  min="52"
-                  max="92"
-                  step="2"
-                  value={ukuranIkonPx}
-                  onChange={(e) => handleGantiUkuran(Number(e.target.value))}
-                  aria-label="Ukuran ikon"
-                  aria-valuetext={`${infoUkuran.kolom} kolom, ${infoUkuran.label}`}
-                  style={{ "--isi": `${((ukuranIkonPx - 52) / 40) * 100}%` } as React.CSSProperties}
-                />
-                <button
-                  type="button"
-                  className="saya-ukuran-btn"
-                  onClick={() => handleGantiUkuran(ukuranIkonPx + 6)}
-                  disabled={ukuranIkonPx >= 92}
-                  aria-label="Perbesar ikon"
-                  title="Perbesar ikon"
-                >
-                  <Plus size={14} strokeWidth={2.6} />
-                </button>
-              </div>
-            </div>
+            <h2 className="saya-peluncur-judul saya-peluncur-judul--tengah no-print">Menu</h2>
 
             <nav
               className="saya-peluncur"
               style={{
-                "--saya-kolom": infoUkuran.kolom,
-                "--saya-ukuran": `${ukuranIkonPx}px`,
-                "--saya-skala": Number((ukuranIkonPx / 72).toFixed(3)),
-                "--saya-gap-y": `${infoUkuran.gapY}px`,
-                "--saya-gap-x": `${infoUkuran.gapX}px`,
+                "--saya-kolom": 4,
+                "--saya-ukuran": `${UKURAN_IKON_MENU}px`,
+                "--saya-skala": Number((UKURAN_IKON_MENU / 72).toFixed(3)),
+                "--saya-gap-y": "22px",
+                "--saya-gap-x": "8px",
               } as React.CSSProperties}
               aria-label="Aplikasi"
             >
               {aplikasi.map((a) => {
                 const Ikon = a.ikon;
-                const svgUkuran = Math.round(ukuranIkonPx * 0.44);
+                const svgUkuran = Math.round(UKURAN_IKON_MENU * 0.44);
                 return (
                   <button
                     key={a.id}
@@ -629,6 +562,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     className="saya-app"
                     data-app={a.id}
                     onClick={() => bukaAplikasi(a.id)}
+                    aria-label={`${a.nama}: ${a.status}`}
                   >
                     <span className="saya-app-ikon" style={gayaIkon(a)} aria-hidden="true">
                       <Ikon size={svgUkuran} strokeWidth={2.4} />
@@ -636,7 +570,6 @@ export const SayaView: React.FC<SayaViewProps> = ({
                       {a.angka !== undefined && <span className="saya-app-angka">{a.angka}</span>}
                     </span>
                     <span className="saya-app-nama">{a.nama}</span>
-                    <span className="saya-app-status">{a.status}</span>
                   </button>
                 );
               })}

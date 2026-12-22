@@ -12914,3 +12914,49 @@ a:focus-visible,
   }
 }
 
+
+/* ==========================================================================
+   TAHAP 1 (Des 2026): bilah atas di bawah bilah notifikasi HP, jarak bulan dan ringkasan,
+   judul "Menu" di tengah. --inset-atas = tinggi bilah notifikasi (env() di WebView baru dan PWA;
+   --safe-area-inset-top bila Capacitor menyuntikkannya). Di PC nilainya 0.
+   ========================================================================== */
+:root {
+  --inset-atas: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+}
+@media (max-width: 1023.98px) {
+  .topbar {
+    padding-top: calc(14px + var(--inset-atas)) !important;
+  }
+}
+/* Pita setinggi bilah notifikasi berwarna bilah atas, supaya isi yang digulir tidak tampak di bawah jam dan ikon HP */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--inset-atas);
+  background: var(--topbar-bg, var(--bg));
+  z-index: 9990;
+  pointer-events: none;
+}
+.topbar .ringkasan-bulan {
+  margin-top: 14px !important;
+}
+.saya-peluncur-judul--tengah {
+  display: block;
+  width: 100%;
+  margin: 2px 0 4px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.saya-app-status {
+  display: none !important;
+}
+@media print {
+  body::before {
+    display: none;
+  }
+}
