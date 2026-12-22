@@ -87,6 +87,38 @@ export function proyeksiJmo(a: AsetItem, kini: Date = new Date()) {
   };
 }
 
+/** Ringkasan semua aset JMO/JHT untuk ubin di Pusat update harga aset. */
+export interface RingkasanJmo {
+  jumlahAset: number;
+  /** Perkiraan saldo hari ini (saldo tercatat + iuran + hasil pengembangan). */
+  nilai: number;
+  /** Saldo tercatat + iuran yang sudah masuk (tanpa hasil pengembangan). */
+  modal: number;
+  /** Hasil pengembangan sejak tanggal saldo tercatat. */
+  hasil: number;
+  /** Iuran bulanan gabungan. */
+  iuranBulanan: number;
+  /** Perkiraan saldo 12 bulan dari hari ini. */
+  proyeksi12: number;
+}
+
+export function ringkasJmo(daftar: AsetItem[], kini: Date = new Date()): RingkasanJmo {
+  const jmo = (daftar || []).filter((a) => a.jenis === "jmo");
+  const nanti = new Date(kini.getFullYear(), kini.getMonth() + 12, kini.getDate());
+  let nilai = 0;
+  let modal = 0;
+  let iuranBulanan = 0;
+  let proyeksi12 = 0;
+  for (const a of jmo) {
+    const p = proyeksiJmo(a, kini);
+    nilai += p.nilai;
+    modal += p.modal;
+    iuranBulanan += p.iuranBulanan;
+    proyeksi12 += proyeksiJmo(a, nanti).nilai;
+  }
+  return { jumlahAset: jmo.length, nilai, modal, hasil: nilai - modal, iuranBulanan, proyeksi12 };
+}
+
 export function nilaiInvestasi(a: AsetItem, kini: Date = new Date()) {
   const bulan = bulanAntara(a.tanggalMulai, kini);
   const modal = Number(a.modal) || 0;
