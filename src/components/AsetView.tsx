@@ -1,3 +1,4 @@
+import { BagianLipat } from "./BagianLipat";
 import React, { useMemo, useState } from "react";
 import { AsetItem, DataHarga, JenisAset, SkemaInvestasi } from "../types";
 import { DAFTAR_KOIN, formatRupiah, formatPersen } from "../lib/constants";
@@ -391,24 +392,11 @@ export const AsetView: React.FC<AsetViewProps> = ({
           >
             {teks("aset_tambah", pref.bahasa)}
           </button>
-          {onTarikDrive && (
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={memuatDrive}
-              onClick={() => {
-                mainkanUmpanBalik("ketuk");
-                onTarikDrive();
-              }}
-              title="Sinkronkan data aset dan transaksi dengan Google Drive"
-            >
-              <Simbol ikon={Cloud} ukuran={15} /> {memuatDrive ? "Sinkron…" : "Sinkron Drive"}
-            </button>
-          )}
         </div>
       </div>
 
       {/* PUSAT UPDATE HARGA ASET (DESAIN & FITUR BARU: Multi-Sumber + Ticker + Delta + Editor Manual Emas & Kripto) */}
+      <BagianLipat className="aset-lipat" ikon={RefreshCw} judul={teks("aset_pusat_harga", pref.bahasa)}>
       <section className="card aset-pasar-card latar-kertas-kotak" aria-label="Pusat update harga aset">
         <div className="aset-pasar-head">
           <div className="aset-pasar-judul-wrap">
@@ -644,6 +632,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
           </div>
         )}
       </section>
+      </BagianLipat>
 
       {/* DAFTAR ASET BERKELOMPOK */}
       <div id="daftar-aset" className="daftar-aset">

@@ -5,6 +5,8 @@ import { RingkasanTahunanView } from "./RingkasanTahunanView";
 import { dapatkanInfoKategori } from "../lib/kategoriIcon";
 import { TeksLayar } from "./TeksLayar";
 import { Simbol } from "./Simbol";
+import { BagianLipat } from "./BagianLipat";
+import { Target, Wallet } from "lucide-react";
 
 interface GrafikViewProps {
   transaksi: Transaksi[];
@@ -363,7 +365,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
       </div>
 
       <div className="card card-anggaran-harian">
-        <h2>Anggaran pengeluaran harian</h2>
+        <BagianLipat ikon={Wallet} judul="Anggaran pengeluaran harian" ringkas={anggaran > 0 ? formatRupiah(anggaran) : "belum diatur"}>
         <form id="form-anggaran" className="budget-form" onSubmit={handleSubmitAnggaran}>
           <label htmlFor="anggaran" className="budget-form-label">
             Batas per hari (Rp)
@@ -385,12 +387,13 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
         <p className="help budget-form-help">
           Dipakai untuk meter di tab Riwayat: pengeluaran hari ini dibanding batas.
         </p>
+        </BagianLipat>
       </div>
 
       {/* Anggaran Bulanan per Kategori untuk Tiap Dana (Requirement 3) */}
       <div className="card card-anggaran-kategori" style={{ marginTop: "16px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
-          <h2 style={{ margin: 0 }}>Anggaran bulanan per kategori</h2>
+        <BagianLipat ikon={Target} judul="Anggaran bulanan per kategori">
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
           <div className="filter-chips" style={{ margin: 0 }} role="radiogroup" aria-label="Pilih dana anggaran">
             <button
               type="button"
@@ -614,6 +617,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
             );
           })}
         </div>
+        </BagianLipat>
       </div>
         </>
       )}

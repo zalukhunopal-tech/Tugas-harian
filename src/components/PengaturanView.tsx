@@ -14,6 +14,7 @@ import {
 } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { PilihanNeo } from "./PilihanNeo";
+import { BagianLipat } from "./BagianLipat";
 import {
   Globe,
   Moon,
@@ -132,11 +133,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         </div>
 
         {/* 1. TAMPILAN: Siang / Malam / Sistem */}
-        <section className="pengaturan-subblok" aria-label="Pengaturan tampilan">
-          <div className="pengaturan-subblok__head">
-            <Sun size={14} strokeWidth={2.6} aria-hidden="true" />
-            <span>{isEn ? "Appearance" : "Tampilan"}</span>
-          </div>
+        <BagianLipat className="pengaturan-subblok" ikon={Sun} judul={isEn ? "Appearance" : "Tampilan"}>
           <div className="pengaturan-seg-3" role="radiogroup" aria-label="Mode tampilan">
             <button
               type="button"
@@ -169,10 +166,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               <span>{isEn ? "System" : "Sistem"}</span>
             </button>
           </div>
-        </section>
+        </BagianLipat>
 
         {/* 2. BAHASA & KURS: 2 kolom sejajar tetap identik di 390px & 320px */}
-        <div className="pengaturan-grid-2" aria-label="Bahasa dan kurs">
+        <BagianLipat className="pengaturan-subblok" ikon={Globe} judul={isEn ? "Language & currency" : "Bahasa dan mata uang"}>
+          <div className="pengaturan-grid-2" aria-label="Bahasa dan kurs">
           <section className="pengaturan-subblok">
             <label className="pengaturan-subblok__head">
               <Globe size={14} strokeWidth={2.6} aria-hidden="true" />
@@ -207,14 +205,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               }))}
             />
           </section>
-        </div>
+          </div>
+        </BagianLipat>
 
         {/* 3. FONT & UKURAN dalam 1 blok kompak */}
-        <section className="pengaturan-subblok" aria-label="Font dan ukuran teks">
-          <div className="pengaturan-subblok__head">
-            <Type size={14} strokeWidth={2.6} aria-hidden="true" />
-            <span>{isEn ? "Font & Size" : "Font & Ukuran"}</span>
-          </div>
+        <BagianLipat className="pengaturan-subblok" ikon={Type} judul={isEn ? "Font & text size" : "Font dan ukuran teks"}>
           <div className="pengaturan-seg-3" role="radiogroup" aria-label="Gaya huruf">
             {(
               [
@@ -261,14 +256,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               </button>
             ))}
           </div>
-        </section>
+        </BagianLipat>
 
         {/* 4. GETAR & SUARA + Profil Suara Custom Neo Dropdown + 3 Tombol Uji */}
-        <section className="pengaturan-subblok" aria-label="Getar dan suara interaksi">
-          <div className="pengaturan-subblok__head">
-            <Volume2 size={14} strokeWidth={2.6} aria-hidden="true" />
-            <span>{isEn ? "Haptics & Sound" : "Getar & Suara"}</span>
-          </div>
+        <BagianLipat className="pengaturan-subblok" ikon={Volume2} judul={isEn ? "Vibration & sound" : "Getar dan suara"}>
 
           <div className="pengaturan-grid-2">
             <button
@@ -361,14 +352,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               Uji Sukses
             </button>
           </div>
-        </section>
+        </BagianLipat>
 
         {/* 5. Pembaruan Kurs & Preferensi Tambahan */}
-        <section className="pengaturan-subblok" aria-label="Kurs dan preferensi tambahan">
-          <div className="pengaturan-subblok__head">
-            <SlidersHorizontal size={14} strokeWidth={2.6} aria-hidden="true" />
-            <span>{isEn ? "Rates, Budget & Extras" : "Kurs, Volume & Preferensi Lain"}</span>
-          </div>
+        <BagianLipat className="pengaturan-subblok" ikon={SlidersHorizontal} judul={isEn ? "Rates & extras" : "Kurs dan preferensi lain"}>
 
           <div className="pengaturan-kurs-row">
             <span className="pengaturan-kurs-teks">
@@ -459,27 +446,6 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </button>
           </div>
 
-          {onSimpanAnggaranHarian && (
-            <form className="pengaturan-anggaran-form" onSubmit={simpanAnggaran}>
-              <label htmlFor="pengaturan-anggaran-harian">
-                <strong>Batas Anggaran Harian (Rp)</strong>
-              </label>
-              <div className="pengaturan-kurs-manual">
-                <input
-                  id="pengaturan-anggaran-harian"
-                  type="number"
-                  min="0"
-                  step="5000"
-                  value={anggaranInput}
-                  onChange={(e) => setAnggaranInput(e.target.value)}
-                  placeholder="Contoh: 150000 (0 = nonaktif)"
-                />
-                <button type="submit" className="btn-primary">
-                  Simpan
-                </button>
-              </div>
-            </form>
-          )}
 
           {statusSimpan && <p className="pengaturan-status">{statusSimpan}</p>}
 
@@ -491,7 +457,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             <RotateCcw size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Reset Pengaturan ke Bawaan</span>
           </button>
-        </section>
+        </BagianLipat>
       </div>
     </div>
   );

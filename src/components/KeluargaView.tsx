@@ -1,3 +1,5 @@
+import { BagianLipat } from "./BagianLipat";
+import { QrCode, Share2, Users } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
 import { Simbol } from "./Simbol";
@@ -587,7 +589,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
       )}
 
       <section className="keluarga-kartu" id="keluarga-kode-saya">
-        <h3>Kode saya</h3>
+        <BagianLipat ikon={QrCode} judul="Kode saya">
         {kodeSaya ? (
           <>
             <p className="help">Perlihatkan kode ini kepada pemilik data supaya dipindai. Isinya hanya nama dan email Google Anda.</p>
@@ -633,10 +635,11 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
             />
           </div>
         )}
+        </BagianLipat>
       </section>
 
       <section className="keluarga-kartu" id="keluarga-hubungkan">
-        <h3>Bagikan data saya</h3>
+        <BagianLipat ikon={Share2} judul="Bagikan data saya">
         {!adaBerkas ? (
           <>
             <p className="help">
@@ -692,6 +695,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
             {pesan}
           </p>
         )}
+        </BagianLipat>
       </section>
 
       {adaBerkas && (
@@ -789,7 +793,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
       )}
 
       <section className="keluarga-kartu" id="keluarga-dibagikan">
-        <h3>Dibagikan kepada saya</h3>
+        <BagianLipat ikon={Users} judul="Dibagikan kepada saya">
         {galatDibagikan && <p className="keluarga-galat">{galatDibagikan}</p>}
         {salinanUntukSaya === null && !galatDibagikan ? (
           <p className="help">Memeriksa…</p>
@@ -846,6 +850,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
             ))}
           </ul>
         )}
+        </BagianLipat>
       </section>
 
       {pindai && <PemindaiKode onKode={saatKodeTerbaca} onTutup={() => setPindai(false)} />}
