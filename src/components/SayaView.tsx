@@ -663,6 +663,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     onPeriksaDrive={onPeriksaDrive}
                     transaksi={transaksi}
                     onLihatAplikasi={onLihatAplikasiKeluarga}
+                    onPerbaruiAksesDrive={onPerbaruiAksesDrive}
                   />
                 )}
                 {aplikasiAktif.id === "rutin" && isiRutin}

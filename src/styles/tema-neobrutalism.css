@@ -4354,3 +4354,17 @@ html[data-tema="neobrutalism"] .ocr-layar-scan__bilah {
   border: 2px solid var(--nb-ink);
   height: 12px;
 }
+
+/* TAHAP 14 (Des 2026) */
+html[data-tema="neobrutalism"] .banner-lihat-keluarga .banner-lihat-keluarga__keluar {
+  color: var(--danger) !important;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important;
+  border: 3px solid var(--danger) !important;
+}
+html[data-tema="neobrutalism"] .keluarga-perlu-akses {
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] .keluarga-anggota-buka__aksi {
+  border: 2px solid var(--nb-ink);
+}

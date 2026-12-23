@@ -13523,3 +13523,68 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   background: var(--masuk, #10b981);
   transition: width 0.3s ease;
 }
+
+/* ==========================================================================
+   TAHAP 14 (Des 2026): Sinkron tanpa Opsi lanjutan, Keluarga perbarui akses, mode data dibagikan
+   ========================================================================== */
+.sinkron-perbarui-akses {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.keluarga-perlu-akses {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+}
+.keluarga-perlu-akses .btn-primary {
+  min-height: 44px;
+}
+.keluarga-anggota-buka {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.keluarga-anggota-buka:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.keluarga-anggota-buka__aksi {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.banner-lihat-keluarga .banner-lihat-keluarga__keluar {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface, #ffffff));
+  border: 2px solid var(--danger);
+  font-weight: 800;
+}
+/* Mode data yang dibagikan: hanya Riwayat, menu bawah/samping disembunyikan. */
+.app-layout--lihat-keluarga .sidebar {
+  display: none !important;
+}

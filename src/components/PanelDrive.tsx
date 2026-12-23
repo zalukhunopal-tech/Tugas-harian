@@ -112,8 +112,8 @@ function unduhCSV(transaksi: Transaksi[]) {
 
 /**
  * Isi menu "Sinkron" (Drive Keuangan) di tab Saya. Yang tampil hanya yang dipakai sehari-hari: judul Sinkronisasi Data, lingkaran berlogo
- * Google Drive yang ditahan 3 detik, dan nama akun. Pengaturan lain (tarik saja, kirim saja, periksa folder, unduh CSV, ganti atau
- * tambah akun, isi folder, rincian sesi) tetap ada, dilipat di "Opsi lanjutan".
+ * Google Drive yang ditahan 3 detik, dan nama akun. Tahap 14 (Des 2026): "Opsi lanjutan" dan kotak peringatan akses dihapus atas
+ * permintaan pemilik; tombol "Perbarui akses Drive sekarang" hanya muncul saat akses Drive habis.
  */
 export const PanelDrive: React.FC<PanelDriveProps> = ({
   googleUser,
@@ -252,14 +252,17 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
             </span>
           </p>
 
+          {/* Tahap 14: tanpa kotak peringatan; tombol hanya muncul saat akses Drive (1 jam dari Google) sudah habis. */}
           {perluPerpanjang && onPerbaruiAksesDrive && (
-            <div className="sinkron-peringatan" role="alert" data-testid="perlu-perbarui-akses">
-              <strong><Simbol e="⚡" /> Akses Google Drive perlu diperbarui</strong>
-              <span>Token akses Drive berlaku 1 jam (kebijakan keamanan Google). Data Anda aman; ketuk tombol ini untuk menyambungkan kembali tanpa keluar dari akun.</span>
-              <button type="button" className="btn-primary" disabled={googleLoading} onClick={() => void onPerbaruiAksesDrive()}>
-                <Simbol e="🔄" /> {googleLoading ? "Menyambungkan…" : "Perbarui Akses Drive Sekarang (1 Ketukan)"}
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn-primary sinkron-perbarui-akses"
+              data-testid="perlu-perbarui-akses"
+              disabled={googleLoading}
+              onClick={() => void onPerbaruiAksesDrive()}
+            >
+              <Simbol e="🔄" /> {googleLoading ? "Menyambungkan…" : "Perbarui akses Drive sekarang"}
+            </button>
           )}
         </>
       )}
@@ -270,88 +273,6 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
         </p>
       )}
 
-      {googleUser && (
-        <details className="sinkron-lanjut" id="opsi-lanjutan-drive" data-testid="opsi-lanjutan">
-          <summary>Opsi lanjutan</summary>
-          <div className="sinkron-lanjut-isi">
-            <section className="sinkron-bagian" aria-label="Isi folder Keuangan">
-              {driveContents ? (
-                <div className="gdrive-folder-status">
-                  <div className="sinkron-folder">
-                    <span>
-                      Folder: <strong>{driveContents.folder.name}</strong>
-                    </span>
-                    {driveContents.folder.webViewLink && (
-                      <a href={driveContents.folder.webViewLink} target="_blank" rel="noreferrer" className="btn-link">
-                        Buka di Drive <Simbol e="↗" />
-                      </a>
-                    )}
-                  </div>
-                  <div className="gdrive-badge-row">
-                    <span className={`gdrive-badge ${driveContents.sheetPribadi ? "ok" : ""}`}>{driveContents.sheetPribadi ? <><Simbol e="✓" /> Keuangan Pribadi</> : <><Simbol ikon={Minus} /> Keuangan Pribadi</>}</span>
-                    <span className={`gdrive-badge ${driveContents.sheetKegiatan ? "ok" : ""}`}>{driveContents.sheetKegiatan ? <><Simbol e="✓" /> Keuangan Kegiatan</> : <><Simbol ikon={Minus} /> Keuangan Kegiatan</>}</span>
-                    <span className={`gdrive-badge ${driveContents.fileAset ? "ok" : ""}`}>{driveContents.fileAset ? <><Simbol e="✓" /> Aset.json</> : <><Simbol ikon={Minus} /> Aset.json</>}</span>
-                    <span className={`gdrive-badge ${driveContents.fileLaporanKegiatan ? "ok" : ""}`}>{driveContents.fileLaporanKegiatan ? <><Simbol e="✓" /> Laporan Kegiatan.json</> : <><Simbol ikon={Minus} /> Laporan Kegiatan.json</>}</span>
-                  </div>
-                </div>
-              ) : (
-                <p className="help">
-                  {memuatDrive
-                    ? "Memeriksa folder Keuangan di Google Drive…"
-                    : "Folder belum diperiksa. Bila folder 'Keuangan' belum ada, aplikasi membuatnya otomatis beserta isinya."}
-                </p>
-              )}
-              <div className="sinkron-tombol-lanjut">
-                {!driveContents && (
-                  <button type="button" className="btn-secondary" disabled={memuatDrive} onClick={() => void onPeriksaDrive()}>
-                    Periksa &amp; siapkan folder Keuangan
-                  </button>
-                )}
-                {onPerbaruiAksesDrive && (
-                  <button type="button" className="btn-secondary" disabled={googleLoading || memuatDrive} onClick={() => void onPerbaruiAksesDrive()}>
-                    <Simbol e="🔄" /> {googleLoading ? "Memperbarui…" : "Perbarui Akses Drive (1-Klik)"}
-                  </button>
-                )}
-                <button type="button" className="btn-primary" disabled={memuatDrive} onClick={() => void onTarikDariDrive()}>
-                  {memuatDrive ? "Memproses…" : "Tarik Data dari Folder Keuangan"}
-                </button>
-                <button type="button" className="btn-secondary" disabled={memuatDrive} onClick={() => void onKirimKeDrive()}>
-                  Kirim Data Lokal ke Folder Keuangan
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => unduhCSV(transaksi)}>
-                  Unduh CSV ({transaksi.length} transaksi)
-                </button>
-              </div>
-            </section>
-
-            <section className="sinkron-bagian" aria-label="Akun Google">
-              {akunLain.length > 0 && (
-                <>
-                  <div className="sinkron-subjudul">Beralih ke akun lain di perangkat ini</div>
-                  {daftarAkunTersimpan}
-                </>
-              )}
-              <button
-                type="button"
-                className="btn-secondary sinkron-tambah-akun"
-                onClick={() => {
-                  if (onTambahAkun) void onTambahAkun();
-                  else void onGoogleLogin();
-                }}
-                disabled={googleLoading}
-              >
-                <Simbol e="➕" /> {googleLoading ? "Menghubungkan…" : "Tambah / Masuk Akun Google Lain"}
-              </button>
-            </section>
-
-            <p className="sinkron-rincian-sesi">
-              {statusSesi.kedaluwarsa
-                ? "Batas waktu 3 bulan telah berakhir. Silakan masuk ulang dengan Google untuk memperpanjang."
-                : `Sesi login & sinkronisasi Drive disimpan otomatis hingga ${statusSesi.tanggalKedaluwarsa}. Aplikasi tetap tersambung tanpa perlu login ulang.`}
-            </p>
-          </div>
-        </details>
-      )}
     </section>
   );
 };

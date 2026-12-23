@@ -215,6 +215,8 @@ export default function App() {
   // Menambah transaksi selalu untuk data sendiri: menekan + keluar dari tampilan keluarga.
   useEffect(() => {
     if (lihatKeluarga && currentView === "tambah") setLihatKeluarga(null);
+    // Tahap 14: mode data yang dibagikan hanya menampilkan Riwayat.
+    else if (lihatKeluarga && currentView !== "riwayat") setCurrentView("riwayat");
   }, [lihatKeluarga, currentView]);
   // Arah geser terakhir (bila pindah menu dengan menggeser jari), untuk animasi masuk halaman.
   const [arahGeser, setArahGeser] = useState<"kiri" | "kanan" | null>(null);
@@ -269,7 +271,7 @@ export default function App() {
       (window as any).bukaLatihanOcr();
     }
   }, []);
-  useGesekMenu(currentView !== "tambah" && !modalPilihanTambahBuka, (arah) => {
+  useGesekMenu(currentView !== "tambah" && !modalPilihanTambahBuka && !lihatKeluarga, (arah) => {
     const urutan: ViewTab[] = ["riwayat", "aset", "pengaturan", "saya"];
     const tujuan = urutan[urutan.indexOf(currentView) + arah];
     if (!tujuan || (isAppLocked && appLockConfig.enabled)) return;
@@ -2271,7 +2273,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app-layout">
+      <div className={`app-layout${lihatKeluarga ? " app-layout--lihat-keluarga" : ""}`}>
         <aside className="sidebar" aria-label="Bilah navigasi samping">
           <Sidebar
             currentView={currentView === "tambah" ? lastActiveTab : currentView}
@@ -2337,17 +2339,18 @@ export default function App() {
             {lihatKeluarga && (
               <div className="banner-lihat-keluarga no-print" role="status">
                 <span>
-                  Melihat aplikasi <strong>{lihatKeluarga.salinan.pemilik.nama}</strong> · hanya lihat
+                  Melihat data <strong>{lihatKeluarga.salinan.pemilik.nama}</strong> · hanya lihat
                 </span>
                 <button
                   type="button"
+                  className="banner-lihat-keluarga__keluar"
                   onClick={() => {
                     setLihatKeluarga(null);
                     setCurrentView("saya");
                     setLastActiveTab("saya");
                   }}
                 >
-                  Kembali ke data saya
+                  Keluar
                 </button>
               </div>
             )}

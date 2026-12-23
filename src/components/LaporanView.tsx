@@ -630,7 +630,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               }
             >
               <Download size={16} strokeWidth={2.6} aria-hidden="true" />
-              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh Laporan Kegiatan (.docx)"}</span>
+              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh laporan (.docx)"}</span>
             </button>
           )}
           <button

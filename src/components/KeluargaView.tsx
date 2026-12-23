@@ -60,6 +60,8 @@ interface KeluargaViewProps {
   transaksi: Transaksi[];
   /** Buka tampilan aplikasi milik orang yang terhubung (baca saja). */
   onLihatAplikasi?: (data: { salinan: SalinanBerbagi; transaksi: Transaksi[] }) => void;
+  /** Tahap 14: perbarui akses Drive (1 jam dari Google) langsung dari menu Keluarga. Mengembalikan token baru atau null. */
+  onPerbaruiAksesDrive?: () => Promise<string | null | void>;
 }
 
 const KUNCI_NAMA = "keuangan_nama_tampil";
@@ -292,7 +294,10 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
   onPeriksaDrive,
   transaksi,
   onLihatAplikasi,
+  onPerbaruiAksesDrive,
 }) => {
+  const [perluAkses, setPerluAkses] = useState(false);
+  const [memperbarui, setMemperbarui] = useState(false);
   const [salinanSaya, setSalinanSaya] = useState<SalinanSaya[] | null>(null);
   const [salinanUntukSaya, setSalinanUntukSaya] = useState<SalinanUntukSaya[] | null>(null);
   // Tahap 7: akun dengan akses dasar tidak bisa membaca berkas yang dibagikan orang lain sampai memberi akses penuh.
@@ -324,9 +329,11 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     try {
       const token = await ambilToken();
       if (!token) {
-        setGalatBerkas("Masuk dengan Google dulu di menu Sinkron.");
+        // Tahap 14: akses Drive dari Google habis setelah 1 jam. Tombol perbarui tampil di sini (tanpa ke menu Sinkron).
+        setPerluAkses(true);
         return;
       }
+      setPerluAkses(false);
       try {
         setBerkas(driveContents ? await muatBerkasKeuangan(token, driveContents) : []);
       } catch (err) {
@@ -481,7 +488,10 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     setGalatDibagikan("");
     try {
       const token = await ambilToken();
-      if (!token) throw new Error("Belum masuk Google.");
+      if (!token) {
+        setPerluAkses(true);
+        return;
+      }
       const hasil = await bacaSalinanDibagikan(token, s.id);
       if (!hasil) throw new Error("Isi berkas tidak dikenali.");
       onLihatAplikasi(hasil);
@@ -560,6 +570,31 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
         (hanya lihat). Untuk dana yang tidak Anda izinkan, ia hanya melihat tanggalnya; label dan nominalnya tampil *****, dan isi
         aslinya memang tidak pernah dikirim kepadanya, jadi tidak bisa dibuka lewat Google Drive sekalipun.
       </p>
+
+      {perluAkses && (
+        <div className="keluarga-perlu-akses" data-testid="keluarga-perlu-akses">
+          <p className="help" style={{ margin: 0 }}>
+            Akses Google Drive berlaku 1 jam. Ketuk sekali untuk melanjutkan.
+          </p>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={memperbarui || !onPerbaruiAksesDrive}
+            onClick={async () => {
+              if (!onPerbaruiAksesDrive) return;
+              setMemperbarui(true);
+              try {
+                await onPerbaruiAksesDrive();
+                await muat();
+              } finally {
+                setMemperbarui(false);
+              }
+            }}
+          >
+            {memperbarui ? "Menyambungkan…" : "Perbarui akses Drive sekarang"}
+          </button>
+        </div>
+      )}
 
       {galatBerkas && <p className="keluarga-galat">{galatBerkas}</p>}
 
@@ -835,7 +870,14 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
           <ul className="keluarga-daftar">
             {(salinanUntukSaya ?? []).map((x) => (
               <li key={x.id} className="keluarga-anggota" data-pemilik={x.pemilikEmail}>
-                <div className="keluarga-anggota-kepala">
+                {/* Tahap 14: ketuk barisnya untuk masuk ke tampilan aplikasi pemilik (hanya Riwayat, tombol Keluar). */}
+                <button
+                  type="button"
+                  className="keluarga-anggota-kepala keluarga-anggota-buka"
+                  disabled={membuka !== null || !onLihatAplikasi}
+                  onClick={() => void bukaAplikasi(x)}
+                  aria-label={`Buka data ${x.pemilikNama}`}
+                >
                   <span className="keluarga-avatar" aria-hidden="true">
                     {x.pemilikNama[0]?.toUpperCase()}
                   </span>
@@ -847,15 +889,10 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
                         : x.pemilikEmail}
                     </small>
                   </span>
-                  <button
-                    type="button"
-                    className="btn-small"
-                    disabled={membuka !== null || !onLihatAplikasi}
-                    onClick={() => void bukaAplikasi(x)}
-                  >
-                    <Eye size={14} aria-hidden="true" /> {membuka === x.id ? "Membuka…" : "Buka aplikasinya"}
-                  </button>
-                </div>
+                  <span className="keluarga-anggota-buka__aksi">
+                    <Eye size={14} aria-hidden="true" /> {membuka === x.id ? "Membuka…" : "Buka"}
+                  </span>
+                </button>
               </li>
             ))}
             {(kelompok ?? []).map((p) => (
