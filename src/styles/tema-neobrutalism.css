@@ -4344,3 +4344,13 @@ html[data-tema="neobrutalism"] .akun-tombol-keluar {
   border: 3px solid var(--danger) !important;
   box-shadow: 4px 4px 0 var(--danger) !important;
 }
+
+/* TAHAP 13 (Des 2026): layar loading scan */
+html[data-tema="neobrutalism"] .ocr-layar-scan__struk {
+  border: 3px solid var(--nb-ink) !important;
+  box-shadow: 5px 5px 0 var(--nb-shadow-color);
+}
+html[data-tema="neobrutalism"] .ocr-layar-scan__bilah {
+  border: 2px solid var(--nb-ink);
+  height: 12px;
+}

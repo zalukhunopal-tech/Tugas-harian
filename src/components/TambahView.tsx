@@ -30,7 +30,7 @@ import {
   HasilBacaStruk,
   ambilPengaturanGemini,
 } from "../lib/geminiStruk";
-import { prosesStrukLokal, HasilOcrLokal } from "../lib/ocrStruk";
+import { prosesStrukLokal, siapkanMesinOcr, HasilOcrLokal } from "../lib/ocrStruk";
 import { ModalLatihanOcr } from "./ModalLatihanOcr";
 import { BagianFormKegiatan, DanaKegiatanFormFields } from "./DanaKegiatanFormFields";
 import {
@@ -198,6 +198,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
 
   const [memuatScan, setMemuatScan] = useState(false);
   const [statusProgressScan, setStatusProgressScan] = useState<string>("");
+  const [progresScan, setProgresScan] = useState(0);
   const [previewFoto, setPreviewFoto] = useState<string | null>(null);
   const [hasilScan, setHasilScan] = useState<HasilOcrLokal | null>(null);
   const [errorScan, setErrorScan] = useState<string | null>(null);
@@ -393,33 +394,35 @@ export const TambahView: React.FC<TambahViewProps> = ({
       setModeTransaksi("pengeluaran");
       setJenis("pengeluaran");
       setMemuatScan(true);
-      setStatusProgressScan("Menyiapkan analisis struk...");
+      setProgresScan(0.05);
+      setStatusProgressScan("Menyiapkan foto…");
       setErrorScan(null);
       setHasilScan(null);
 
-      // Foto struk belanja otomatis dijadikan bukti transaksi (Requirement A1 & A2)
-      // Bukti asli dipertahankan secara utuh dan dikompres untuk dokumen SPJ
-      try {
-        const kompres = await kompresBukti(file, file.name || "struk.jpg");
-        setBukti((prev) => [
-          ...prev,
-          {
-            id: buatId(),
-            nama: kompres.namaFile,
-            tipe: kompres.tipe,
-            dataUrl: kompres.dataUrl,
-            lebarPx: kompres.lebarPx,
-            tinggiPx: kompres.tinggiPx,
-            waktu: new Date().toISOString(),
-          },
-        ]);
-      } catch (errBukti) {
-        console.warn("Gagal mengompres struk sebagai bukti:", errBukti);
-      }
-
-      // Gunakan object URL untuk pratinjau animasi laser scanner
+      // Gunakan object URL untuk pratinjau di layar loading scan
       const previewUrl = URL.createObjectURL(file);
       setPreviewFoto(previewUrl);
+
+      // Tahap 13: foto bukti dikompres bersamaan dengan pembacaan OCR (bukan bergantian), supaya lebih cepat.
+      // Foto struk belanja otomatis dijadikan bukti transaksi (Requirement A1 & A2)
+      const tugasBukti = kompresBukti(file, file.name || "struk.jpg")
+        .then((kompres) => {
+          setBukti((prev) => [
+            ...prev,
+            {
+              id: buatId(),
+              nama: kompres.namaFile,
+              tipe: kompres.tipe,
+              dataUrl: kompres.dataUrl,
+              lebarPx: kompres.lebarPx,
+              tinggiPx: kompres.tinggiPx,
+              waktu: new Date().toISOString(),
+            },
+          ]);
+        })
+        .catch((errBukti) => {
+          console.warn("Gagal mengompres struk sebagai bukti:", errBukti);
+        });
 
       // Jalankan OCR lokal di browser (Web Worker Tesseract.js)
       const hasil = await prosesStrukLokal(file, {
@@ -427,8 +430,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
         jenisTransaksi: "pengeluaran",
         onProgress: (pInfo) => {
           setStatusProgressScan(pInfo.status);
+          setProgresScan((lama) => Math.max(lama, Math.min(1, pInfo.progres || 0)));
         },
       });
+      await tugasBukti;
 
       if (hasil.sukses) {
         setHasilScan(hasil);
@@ -487,10 +492,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
           setKategori(hasil.kategoriDanaKegiatan);
         }
 
-        // Scroll halus ke formulir yang sudah terisi otomatis
+        // Formulir langsung tampil dari atas, sudah terisi otomatis
         setTimeout(() => {
-          formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 150);
+          formRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+        }, 50);
       } else {
         setErrorScan(
           hasil.pesan ||
@@ -505,6 +510,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
     } finally {
       setMemuatScan(false);
       setStatusProgressScan("");
+      setProgresScan(0);
     }
   };
 
@@ -559,6 +565,14 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const handleHapusBukti = (idBukti: string) => {
     setBukti((prev) => prev.filter((b) => b.id !== idBukti));
   };
+
+  // Tahap 13: siapkan mesin OCR di latar belakang saat formulir transaksi baru dibuka, supaya scan tidak menunggu.
+  useEffect(() => {
+    if (editTransaksi) return;
+    const t = window.setTimeout(() => void siapkanMesinOcr(), initialScanMode || initialScanFile ? 0 : 700);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Otomatis jalankan jika ada initialScanFile dari kamera bawaan HP / galeri lewat menu Tambah
   useEffect(() => {
@@ -1288,30 +1302,6 @@ export const TambahView: React.FC<TambahViewProps> = ({
             required
           />
         </div>
-        {/* Pilihan nominal alternatif hasil deteksi OCR langsung di bawah input Jumlah */}
-        {hasilScan?.kandidatJumlah && hasilScan.kandidatJumlah.length > 1 && (
-          <div className="tf-ocr-kandidat">
-            <span className="tf-ocr-kandidat__label">
-              Angka lain pada struk (klik untuk ganti):
-            </span>
-            {hasilScan.kandidatJumlah.map((k, idx) => {
-              const isActive = jumlah === String(k.nominal);
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`tf-chip${isActive ? " tf-chip--active" : ""}`}
-                  onClick={() => {
-                    mainkanUmpanBalik("ketuk");
-                    setJumlah(String(k.nominal));
-                  }}
-                >
-                  {formatRupiah(k.nominal)} ({k.label})
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
     </>
   );
@@ -1865,290 +1855,35 @@ export const TambahView: React.FC<TambahViewProps> = ({
           </button>
         </div>
 
-      {/* Indikator Status Scan Struk OCR Solid */}
+      {/* Tahap 13: saat scan hanya layar loading; formulir tampil setelah selesai, sudah terisi. */}
       {!editTransaksi && memuatScan && (
-        <div className="ocr-status-pill" role="status" aria-live="polite">
-          <span><Simbol e="⚡" /></span>
-          <span>{statusProgressScan || "OCR lokal sedang membaca dan menganalisis struk belanja…"}</span>
-        </div>
-      )}
-
-      {/* Ringkasan Hasil Scan OCR Solid */}
-      {!editTransaksi && hasilScan && !memuatScan && (
-        <div className="struk-hasil-sukses ocr-hasil-card">
-          {/* Header Baris Tunggal: Status & Tombol Simbol Ganti */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "8px",
-              paddingBottom: "8px",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-            }}
-          >
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                minWidth: 0,
-                color: "var(--masuk, #10b981)",
-                fontWeight: 700,
-                fontSize: "0.86rem",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              <span><Simbol e="✓" /></span>
-              <span>Struk Terbaca (OCR)</span>
+        <div className="ocr-layar-scan" role="status" aria-live="polite" aria-busy="true">
+          <div className="ocr-layar-scan__isi">
+            <div className="ocr-layar-scan__struk" aria-hidden="true">
+              {previewFoto ? (
+                <img src={previewFoto} alt="" className="ocr-layar-scan__foto" />
+              ) : (
+                <>
+                  <span className="ocr-layar-scan__baris" />
+                  <span className="ocr-layar-scan__baris ocr-layar-scan__baris--pendek" />
+                  <span className="ocr-layar-scan__baris" />
+                </>
+              )}
+              <span className="ocr-layar-scan__laser" />
             </div>
-
-            {/* Tombol Simbol Ganti Foto (Langsung membuka kamera bawaan HP) */}
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-              <label
-                title="Ambil foto ulang dengan kamera HP"
-                aria-label="Ambil foto ulang dengan kamera HP"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  fontSize: "0.75rem",
-                  fontWeight: 600,
-                  whiteSpace: "nowrap",
-                  background: "rgba(255, 255, 255, 0.12)",
-                  color: "#ffffff",
-                  border: "1px solid rgba(255, 255, 255, 0.22)",
-                  cursor: "pointer",
-                  lineHeight: 1.2,
-                  margin: 0,
-                }}
-              >
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  style={{ display: "none" }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void handleProsesFileStruk(file);
-                  }}
-                />
-                <span aria-hidden="true"><Simbol e="🔄" /></span>
-                <span>Ganti</span>
-              </label>
-              <button
-                type="button"
-                onClick={handleResetScan}
-                title="Tutup kartu ringkasan scan"
-                aria-label="Tutup"
-                style={{
-                  width: "24px",
-                  height: "24px",
-                  borderRadius: "50%",
-                  background: "rgba(255, 255, 255, 0.1)",
-                  border: "none",
-                  color: "rgba(255, 255, 255, 0.7)",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "0.85rem",
-                  padding: 0,
-                }}
-              >
-                <Simbol e="✕" />
-              </button>
+            <strong className="ocr-layar-scan__judul">OCR sedang melakukan scan</strong>
+            <span className="ocr-layar-scan__status">{statusProgressScan || "Membaca bukti transaksi…"}</span>
+            <div
+              className="ocr-layar-scan__bilah"
+              role="progressbar"
+              aria-label="Kemajuan scan"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progresScan * 100)}
+            >
+              <span style={{ width: `${Math.max(6, Math.round(progresScan * 100))}%` }} />
             </div>
           </div>
-
-          {/* Ringkasan Satu Kalimat */}
-          {hasilScan.ringkasan && (
-            <p
-              style={{
-                margin: "8px 0 6px",
-                fontSize: "0.82rem",
-                color: "#e2e8f0",
-                lineHeight: 1.4,
-                wordBreak: "break-word",
-              }}
-            >
-              {hasilScan.ringkasan}
-            </p>
-          )}
-
-          {/* Rincian Data Terbaca */}
-          <div
-            className="struk-hasil-rincian"
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: "6px 8px",
-              fontSize: "0.78rem",
-              color: "#cbd5e1",
-              margin: "6px 0",
-            }}
-          >
-            <span style={{ fontWeight: 600 }}><Simbol ikon={Store} /> {hasilScan.deskripsi}</span>
-            <span style={{ opacity: 0.35 }}>•</span>
-            <span style={{ fontWeight: 700, color: "var(--keluar, #ef4444)" }}>
-              <Simbol ikon={Wallet} /> {formatRupiah(hasilScan.jumlah || 0)}
-            </span>
-            <span style={{ opacity: 0.35 }}>•</span>
-            <span><Simbol e="📅" /> {hasilScan.tanggal}</span>
-            <span style={{ opacity: 0.35 }}>•</span>
-            <span><Simbol e="🏷" /> {labelKategori(hasilScan.kategori)}</span>
-            <span style={{ opacity: 0.35 }}>•</span>
-            <span><Simbol e="💳" /> {hasilScan.metode}</span>
-          </div>
-
-          {/* Indikator Status Keyakinan OCR & Verifikasi Aritmetika */}
-          {hasilScan.statusKeyakinan && (
-            <div style={{ marginTop: "6px", display: "flex", flexWrap: "wrap", gap: "6px", fontSize: "0.72rem" }}>
-              <span
-                style={{
-                  padding: "2px 6px",
-                  borderRadius: "4px",
-                  background:
-                    hasilScan.statusKeyakinan.jumlah === "terbaca"
-                      ? "rgba(34, 197, 94, 0.15)"
-                      : "rgba(245, 158, 11, 0.15)",
-                  color:
-                    hasilScan.statusKeyakinan.jumlah === "terbaca"
-                      ? "#4ade80"
-                      : "#fbbf24",
-                  border: "1px solid currentColor",
-                }}
-              >
-                Nominal: {hasilScan.statusKeyakinan.jumlah === "terbaca" ? <><Simbol e="✓" /> Terbaca</> : <><Simbol e="⚠" /> Perlu Diperiksa</>}
-              </span>
-              {hasilScan.pemeriksaanAritmetika && (
-                <span
-                  style={{
-                    padding: "2px 6px",
-                    borderRadius: "4px",
-                    background: hasilScan.pemeriksaanAritmetika.konsisten
-                      ? "rgba(34, 197, 94, 0.15)"
-                      : "rgba(239, 68, 68, 0.15)",
-                    color: hasilScan.pemeriksaanAritmetika.konsisten
-                      ? "#4ade80"
-                      : "#f87171",
-                    border: "1px solid currentColor",
-                  }}
-                  title={hasilScan.pemeriksaanAritmetika.keterangan}
-                >
-                  {hasilScan.pemeriksaanAritmetika.konsisten
-                    ? <><Simbol e="✓" /> Aritmetika Terverifikasi</>
-                    : <><Simbol e="⚠" /> Selisih Hitung</>}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Rincian Khusus Bukti Transfer Bank */}
-          {hasilScan.rincianTransfer && (
-            <div
-              style={{
-                marginTop: "8px",
-                padding: "6px 10px",
-                background: "rgba(14, 165, 233, 0.12)",
-                border: "1px solid rgba(14, 165, 233, 0.3)",
-                borderRadius: "6px",
-                fontSize: "0.72rem",
-                color: "#7dd3fc",
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "10px",
-              }}
-            >
-              {hasilScan.rincianTransfer.nilaiTransfer && (
-                <span>Pokok Transfer: {formatRupiah(hasilScan.rincianTransfer.nilaiTransfer)}</span>
-              )}
-              {hasilScan.rincianTransfer.biayaAdmin !== undefined && (
-                <span>Admin Fee: {formatRupiah(hasilScan.rincianTransfer.biayaAdmin)}</span>
-              )}
-              {hasilScan.rincianTransfer.totalDebit && (
-                <span style={{ fontWeight: 700 }}>Total Debet: {formatRupiah(hasilScan.rincianTransfer.totalDebit)}</span>
-              )}
-            </div>
-          )}
-
-          {/* Pilihan Nominal Alternatif */}
-          {hasilScan.kandidatJumlah && hasilScan.kandidatJumlah.length > 1 && (
-            <div
-              style={{
-                marginTop: "8px",
-                padding: "8px 10px",
-                background: "rgba(0, 0, 0, 0.28)",
-                borderRadius: "8px",
-                border: "1px dashed rgba(255, 255, 255, 0.18)",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: "0.73rem",
-                  color: "#94a3b8",
-                  marginBottom: "6px",
-                  fontWeight: 600,
-                }}
-              >
-                Angka lain terdeteksi pada struk (klik untuk ganti nominal):
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {hasilScan.kandidatJumlah.map((k, idx) => {
-                  const isActive = jumlah === String(k.nominal);
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setJumlah(String(k.nominal));
-                        setHasilScan((prev) => (prev ? { ...prev, jumlah: k.nominal } : null));
-                      }}
-                      style={{
-                        fontSize: "0.73rem",
-                        padding: "4px 8px",
-                        borderRadius: "6px",
-                        border: isActive ? "1.5px solid var(--accent, #00d2ff)" : "1px solid rgba(255, 255, 255, 0.16)",
-                        background: isActive ? "rgba(0, 210, 255, 0.22)" : "rgba(255, 255, 255, 0.08)",
-                        color: isActive ? "var(--accent, #00d2ff)" : "#e2e8f0",
-                        cursor: "pointer",
-                        fontWeight: isActive ? 700 : 500,
-                        whiteSpace: "nowrap",
-                        transition: "all 0.15s ease",
-                      }}
-                    >
-                      {formatRupiah(k.nominal)} ({k.label})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Peringatan faktual jika ada */}
-          {hasilScan.peringatan && hasilScan.peringatan.length > 0 && (
-            <div style={{ marginTop: "6px", fontSize: "0.73rem", color: "#fbbf24" }}>
-              {hasilScan.peringatan.map((p, pIdx) => (
-                <div key={pIdx}>ℹ️ {p}</div>
-              ))}
-            </div>
-          )}
-
-          <p
-            style={{
-              margin: "6px 0 0",
-              fontSize: "0.73rem",
-              color: "var(--accent, #00d2ff)",
-            }}
-          >
-            <Simbol ikon={ArrowDown} /> Silakan periksa detail pada formulir di bawah sebelum menyimpan.
-          </p>
         </div>
       )}
 

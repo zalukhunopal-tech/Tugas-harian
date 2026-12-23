@@ -537,7 +537,7 @@ export interface HasilOlahOcr {
  * Alur lengkap untuk foto bukti transaksi. maksDimensi membatasi ukuran akhir (memori HP).
  * Tinggi huruf disasar sekitar 32 piksel (rentang terbaik model LSTM Tesseract).
  */
-export function olahCitraOcr(masukan: CitraAbu, maksDimensi = 2200): HasilOlahOcr {
+export function olahCitraOcr(masukan: CitraAbu, maksDimensi = 2200, tinggiSasaran = 32): HasilOlahOcr {
   // Kerjakan pada salinan paling besar 2400 px supaya cepat di HP.
   let c = masukan;
   const awal = Math.max(c.lebar, c.tinggi);
@@ -547,20 +547,35 @@ export function olahCitraOcr(masukan: CitraAbu, maksDimensi = 2200): HasilOlahOc
   c = potong.citra;
   // Kemiringan dihitung sebelum cahaya diratakan; tepi kertas sudah diganti warna kertas.
   const kemiringan = perkirakanKemiringan(c);
-  c = putar(c, -kemiringan, potong.dipotong ? undefined : 255);
-  const topeng = potong.topeng ? putar(potong.topeng, -kemiringan, 255) : undefined;
-  c = ratakanCahaya(c, topeng);
 
+  // Tahap 13: tinggi huruf diperkirakan dari salinan kecil yang sudah diluruskan, lalu gambar diubah ukurannya
+  // SEKALI di awal. Foto HP biasanya diperkecil di sini, jadi langkah berikutnya (dan Tesseract) bekerja lebih ringan.
+  const skalaKecil = Math.max(1, Math.max(c.lebar, c.tinggi) / 1200);
+  const kecil = putar(ubahUkuran(c, c.lebar / skalaKecil, c.tinggi / skalaKecil), -kemiringan, potong.dipotong ? undefined : 255);
+  const tinggiKecil = perkirakanTinggiHuruf(kecil);
+  const tinggiHuruf = tinggiKecil * skalaKecil;
   let skala = 1;
-  const tinggiHuruf = perkirakanTinggiHuruf(c);
-  if (tinggiHuruf > 0) {
-    skala = Math.min(3, Math.max(0.5, 32 / tinggiHuruf));
+  if (tinggiKecil > 0) {
+    skala = Math.min(3, Math.max(0.4, tinggiSasaran / tinggiHuruf));
   } else if (Math.max(c.lebar, c.tinggi) < 1200) {
     skala = 1200 / Math.max(c.lebar, c.tinggi);
   }
-  const terbesar = Math.max(c.lebar, c.tinggi) * skala;
+  const rad = (Math.abs(kemiringan) * Math.PI) / 180;
+  const lebarPutar = c.lebar * Math.cos(rad) + c.tinggi * Math.sin(rad);
+  const tinggiPutar = c.lebar * Math.sin(rad) + c.tinggi * Math.cos(rad);
+  const terbesar = Math.max(lebarPutar, tinggiPutar) * skala;
   if (terbesar > maksDimensi) skala *= maksDimensi / terbesar;
   if (Math.abs(skala - 1) > 0.05) c = ubahUkuran(c, c.lebar * skala, c.tinggi * skala);
+  c = putar(c, -kemiringan, potong.dipotong ? undefined : 255);
+
+  // Topeng latar diputar pada ukuran kecil lalu diperbesar ke ukuran akhir (lebih hemat daripada memutar penuh).
+  let topeng: CitraAbu | undefined;
+  if (potong.topeng) {
+    const t = potong.topeng;
+    const sk = Math.max(1, Math.max(t.lebar, t.tinggi) / 600);
+    topeng = ubahUkuran(putar(ubahUkuran(t, t.lebar / sk, t.tinggi / sk), -kemiringan, 255), c.lebar, c.tinggi);
+  }
+  c = ratakanCahaya(c, topeng);
 
   c = rentangkanKontras(c);
   if (skala > 1.3) c = tajamkan(c, 0.6, 1);

@@ -13420,3 +13420,106 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
 .akun-tombol-keluar:active {
   background: color-mix(in srgb, var(--danger) 18%, var(--surface, #ffffff));
 }
+
+/* ==========================================================================
+   TAHAP 13 (Des 2026): layar loading saat scan bukti transaksi (formulir tampil setelah selesai)
+   ========================================================================== */
+.ocr-layar-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 99980;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg, #f6f7f9);
+}
+.ocr-layar-scan__isi {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.ocr-layar-scan__struk {
+  position: relative;
+  width: 132px;
+  height: 172px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+.ocr-layar-scan__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+  opacity: 0.85;
+}
+.ocr-layar-scan__baris {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.ocr-layar-scan__baris--pendek {
+  width: 60%;
+}
+.ocr-layar-scan__laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--masuk, #10b981);
+  box-shadow: 0 0 10px var(--masuk, #10b981);
+  animation: ocr-laser 1.6s ease-in-out infinite alternate;
+}
+@keyframes ocr-laser {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(166px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocr-layar-scan__laser {
+    animation: none;
+    top: 50%;
+  }
+}
+.ocr-layar-scan__judul {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.ocr-layar-scan__status {
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+.ocr-layar-scan__bilah {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  overflow: hidden;
+}
+.ocr-layar-scan__bilah > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--masuk, #10b981);
+  transition: width 0.3s ease;
+}
