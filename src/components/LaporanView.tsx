@@ -14,7 +14,9 @@ import {
   labelKategori,
 } from "../lib/constants";
 import { bacaJsonStorage, tulisStorage } from "../lib/storage";
-import { Download, FileSpreadsheet, FileText, Pencil, Printer, RotateCcw } from "lucide-react";
+import { Download, FileText, Pencil, RefreshCw, RotateCcw } from "lucide-react";
+import { cetakSebagaiPdf } from "../lib/cetakPdf";
+import { useTarikSegarkan } from "../lib/tarikSegarkan";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
 import { DokumenSiapCetak } from "./DokumenSiapCetak";
@@ -57,7 +59,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
   isLoggedInGoogle,
 }) => {
   // 1. Pilihan filter
-  const [dana, setDana] = useState<string>("Dana Kegiatan"); // default Dana Kegiatan
+  // Tahap 21: "Pilih Dana" dihapus; Laporan Kegiatan selalu memakai Dana Kegiatan.
+  const dana: string = "Dana Kegiatan";
+  const [pilihFormatBuka, setPilihFormatBuka] = useState<boolean>(false);
   const [pilihKegiatanId, setPilihKegiatanId] = useState<string>("");
   const [sedangProsesDocx, setSedangProsesDocx] = useState<boolean>(false);
   const [pesanStatusDocx, setPesanStatusDocx] = useState<{ teks: string; tipe: "sukses" | "error" | "info" } | null>(null);
@@ -127,6 +131,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     sudahCekTimesheetOtomatisRef.current = true;
     void sinkronTimesheetDrive(true);
   }, [dana, isLoggedInGoogle, googleToken, sinkronTimesheetDrive]);
+
+  // Tahap 21: tarik layar ke bawah untuk memperbarui timesheet Drive dan tampilan laporan.
+  const tarik = useTarikSegarkan(() => sinkronTimesheetDrive(false));
   
   // Default rentang tanggal: awal bulan ini sampai hari ini
   const tglSekarang = hariIni();
@@ -306,69 +313,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     );
   }, [transaksiLaporan]);
 
-  // 3. Unduh CSV / Excel
-  const handleUnduhCSV = () => {
-    const judul = dana === "Dana Kegiatan" ? "Laporan Penggunaan Dana Kegiatan" : `Laporan Keuangan (${dana})`;
-    const barisMeta = [
-      [judul],
-      [`Periode: ${tglMulaiLaporan} s.d. ${tglSelesai}`],
-      [`Kegiatan: ${kegiatanTerpilih ? kegiatanTerpilih.nama : "Semua Kegiatan"}`],
-      [`Tanggal Dibuat: ${new Date().toLocaleString("id-ID")}`],
-      [],
-      ["RINGKASAN LAPORAN"],
-      ["Saldo Awal (Sebelum Periode)", saldoAwal],
-      ["Total Penerimaan", totalPenerimaan],
-      ["Total Pengeluaran", totalPengeluaran],
-      ["Saldo Akhir", saldoAkhir],
-      [],
-      ["RINCIAN PENGELUARAN PER KATEGORI"],
-      ["Kategori", "Jumlah (Rp)", "Persentase (%)"],
-      ...pengeluaranPerKategori.map((k) => [
-        `"${labelKategori(k.kategori).replace(/"/g, '""')}"`,
-        k.total,
-        `${k.persen.toFixed(1)}%`,
-      ]),
-      [],
-      ["TABEL TRANSAKSI"],
-      [
-        "No",
-        "Tanggal",
-        "Uraian",
-        "Kategori",
-        "Dana",
-        "Pemasukan (Rp)",
-        "Pengeluaran (Rp)",
-        "Metode Bayar",
-        "Bukti Transaksi (Ada/Tidak)",
-        "Link Bukti Drive",
-      ],
-      ...transaksiLaporan.map((t, idx) => {
-        const adaBukti = t.bukti && t.bukti.length > 0;
-        const linkBukti = (t.bukti || []).map((b) => b.driveLink || "").filter(Boolean).join(" ; ");
-        return [
-          idx + 1,
-          t.tanggal,
-          `"${(t.deskripsi || "").replace(/"/g, '""')}"`,
-          `"${labelKategori(t.kategori || "").replace(/"/g, '""')}"`,
-          `"${(t.dana || "").replace(/"/g, '""')}"`,
-          t.jenis === "pemasukan" ? t.jumlah : "",
-          t.jenis === "pengeluaran" ? t.jumlah : "",
-          `"${(t.metode || "Tunai").replace(/"/g, '""')}"`,
-          adaBukti ? `Ada (${t.bukti?.length || 0})` : "Belum Ada",
-          `"${linkBukti.replace(/"/g, '""')}"`,
-        ];
-      }),
-    ];
 
-    const csvKonten = "\uFEFF" + barisMeta.map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csvKonten], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `laporan-${dana.toLowerCase().replace(/\s+/g, "-")}-${tglMulaiLaporan}-sd-${tglSelesai}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   // Transaksi pengeluaran khusus kegiatan terpilih untuk pengurutan manual WiMIS
   const transaksiPengeluaranKegiatan = useMemo(() => {
@@ -571,6 +516,25 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
   return (
     <div className="laporan-container" style={{ width: "100%" }}>
+      {tarik.keadaan !== "diam" && (
+        <div
+          className={`tarik-segarkan tarik-segarkan--${tarik.keadaan} no-print`}
+          style={{ height: tarik.keadaan === "memperbarui" ? 64 : Math.max(32, tarik.jarak) }}
+          role="status"
+          aria-live="polite"
+        >
+          <RefreshCw
+            size={20}
+            strokeWidth={2.5}
+            aria-hidden="true"
+            className="tarik-segarkan__ikon"
+            style={tarik.keadaan === "memperbarui" ? undefined : { transform: `rotate(${tarik.jarak * 3}deg)` }}
+          />
+          <span>
+            {tarik.keadaan === "memperbarui" ? "Memperbarui…" : tarik.keadaan === "siap" ? "Lepaskan untuk memperbarui" : "Tarik untuk memperbarui"}
+          </span>
+        </div>
+      )}
       {/* ===== HERO LAPORAN KEGIATAN · UNDUH WORD / PDF / CSV ===== */}
       <div className="dok-spj-hero no-print">
         <div className="dok-spj-hero__head">
@@ -613,48 +577,57 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           </div>
         </div>
 
-        <div className="dok-spj-hero__aksi">
-          {dana === "Dana Kegiatan" && (
-            <button
-              type="button"
-              className="btn-primary dok-spj-btn-utama"
-              disabled={sedangProsesDocx || !kegiatanTerpilih}
-              onClick={() => {
-                mainkanUmpanBalik("ketuk");
-                void handleUnduhDocx();
-              }}
-              title={
-                kegiatanTerpilih
-                  ? "Unduh Laporan Kegiatan lengkap (.docx) beserta bukti & checklist"
-                  : "Pilih salah satu Kegiatan Lapangan di bawah untuk mengunduh file Word (.docx)"
-              }
-            >
-              <Download size={16} strokeWidth={2.6} aria-hidden="true" />
-              <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh laporan (.docx)"}</span>
-            </button>
+        {/* Tahap 21: satu tombol unduh; Word atau PDF dipilih sesudah diketuk. Cetak/CSV dihapus. */}
+        <div className="dok-spj-hero__aksi laporan-unduh">
+          <button
+            type="button"
+            className="btn-primary dok-spj-btn-utama laporan-unduh__tombol"
+            disabled={sedangProsesDocx}
+            aria-expanded={pilihFormatBuka}
+            onClick={() => {
+              mainkanUmpanBalik("ketuk");
+              setPilihFormatBuka(!pilihFormatBuka);
+            }}
+          >
+            <Download size={16} strokeWidth={2.6} aria-hidden="true" />
+            <span>{sedangProsesDocx ? "Menyusun Word…" : "Unduh laporan (.docx/pdf)"}</span>
+          </button>
+          {pilihFormatBuka && (
+            <div className="laporan-unduh__pilihan" role="group" aria-label="Pilih format laporan">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={sedangProsesDocx || !kegiatanTerpilih}
+                title={kegiatanTerpilih ? "Unduh laporan Word (.docx)" : "Pilih Kegiatan Lapangan dulu"}
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  setPilihFormatBuka(false);
+                  void handleUnduhDocx();
+                }}
+              >
+                Word (.docx)
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={async () => {
+                  mainkanUmpanBalik("ketuk");
+                  setPilihFormatBuka(false);
+                  const hasil = await cetakSebagaiPdf(kegiatanTerpilih ? `Laporan ${kegiatanTerpilih.nama}` : judulLaporan);
+                  if (hasil === "perlu-apk-baru") {
+                    setPesanStatusDocx({ teks: "Simpan PDF butuh APK terbaru. Pasang pembaruan APK dari menu Akun dulu.", tipe: "info" });
+                  } else if (hasil === "gagal") {
+                    setPesanStatusDocx({ teks: "Jendela cetak PDF tidak bisa dibuka.", tipe: "error" });
+                  } else {
+                    setPesanStatusDocx({ teks: 'Pilih "Simpan sebagai PDF" di jendela cetak.', tipe: "info" });
+                  }
+                }}
+              >
+                PDF
+              </button>
+              {!kegiatanTerpilih && <p className="laporan-unduh__catatan">Word butuh satu Kegiatan Lapangan terpilih.</p>}
+            </div>
           )}
-          <button
-            type="button"
-            className="btn-secondary dok-spj-btn"
-            onClick={() => {
-              mainkanUmpanBalik("sukses");
-              window.print();
-            }}
-          >
-            <Printer size={16} strokeWidth={2.5} aria-hidden="true" />
-            <span>Cetak / Simpan PDF</span>
-          </button>
-          <button
-            type="button"
-            className="btn-secondary dok-spj-btn"
-            onClick={() => {
-              mainkanUmpanBalik("sukses");
-              handleUnduhCSV();
-            }}
-          >
-            <FileSpreadsheet size={16} strokeWidth={2.5} aria-hidden="true" />
-            <span>Unduh CSV</span>
-          </button>
         </div>
 
         {dana === "Dana Kegiatan" && !kegiatanTerpilih && daftarPilihan.length > 0 && (
@@ -677,53 +650,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               <FileText size={18} strokeWidth={2.5} aria-hidden="true" /> Parameter Laporan Kegiatan
             </h2>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "var(--muted)" }}>
-              Saring pembukuan berdasarkan jenis dana, rentang tanggal, dan kegiatan lapangan.
+              Saring pembukuan berdasarkan rentang tanggal dan kegiatan lapangan.
             </p>
-          </div>
-        </div>
-
-        {/* Pilihan Dana */}
-        <div style={{ marginBottom: "14px" }}>
-          <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
-            Pilih Dana
-          </label>
-          <div className="filter-chips" style={{ margin: 0 }}>
-            <button
-              type="button"
-              className="chip"
-              data-dana="Dana Kegiatan"
-              aria-checked={dana === "Dana Kegiatan"}
-              onClick={() => {
-                mainkanUmpanBalik("ketuk");
-                setDana("Dana Kegiatan");
-              }}
-            >
-              Dana Kegiatan
-            </button>
-            <button
-              type="button"
-              className="chip"
-              data-dana="Dana Pribadi"
-              aria-checked={dana === "Dana Pribadi"}
-              onClick={() => {
-                mainkanUmpanBalik("ketuk");
-                setDana("Dana Pribadi");
-              }}
-            >
-              Dana Pribadi
-            </button>
-            <button
-              type="button"
-              className="chip"
-              data-dana="Semua"
-              aria-checked={dana === "Semua"}
-              onClick={() => {
-                mainkanUmpanBalik("ketuk");
-                setDana("Semua");
-              }}
-            >
-              Semua Dana
-            </button>
           </div>
         </div>
 
@@ -785,17 +713,6 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                 <label htmlFor="lap-kegiatan-select" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, margin: 0 }}>
                   Pilih Kegiatan Lapangan
                 </label>
-                {(isLoggedInGoogle || googleToken) && (
-                  <button
-                    type="button"
-                    className="btn-small"
-                    disabled={sedangCekTimesheet}
-                    onClick={() => void sinkronTimesheetDrive(false)}
-                    title="Periksa file timesheet baru (mis. Batch 5) atau pembaruan di folder Keuangan Google Drive"
-                  >
-                    {sedangCekTimesheet ? <><Simbol e="⏳" /> Membaca Timesheet…</> : <><Simbol e="🔄" /> Sinkron Timesheet Drive</>}
-                  </button>
-                )}
               </div>
               <PilihanNeo
                 id="lap-kegiatan-select"
