@@ -14084,3 +14084,15 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
     transform: rotate(360deg);
   }
 }
+
+/* TAHAP 22 (Des 2026): 4 kotak ringkasan Depresiasi: judul tetap di kiri atas, angka dan keterangan di tengah */
+.dep-stat .dep-stat__nilai,
+.dep-stat .dep-stat__sub {
+  align-self: center;
+  text-align: center;
+  width: 100%;
+}
+/* Tarik untuk memperbarui dipasang di atas konten semua tab */
+.main-content-wrapper > .tarik-segarkan {
+  width: 100%;
+}

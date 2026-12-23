@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 /**
  * Tahap 21: tarik layar ke bawah (saat halaman di paling atas) untuk memperbarui. Hanya gerakan vertikal yang
@@ -14,6 +14,50 @@ export function keadaanDariJarak(jarak: number, sedang: boolean): KeadaanTarik {
   return jarak >= AMBANG_TARIK ? "siap" : "menarik";
 }
 
+/**
+ * Tahap 22: tarik untuk memperbarui berlaku di semua tab. Layar yang punya data sendiri (Laporan, Keluarga)
+ * mendaftarkan penyegarnya di sini; App memanggil semuanya sekaligus saat layar ditarik.
+ */
+type Penyegar = () => Promise<unknown> | void;
+const daftarPenyegar = new Set<Penyegar>();
+
+export function daftarkanPenyegar(fn: Penyegar): () => void {
+  daftarPenyegar.add(fn);
+  return () => {
+    daftarPenyegar.delete(fn);
+  };
+}
+
+export async function jalankanPenyegarTerdaftar(): Promise<void> {
+  await Promise.allSettled(Array.from(daftarPenyegar, (fn) => Promise.resolve().then(fn)));
+}
+
+export function jumlahPenyegar(): number {
+  return daftarPenyegar.size;
+}
+
+/** Daftarkan penyegar layar selama komponen tampil. Fungsi terbaru selalu dipakai. */
+export function useSaatSegarkan(fn: Penyegar): void {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => daftarkanPenyegar(() => ref.current()), []);
+}
+
+/** Jendela, lembar bawah, atau menu yang sedang terbuka: tarikan di dalamnya dipakai untuk menggulir, bukan refresh. */
+const PEMILIH_LAPISAN =
+  '[aria-modal="true"], [role="dialog"], .modal-backdrop, .modal-overlay, .lembar-backdrop, .dep-latar, .kel-lembar, .app-lock-overlay';
+
+function sedangDiLapisan(target: EventTarget | null): boolean {
+  if (typeof document !== "undefined" && document.querySelector(PEMILIH_LAPISAN)) return true;
+  let el = target instanceof Element ? target : null;
+  // Kotak yang bisa digulir sendiri dan belum di paling atas: biarkan kotak itu yang menggulir.
+  while (el && el !== document.body) {
+    if (el.scrollTop > 0) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
 export function useTarikSegarkan(onSegarkan: () => Promise<unknown> | void): { jarak: number; keadaan: KeadaanTarik } {
   const [jarak, setJarak] = useState(0);
   const [sedang, setSedang] = useState(false);
@@ -24,7 +68,7 @@ export function useTarikSegarkan(onSegarkan: () => Promise<unknown> | void): { j
 
   useEffect(() => {
     const mulai = (e: TouchEvent) => {
-      if (window.scrollY > 0 || e.touches.length !== 1) {
+      if (window.scrollY > 0 || e.touches.length !== 1 || sedangDiLapisan(e.target)) {
         awal.current = null;
         return;
       }
@@ -66,4 +110,40 @@ export function useTarikSegarkan(onSegarkan: () => Promise<unknown> | void): { j
   }, []);
 
   return { jarak, keadaan: keadaanDariJarak(jarak, sedang) };
+}
+
+/** Penanda di atas layar: ikon dan tulisan di tengah. */
+export function IndikatorTarikSegarkan({ jarak, keadaan }: { jarak: number; keadaan: KeadaanTarik }): React.ReactElement | null {
+  if (keadaan === "diam") return null;
+  const teks = keadaan === "memperbarui" ? "Memperbarui…" : keadaan === "siap" ? "Lepaskan untuk memperbarui" : "Tarik untuk memperbarui";
+  return React.createElement(
+    "div",
+    {
+      className: `tarik-segarkan tarik-segarkan--${keadaan} no-print`,
+      style: { height: keadaan === "memperbarui" ? 64 : Math.max(32, jarak) },
+      role: "status",
+      "aria-live": "polite",
+    },
+    React.createElement(
+      "svg",
+      {
+        className: "tarik-segarkan__ikon",
+        width: 20,
+        height: 20,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2.5,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": "true",
+        style: keadaan === "memperbarui" ? undefined : { transform: `rotate(${jarak * 3}deg)` },
+      },
+      React.createElement("path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }),
+      React.createElement("path", { d: "M21 3v5h-5" }),
+      React.createElement("path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }),
+      React.createElement("path", { d: "M8 16H3v5" })
+    ),
+    React.createElement("span", null, teks)
+  );
 }
