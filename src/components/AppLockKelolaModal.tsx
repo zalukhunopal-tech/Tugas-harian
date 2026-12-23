@@ -391,13 +391,19 @@ export const AppLockKelolaModal: React.FC<AppLockKelolaModalProps> = ({
                   style={{ width: "18px", height: "18px", cursor: "pointer" }}
                 />
                 <label htmlFor="chk-biometrik" style={{ cursor: "pointer", fontSize: "0.85rem", margin: 0 }}>
-                  <strong>Aktifkan Sidik Jari / Face ID (WebAuthn)</strong>
+                  <strong>Aktifkan sidik jari / wajah</strong>
                   <br />
                   <span className="help" style={{ fontSize: "0.75rem" }}>
                     Buka aplikasi lebih cepat menggunakan biometrik bawaan perangkat Anda.
                   </span>
                 </label>
               </div>
+            )}
+            {!biometrikTersedia && (
+              <p className="help" data-testid="biometrik-tidak-tersedia" style={{ fontSize: "0.75rem", marginBottom: "16px" }}>
+                Sidik jari atau wajah belum bisa dipakai di perangkat ini. Daftarkan dulu di pengaturan keamanan HP, lalu buka
+                lagi menu ini.
+              </p>
             )}
 
             <div

@@ -1,4 +1,43 @@
+import { Capacitor } from "@capacitor/core";
 import { AppLockConfig } from "../types";
+
+/**
+ * Biometrik (sidik jari / buka wajah):
+ * - APK Android: BiometricPrompt bawaan HP lewat plugin @capgo/capacitor-native-biometric. WebView Android tidak
+ *   mendukung WebAuthn, jadi sebelum Tahap 6 (Des 2026) pilihan biometrik tidak pernah muncul di APK.
+ * - Browser/PWA: WebAuthn (kunci platform) seperti sebelumnya.
+ */
+export const ID_BIOMETRIK_NATIVE = "native-biometric";
+
+function diAplikasiNative(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+async function pluginBiometrik() {
+  const modul = await import("@capgo/capacitor-native-biometric");
+  return modul.NativeBiometric;
+}
+
+async function verifikasiNative(judul: string): Promise<boolean> {
+  try {
+    const plugin = await pluginBiometrik();
+    await plugin.verifyIdentity({
+      reason: "Buka Catatan Keuangan",
+      title: judul,
+      subtitle: "Gunakan sidik jari atau wajah",
+      negativeButtonText: "Pakai PIN",
+      maxAttempts: 5,
+    });
+    return true;
+  } catch (err) {
+    console.warn("Verifikasi biometrik bawaan HP gagal atau dibatalkan:", err);
+    return false;
+  }
+}
 
 export function generateSalt(): string {
   const arr = new Uint8Array(16);
@@ -41,6 +80,15 @@ export async function verifyPin(pin: string, config: AppLockConfig): Promise<boo
 }
 
 export async function isWebAuthnSupported(): Promise<boolean> {
+  if (diAplikasiNative()) {
+    try {
+      const plugin = await pluginBiometrik();
+      const hasil = await plugin.isAvailable();
+      return Boolean(hasil?.isAvailable);
+    } catch {
+      return false;
+    }
+  }
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     return false;
   }
@@ -55,6 +103,10 @@ export async function isWebAuthnSupported(): Promise<boolean> {
 }
 
 export async function registerBiometric(username: string = "Pengguna"): Promise<string | null> {
+  if (diAplikasiNative()) {
+    // Biometrik bawaan HP tidak perlu didaftarkan; cukup pastikan sekali bahwa pemilik HP bisa memverifikasi.
+    return (await verifikasiNative("Aktifkan sidik jari / wajah")) ? ID_BIOMETRIK_NATIVE : null;
+  }
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     return null;
   }
@@ -101,6 +153,13 @@ export async function registerBiometric(username: string = "Pengguna"): Promise<
 }
 
 export async function authenticateBiometric(credentialId?: string): Promise<boolean> {
+  if (diAplikasiNative()) {
+    return verifikasiNative("Buka kunci aplikasi");
+  }
+  if (credentialId === ID_BIOMETRIK_NATIVE) {
+    // Diaktifkan di APK; browser ini tidak punya kunci WebAuthn-nya, jadi pakai PIN.
+    return false;
+  }
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     return false;
   }
