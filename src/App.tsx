@@ -126,7 +126,10 @@ import { GrafikView } from "./components/GrafikView";
 import { PengaturanView } from "./components/PengaturanView";
 import { SayaView } from "./components/SayaView";
 import { DialogDepresiasi, ModeDialogDepresiasi } from "./components/DialogDepresiasi";
-import { useLencanaBaru } from "./lib/lencanaDilihat";
+import { KUNCI_LENCANA_DILIHAT, useLencanaBaru } from "./lib/lencanaDilihat";
+import { susunSaranKeuangan } from "./lib/saranKeuangan";
+import { DialogSaranKeuangan } from "./components/DialogSaranKeuangan";
+import { isTransaksiUntukTarget } from "./components/TargetTabunganView";
 import {
   NavigasiKeuangan,
   PERISTIWA_KEMBALI_ANDROID,
@@ -134,6 +137,7 @@ import {
   diAplikasiApk,
   jalankanPenutupTeratas,
   tambahRiwayatMenu,
+  usePenutupKembali,
 } from "./lib/tombolKembali";
 import { sudahTerbukaDiPerangkat, tandaiTerbukaDiPerangkat, lupakanTerbukaDiPerangkat } from "./lib/appLock";
 import { itemPerluPeringatan } from "./lib/penyusutan";
@@ -2132,6 +2136,41 @@ export default function App() {
     jadwalkanAutoSync();
   };
 
+  /* ---------- Saran keuangan (Tahap 10, Des 2026) ---------- */
+  const [dialogSaranBuka, setDialogSaranBuka] = useState(false);
+  usePenutupKembali(dialogSaranBuka, () => setDialogSaranBuka(false));
+  const saranKeuangan = React.useMemo(
+    () =>
+      susunSaranKeuangan({
+        transaksi,
+        hariIni: hariIni(),
+        anggaranHarian: anggaran,
+        utangPiutang: daftarUtangPiutang,
+        targetTabungan: daftarTargetTabungan,
+        terkumpulTarget: (target) =>
+          transaksi
+            .filter((t) => isTransaksiUntukTarget(t, target, daftarTargetTabungan.length))
+            .reduce((s, t) => s + t.jumlah, 0),
+      }),
+    [transaksi, anggaran, daftarUtangPiutang, daftarTargetTabungan]
+  );
+  const kunciSaran = React.useMemo(() => saranKeuangan.map((x) => x.id), [saranKeuangan]);
+  // Tanda "Baru" di dialog: saran yang belum dilihat saat dialog dibuka.
+  const [saranBaruSaatDibuka, setSaranBaruSaatDibuka] = useState<Set<string>>(new Set());
+  const jumlahSaranBaru = useLencanaBaru("saran", kunciSaran, dialogSaranBuka);
+  const bukaDialogSaran = useCallback(() => {
+    const catatan = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(KUNCI_LENCANA_DILIHAT) || "{}")?.saran ?? [];
+      } catch {
+        return [];
+      }
+    })() as string[];
+    const dilihat = new Set(catatan);
+    setSaranBaruSaatDibuka(new Set(kunciSaran.filter((k) => !dilihat.has(k))));
+    setDialogSaranBuka(true);
+  }, [kunciSaran]);
+
   /* ---------- Tombol kembali (Tahap 9, Des 2026) ----------
    * Kembali menutup panel/dialog terakhir, lalu mundur ke menu yang terakhir dilihat, lalu ke Riwayat, dan di layar
    * awal menanyakan "Keluar dari aplikasi?". APK: peristiwa dari MainActivity. PWA terpasang: entri riwayat penjaga. */
@@ -2282,6 +2321,8 @@ export default function App() {
                     driveTerhubung: Boolean(googleUser),
                   }
             }
+            onBukaSaran={lihatKeluarga ? undefined : bukaDialogSaran}
+            jumlahSaranBaru={lihatKeluarga ? 0 : jumlahSaranBaru}
             onBukaAkun={() => {
               setLihatKeluarga(null);
               setArahGeser(null);
@@ -2735,6 +2776,23 @@ export default function App() {
 
       {/* Layar masuk dengan akun Titik Tapak (sekali per perangkat) */}
       {!akunTitikTapak && masukTitikTapakAktif() && <LayarMasukTitikTapak onMasuk={setAkunTitikTapak} />}
+
+      {dialogSaranBuka && (
+        <DialogSaranKeuangan
+          saran={saranKeuangan}
+          baru={saranBaruSaatDibuka}
+          onTutup={() => setDialogSaranBuka(false)}
+          onBukaAkun={() => {
+            setDialogSaranBuka(false);
+            setLihatKeluarga(null);
+            setArahGeser(null);
+            setBukaAkunSaya(true);
+            setLastActiveTab("saya");
+            setCurrentView("saya");
+            window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+          }}
+        />
+      )}
 
       {/* Konfirmasi keluar dari tombol kembali (Tahap 9) */}
       {konfirmasiKeluar && (
