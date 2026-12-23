@@ -4287,3 +4287,16 @@ html[data-tema="neobrutalism"] .nav-tambah .nav-plus svg {
     font-size: 0.64rem !important;
   }
 }
+
+/* TAHAP 5 (Des 2026): langkah aktif berwarna penuh dengan angka terbaca (angka 1 sempat putih di atas putih) */
+html[data-tema="neobrutalism"] .bertahap-langkah li[data-status="aktif"] .bertahap-langkah__nomor {
+  background: var(--accent) !important;
+  border-color: var(--nb-ink) !important;
+  color: #ffffff !important;
+}
+html[data-tema="neobrutalism"][data-mode="malam"] .bertahap-langkah li[data-status="aktif"] .bertahap-langkah__nomor {
+  color: #13151B !important;
+}
+html[data-tema="neobrutalism"] .bertahap-langkah li[data-status="aktif"] .bertahap-langkah__label {
+  color: var(--accent);
+}

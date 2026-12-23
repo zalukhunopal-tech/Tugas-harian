@@ -126,6 +126,7 @@ import { GrafikView } from "./components/GrafikView";
 import { PengaturanView } from "./components/PengaturanView";
 import { SayaView } from "./components/SayaView";
 import { DialogDepresiasi, ModeDialogDepresiasi } from "./components/DialogDepresiasi";
+import { useLencanaBaru } from "./lib/lencanaDilihat";
 import { itemPerluPeringatan } from "./lib/penyusutan";
 import { nilaiTawaranDepresiasi } from "./lib/tawaranDepresiasi";
 import { TransaksiBerulangModal } from "./components/TransaksiBerulangModal";
@@ -178,7 +179,7 @@ export default function App() {
   const [modalBerulangBuka, setModalBerulangBuka] = useState(false);
   // Jadwal rutin yang transaksinya untuk periode ini belum ada: hanya inilah yang diingatkan di Riwayat.
   const rutinBelumDicatat = daftarBerulang.filter((d) => apakahJatuhTempo(d, transaksi));
-  const jumlahPerhatianDepresiasi = itemPerluPeringatan(pengaturan.penyusutan ?? [], hariIni()).length;
+  const kunciPerhatianDepresiasi = itemPerluPeringatan(pengaturan.penyusutan ?? [], hariIni()).map(({ item }) => item.id);
 
   const [tema, setTema] = useState<TemaId>("neobrutalism");
   const [karakter, setKarakter] = useState<KarakterId>(
@@ -195,6 +196,8 @@ export default function App() {
   }, []);
 
   const [currentView, setCurrentView] = useState<ViewTab>("riwayat");
+  // Lencana tab Saya hilang setelah tab Saya dibuka; muncul lagi bila ada barang baru yang perlu perhatian.
+  const jumlahPerhatianDepresiasi = useLencanaBaru("saya-depresiasi", kunciPerhatianDepresiasi, currentView === "saya");
   // Menambah transaksi selalu untuk data sendiri: menekan + keluar dari tampilan keluarga.
   useEffect(() => {
     if (lihatKeluarga && currentView === "tambah") setLihatKeluarga(null);

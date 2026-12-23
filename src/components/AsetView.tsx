@@ -8,6 +8,7 @@ import {
   hargaEmasEfektif,
   hargaKoin,
   koinDipakai,
+  KOIN_DEFAULT,
   hitungAlokasiAset,
   ringkasJmo,
 } from "../lib/aset";
@@ -475,7 +476,8 @@ export const AsetView: React.FC<AsetViewProps> = ({
             )}
           </div>
 
-          {daftarKoinPantau.map((idKoin) => {
+          {/* Ubin kripto di pusat harga: BTC saja, supaya pas empat kotak (Emas, BTC, IHSG, JMO) */}
+          {KOIN_DEFAULT.map((idKoin) => {
             const meta = DAFTAR_KOIN.find((k) => k.id === idKoin);
             const hk = hargaKoin(harga, idKoin);
             const labelSimbol = meta ? meta.simbol : idKoin.toUpperCase().slice(0, 6);

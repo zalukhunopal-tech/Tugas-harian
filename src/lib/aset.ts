@@ -3,7 +3,8 @@ import { formatRupiah, formatGram, formatKoin } from "./constants";
 import type { ModeValuasiEmas } from "./preferensiAplikasi";
 
 export const JENIS_ASET = ["emas", "crypto", "jmo", "investasi"] as const;
-export const KOIN_DEFAULT = ["bitcoin", "ethereum"];
+/** Pusat update harga hanya menampilkan BTC (ETH dihapus agar pas empat kotak: Emas, BTC, IHSG, JMO). Koin lain tetap diambil bila dimiliki. */
+export const KOIN_DEFAULT = ["bitcoin"];
 export const HARGA_BASI_MS = 30 * 60 * 1000; // 30 menit (interval bawaan update harga aset)
 export const GRAM_PER_TROY_OUNCE = 31.1034768;
 

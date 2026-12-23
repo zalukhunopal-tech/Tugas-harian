@@ -304,11 +304,14 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
               })}
             </div>
 
-            {errorPesan && (
-              <div className="app-lock-error" role="alert">
-                {errorPesan}
-              </div>
-            )}
+            {/* Tempat pesan selalu ada supaya kotak dialog tidak bergeser saat pesan muncul */}
+            <div className="app-lock-pesan-slot" aria-live="polite">
+              {errorPesan && (
+                <div className="app-lock-error" role="alert">
+                  {errorPesan}
+                </div>
+              )}
+            </div>
 
             {/* Keypad Angka Neo-Brutalism 100% Solid */}
             <div className="app-lock-keypad">
@@ -353,17 +356,17 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
               </button>
             </div>
 
-            {/* Tombol OK jika 4 atau 5 angka */}
-            {pin.length >= 4 && pin.length < 6 && (
-              <button
-                type="button"
-                className="btn-primary app-lock-aksi-btn"
-                onClick={handleKirimPin}
-                disabled={memverifikasi}
-              >
-                {memverifikasi ? "Memeriksa…" : "Buka Kunci (Enter)"}
-              </button>
-            )}
+            {/* Tombol Buka kunci selalu tampil di tempatnya (aktif mulai 4 angka), supaya kotak dialog tidak naik saat angka ke-4 diisi */}
+            <button
+              type="button"
+              className="btn-primary app-lock-aksi-btn"
+              onClick={handleKirimPin}
+              disabled={memverifikasi}
+              aria-disabled={pin.length < 4 ? true : undefined}
+              data-testid="tombol-buka-kunci"
+            >
+              {memverifikasi ? "Memeriksa…" : "Buka Kunci"}
+            </button>
 
             {/* Tombol Biometrik WebAuthn */}
             {config.webAuthnEnabled && (
