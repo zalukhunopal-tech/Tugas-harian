@@ -4300,3 +4300,10 @@ html[data-tema="neobrutalism"][data-mode="malam"] .bertahap-langkah li[data-stat
 html[data-tema="neobrutalism"] .bertahap-langkah li[data-status="aktif"] .bertahap-langkah__label {
   color: var(--accent);
 }
+
+/* TAHAP 7 (Des 2026): baris Akses Drive penuh */
+html[data-tema="neobrutalism"] .sinkron-akses-penuh {
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+  background: var(--surface) !important;
+}

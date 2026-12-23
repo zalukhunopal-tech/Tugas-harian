@@ -3,7 +3,7 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { Cloud, ExternalLink, ShieldCheck } from "lucide-react";
 import firebaseConfig from "../../firebase-applet-config.json";
-import { SCOPES } from "../lib/googleAuth";
+import { scopeUntukAkses } from "../lib/googleAuth";
 
 export const PAKET_ANDROID_APK = "id.zalukhu.catatankeuangan";
 
@@ -70,12 +70,14 @@ export function apakahModeAuthApk(): boolean {
  * Tidak menyentuh localStorage PWA dan langsung mengembalikan token Drive ke APK lewat deep-link eksklusif.
  */
 export const LayarAuthApk: React.FC = () => {
-  const { state, loginHint, promptMode } = useMemo(() => {
+  const { state, loginHint, promptMode, aksesPenuh } = useMemo(() => {
     const q = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
     return {
       state: (q.get("state") || "").trim(),
       loginHint: (q.get("login_hint") || "").trim(),
       promptMode: (q.get("prompt") || "").trim(),
+      // Tahap 7: akun baru memakai akses dasar (tanpa verifikasi Google); akses penuh hanya bila diminta APK.
+      aksesPenuh: (q.get("akses") || "").trim() === "penuh",
     };
   }, []);
 
@@ -94,10 +96,11 @@ export const LayarAuthApk: React.FC = () => {
       const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const provider = new GoogleAuthProvider();
-      for (const scope of SCOPES) {
+      for (const scope of scopeUntukAkses(aksesPenuh ? "penuh" : "dasar")) {
         provider.addScope(scope);
       }
-      const customParams: Record<string, string> = {};
+      // Izin yang pernah diberikan ikut di token baru, jadi akun lama tetap membawa akses penuhnya.
+      const customParams: Record<string, string> = { include_granted_scopes: "true" };
       if (loginHint) customParams.login_hint = loginHint;
       if (promptMode) customParams.prompt = promptMode;
       else if (!loginHint) customParams.prompt = "select_account";

@@ -13172,3 +13172,37 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* TAHAP 7 (Des 2026): baris Akses Drive penuh di panel sinkron */
+.sinkron-akses-penuh {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, transparent);
+}
+.sinkron-akses-penuh__baris {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.sinkron-akses-penuh__teks {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sinkron-akses-penuh__teks span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sinkron-akses-penuh input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.sinkron-akses-penuh .help {
+  margin: 6px 0 0;
+}

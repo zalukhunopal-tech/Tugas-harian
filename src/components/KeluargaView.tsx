@@ -1,4 +1,5 @@
 import { BagianLipat } from "./BagianLipat";
+import { aksesDriveAkunAktif, mintaAksesDrivePenuh } from "../lib/googleAuth";
 import { QrCode, Share2, Users } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
@@ -294,6 +295,9 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
 }) => {
   const [salinanSaya, setSalinanSaya] = useState<SalinanSaya[] | null>(null);
   const [salinanUntukSaya, setSalinanUntukSaya] = useState<SalinanUntukSaya[] | null>(null);
+  // Tahap 7: akun dengan akses dasar tidak bisa membaca berkas yang dibagikan orang lain sampai memberi akses penuh.
+  const [aksesDasar, setAksesDasar] = useState(() => aksesDriveAkunAktif() === "dasar");
+  const [memintaAkses, setMemintaAkses] = useState(false);
   const [membuka, setMembuka] = useState<string | null>(null);
   const [berkas, setBerkas] = useState<BerkasKeuangan[] | null>(null);
   const [folderPublik, setFolderPublik] = useState(false);
@@ -794,6 +798,34 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
 
       <section className="keluarga-kartu" id="keluarga-dibagikan">
         <BagianLipat ikon={Users} judul="Dibagikan kepada saya">
+        {aksesDasar && (
+          <div className="sinkron-akses-penuh" data-testid="keluarga-perlu-akses-penuh">
+            <p className="help" style={{ margin: 0 }}>
+              Untuk melihat data yang dibagikan keluarga, aplikasi perlu akses Drive penuh. Google akan menampilkan
+              peringatan karena aplikasi ini belum diverifikasi.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ marginTop: 8 }}
+              disabled={memintaAkses}
+              onClick={async () => {
+                setMemintaAkses(true);
+                try {
+                  const ok = await mintaAksesDrivePenuh();
+                  setAksesDasar(!ok);
+                  if (ok) await muat();
+                } catch (err) {
+                  setGalatDibagikan(`Akses penuh gagal diminta. ${pesanGalat(err)}`);
+                } finally {
+                  setMemintaAkses(false);
+                }
+              }}
+            >
+              {memintaAkses ? "Meminta izin…" : "Izinkan akses Drive penuh"}
+            </button>
+          </div>
+        )}
         {galatDibagikan && <p className="keluarga-galat">{galatDibagikan}</p>}
         {salinanUntukSaya === null && !galatDibagikan ? (
           <p className="help">Memeriksa…</p>
