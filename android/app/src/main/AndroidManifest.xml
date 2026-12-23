@@ -32,6 +32,16 @@
 
         </activity>
 
+        <!-- Tahap 17: pengingat transaksi rutin; memasang ulang alarm setelah HP menyala ulang atau aplikasi diperbarui -->
+        <receiver
+            android:name=".PengingatKeuanganReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -68,4 +78,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Umpan balik getar (haptic) pada interaksi aplikasi -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Tahap 17: notifikasi pengingat transaksi rutin (Android 13+ meminta izin sekali) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Tahap 17: memasang ulang pengingat setelah HP dinyalakan ulang -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

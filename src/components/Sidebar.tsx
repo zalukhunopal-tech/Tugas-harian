@@ -119,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="sidebar-nav-icon" aria-hidden="true">
             <UserRound size={20} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
             {lencanaSaya > 0 && (
-              <span className="nav-lencana" data-testid="lencana-saya" role="status" aria-label={`${lencanaSaya} barang perlu diganti`}>
+              <span className="nav-lencana" data-testid="lencana-saya" role="status" aria-label={`${lencanaSaya} hal perlu perhatian`}>
                 {lencanaSaya}
               </span>
             )}
