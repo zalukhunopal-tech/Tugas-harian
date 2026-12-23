@@ -1,11 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { Simbol } from "./Simbol";
 import { Minus } from "lucide-react";
 import { User } from "firebase/auth";
 import { Transaksi } from "../types";
 import { labelKategori } from "../lib/constants";
 import { KeuanganDriveContents } from "../lib/gdriveSync";
-import { AkunGoogleTersimpan, cekStatusSesiGoogle, cekStatusTokenAkun } from "../lib/googleAuth";
+import { AkunGoogleTersimpan, aksesDriveUntuk, cekStatusSesiGoogle, cekStatusTokenAkun, mintaAksesDrivePenuh, setAksesDrive } from "../lib/googleAuth";
 import { TombolSinkron } from "./TombolSinkron";
 
 interface PanelDriveProps {
@@ -32,6 +32,57 @@ interface PanelDriveProps {
   transaksi: Transaksi[];
   fotoProfil?: string | null;
 }
+
+/**
+ * Baris "Akses Drive penuh" (Tahap 7): akses dasar cukup untuk sinkron; akses penuh untuk berkas Keuangan yang dibuat
+ * di luar aplikasi (mis. timesheet) dan data yang dibagikan keluarga.
+ */
+const BarisAksesPenuh: React.FC<{ akun: string }> = ({ akun }) => {
+  const [penuh, setPenuh] = useState(() => aksesDriveUntuk(akun) === "penuh");
+  const [sibuk, setSibuk] = useState(false);
+  const [pesan, setPesan] = useState("");
+
+  const ubah = async (nyala: boolean) => {
+    setPesan("");
+    if (!nyala) {
+      setAksesDrive(akun, "dasar");
+      setPenuh(false);
+      setPesan("Akses dasar dipakai mulai pembaruan akses berikutnya.");
+      return;
+    }
+    setSibuk(true);
+    try {
+      const ok = await mintaAksesDrivePenuh();
+      setPenuh(ok);
+      setPesan(ok ? "Akses penuh aktif." : "Izin akses penuh tidak diberikan. Sinkron tetap jalan dengan akses dasar.");
+    } catch (err) {
+      setPenuh(false);
+      setPesan(`Akses penuh gagal diminta. ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  return (
+    <div className="sinkron-akses-penuh" data-testid="akses-drive-penuh">
+      <label className="sinkron-akses-penuh__baris">
+        <span className="sinkron-akses-penuh__teks">
+          <strong>Akses Drive penuh</strong>
+          <span>Untuk timesheet dan berkas Keuangan yang dibuat di luar aplikasi</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={penuh}
+          disabled={sibuk}
+          onChange={(e) => void ubah(e.target.checked)}
+          aria-label="Akses Drive penuh"
+        />
+      </label>
+      {pesan && <p className="help" role="status">{pesan}</p>}
+    </div>
+  );
+};
 
 const Avatar: React.FC<{ foto?: string | null; nama?: string | null; email?: string | null; ukuran: number }> = ({ foto, nama, email, ukuran }) =>
   foto ? (
@@ -189,6 +240,8 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
               Keluar
             </button>
           </div>
+
+          <BarisAksesPenuh akun={googleUser.email || googleUser.uid} />
 
           <p className="sinkron-sesi" data-kedaluwarsa={statusSesi.kedaluwarsa ? "ya" : "tidak"}>
             <span aria-hidden="true"><Simbol e={statusSesi.kedaluwarsa ? "⚠" : "🔒"} /></span>

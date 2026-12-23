@@ -38,12 +38,14 @@ const GoogleAuthAndroid = registerPlugin<GoogleAuthAndroidBridge>("GoogleAuthAnd
 async function loginLewatPluginAndroid(opsi?: {
   loginHint?: string;
   prompt?: string;
+  akses?: AksesDrive;
 }): Promise<{ user: User; accessToken: string }> {
   if (!Capacitor.isPluginAvailable("GoogleAuthAndroid")) {
     throw new Error(PESAN_LOGIN_APK_BELUM_AKTIF);
   }
   const res = await GoogleAuthAndroid.mulaiLogin({
-    baseUrl: URL_JEMBATAN_AUTH_APK,
+    // Plugin menambahkan parameternya di belakang alamat ini, jadi ?akses=penuh ikut terbawa ke halaman jembatan.
+    baseUrl: urlJembatanAuth(opsi?.akses ?? "dasar"),
     loginHint: opsi?.loginHint,
     prompt: opsi?.prompt,
   });
@@ -61,10 +63,30 @@ async function loginLewatPluginAndroid(opsi?: {
   return { user: userObj, accessToken: res.accessToken };
 }
 
-export const SCOPES = [
+/**
+ * IZIN GOOGLE DRIVE (Tahap 7, Des 2026)
+ * - Akses dasar (drive.file): hanya berkas yang dibuat aplikasi ini di Drive akun itu sendiri (folder Keuangan dan
+ *   isinya). Izin ini tidak wajib diverifikasi Google, jadi setiap akun bisa masuk dan sinkron tanpa didaftarkan di
+ *   Test users. Dipakai bawaan untuk akun baru.
+ * - Akses penuh (drive + spreadsheets): juga membaca berkas Keuangan yang dibuat di luar aplikasi (mis. timesheet)
+ *   dan berkas yang dibagikan anggota keluarga. Google menampilkan peringatan "belum diverifikasi" untuk izin ini.
+ *   Akun yang sudah pernah masuk sebelum Tahap 7 otomatis tetap memakai akses penuh.
+ */
+export const SCOPE_DASAR = ["https://www.googleapis.com/auth/drive.file"];
+export const SCOPE_PENUH = [
   "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/spreadsheets",
 ];
+/** Dipertahankan untuk kompatibilitas: daftar izin penuh. */
+export const SCOPES = SCOPE_PENUH;
+
+export type AksesDrive = "dasar" | "penuh";
+export const KEY_AKSES_DRIVE = "keuangan_akses_drive";
+const KEY_MIGRASI_AKSES_DRIVE = "keuangan_akses_drive_migrasi_v1";
+
+export function scopeUntukAkses(akses: AksesDrive): string[] {
+  return akses === "penuh" ? SCOPE_PENUH : SCOPE_DASAR;
+}
 
 // Sesi Akun Google di perangkat: 3 Bulan (90 Hari) dalam milidetik
 export const DURASI_SESI_AKUN_MS = 90 * 24 * 60 * 60 * 1000;
@@ -88,11 +110,6 @@ export interface ProfilPenggunaGoogle {
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const provider = new GoogleAuthProvider();
-for (const scope of SCOPES) {
-  provider.addScope(scope);
-}
-
 let isSigningIn = false;
 
 import {
@@ -105,6 +122,100 @@ import {
   hapusAkunDariDaftar,
   AkunGoogleTersimpan,
 } from "./multiAkun";
+
+function bacaPetaAkses(): Record<string, AksesDrive> {
+  try {
+    const raw = localStorage.getItem(KEY_AKSES_DRIVE);
+    const p = raw ? JSON.parse(raw) : {};
+    return p && typeof p === "object" ? p : {};
+  } catch {
+    return {};
+  }
+}
+
+function tulisPetaAkses(peta: Record<string, AksesDrive>): void {
+  try {
+    localStorage.setItem(KEY_AKSES_DRIVE, JSON.stringify(peta));
+  } catch {
+    // penyimpanan tidak tersedia: akun memakai akses dasar
+  }
+}
+
+/** Akun yang sudah masuk sebelum Tahap 7 sudah memberi izin penuh; tetap dipakai agar timesheet dan data lama terbaca. */
+function migrasiAksesDrive(): void {
+  try {
+    if (localStorage.getItem(KEY_MIGRASI_AKSES_DRIVE)) return;
+    const peta = bacaPetaAkses();
+    for (const a of ambilDaftarAkun()) {
+      const id = buatIdAkun(a.email || a.uid);
+      if (!peta[id]) peta[id] = "penuh";
+    }
+    const raw = localStorage.getItem(KEY_USER_PROFILE);
+    if (raw) {
+      const prof = JSON.parse(raw) as { email?: string | null; uid?: string };
+      const id = buatIdAkun(prof.email || prof.uid || "");
+      if (id !== "tamu" && !peta[id]) peta[id] = "penuh";
+    }
+    tulisPetaAkses(peta);
+    localStorage.setItem(KEY_MIGRASI_AKSES_DRIVE, "1");
+  } catch {
+    // abaikan: akun memakai akses dasar
+  }
+}
+
+/** Tingkat akses Drive untuk akun (bawaan: dasar). */
+export function aksesDriveUntuk(emailOrUid?: string | null): AksesDrive {
+  migrasiAksesDrive();
+  if (!emailOrUid) return "dasar";
+  return bacaPetaAkses()[buatIdAkun(emailOrUid)] ?? "dasar";
+}
+
+export function setAksesDrive(emailOrUid: string, akses: AksesDrive): void {
+  migrasiAksesDrive();
+  const peta = bacaPetaAkses();
+  peta[buatIdAkun(emailOrUid)] = akses;
+  tulisPetaAkses(peta);
+}
+
+/** Tingkat akses akun yang sedang aktif di perangkat. */
+export function aksesDriveAkunAktif(): AksesDrive {
+  const aktif = ambilAkunAktif();
+  return aksesDriveUntuk(aktif?.email || aktif?.uid || null);
+}
+
+/** Apakah daftar izin dari Google memuat akses Drive penuh. */
+export function adaIzinPenuh(scope: string | undefined | null): boolean {
+  return (scope || "").split(/\s+/).includes("https://www.googleapis.com/auth/drive");
+}
+
+/**
+ * Baca izin yang benar-benar diberikan pada token (Google mengembalikan izin lama berkat include_granted_scopes).
+ * Bila token membawa akses penuh, akun ditandai penuh supaya pembaruan token berikutnya memintanya juga.
+ */
+export async function deteksiAksesDariToken(token: string, emailOrUid: string): Promise<AksesDrive | null> {
+  try {
+    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { scope?: string };
+    const akses: AksesDrive = adaIzinPenuh(data.scope) ? "penuh" : "dasar";
+    if (akses === "penuh") setAksesDrive(emailOrUid, "penuh");
+    return akses;
+  } catch {
+    return null;
+  }
+}
+
+function penyediaGoogle(akses: AksesDrive, parameter: Record<string, string>): GoogleAuthProvider {
+  const p = new GoogleAuthProvider();
+  for (const scope of scopeUntukAkses(akses)) p.addScope(scope);
+  // Izin yang pernah diberikan ikut di token baru (akun lama tetap bisa membaca berkasnya tanpa diminta ulang).
+  p.setCustomParameters({ include_granted_scopes: "true", ...parameter });
+  return p;
+}
+
+function urlJembatanAuth(akses: AksesDrive): string {
+  return akses === "penuh" ? `${URL_JEMBATAN_AUTH_APK}?akses=penuh` : URL_JEMBATAN_AUTH_APK;
+}
 
 export { ambilDaftarAkun, ambilAkunAktif, hapusAkunDariDaftar, type AkunGoogleTersimpan };
 
@@ -335,23 +446,17 @@ export const perbaruiTokenDrive = async (options?: {
       let userHasil: User;
       let tokenBaru: string;
 
+      const akses = aksesDriveUntuk(emailHint || aktif?.uid || null);
       if (Capacitor.isNativePlatform()) {
         const resApk = await loginLewatPluginAndroid({
           loginHint: emailHint,
           prompt: emailHint ? undefined : "select_account",
+          akses,
         });
         userHasil = resApk.user;
         tokenBaru = resApk.accessToken;
       } else {
-        const dynamicProvider = new GoogleAuthProvider();
-        for (const scope of SCOPES) {
-          dynamicProvider.addScope(scope);
-        }
-        if (emailHint) {
-          dynamicProvider.setCustomParameters({ login_hint: emailHint });
-        } else {
-          dynamicProvider.setCustomParameters({ prompt: "select_account" });
-        }
+        const dynamicProvider = penyediaGoogle(akses, emailHint ? { login_hint: emailHint } : { prompt: "select_account" });
 
         const result = await signInWithPopup(auth, dynamicProvider);
         const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -377,6 +482,7 @@ export const perbaruiTokenDrive = async (options?: {
         tokenTime: sekarang,
       };
       tambahAtauPerbaruiAkun(akunUpdate);
+      void deteksiAksesDariToken(tokenBaru, emailHasil || userHasil.uid);
       cachedAccessToken = tokenBaru;
       cachedAccessTokenAkunId = idHasil;
 
@@ -480,27 +586,26 @@ export const initAuth = (
 
 export const googleSignIn = async (options?: {
   forceSelectAccount?: boolean;
+  akses?: AksesDrive;
 }): Promise<{ user: User; accessToken: string } | null> => {
   try {
     isSigningIn = true;
     let userHasil: User;
     let tokenHasil: string;
 
+    // Masuk pertama kali memakai akses dasar (tanpa verifikasi Google). Akun lama tetap mendapat izin penuhnya
+    // lewat include_granted_scopes, lalu ditandai penuh oleh deteksiAksesDariToken.
+    const akses = options?.akses ?? "dasar";
     if (Capacitor.isNativePlatform()) {
       const resApk = await loginLewatPluginAndroid({
         prompt: options?.forceSelectAccount ? "select_account" : undefined,
+        akses,
       });
       userHasil = resApk.user;
       tokenHasil = resApk.accessToken;
     } else {
-      const dynamicProvider = new GoogleAuthProvider();
-      for (const scope of SCOPES) {
-        dynamicProvider.addScope(scope);
-      }
       // Jika ganti akun / tambah akun, minta Google menampilkan pemilih akun
-      if (options?.forceSelectAccount) {
-        dynamicProvider.setCustomParameters({ prompt: "select_account" });
-      }
+      const dynamicProvider = penyediaGoogle(akses, options?.forceSelectAccount ? { prompt: "select_account" } : {});
 
       const result = await signInWithPopup(auth, dynamicProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -530,6 +635,8 @@ export const googleSignIn = async (options?: {
       tokenTime: sekarang,
     };
     tambahAtauPerbaruiAkun(akunBaru);
+    if (akses === "penuh") setAksesDrive(userHasil.email || userHasil.uid, "penuh");
+    await deteksiAksesDariToken(cachedAccessToken, userHasil.email || userHasil.uid);
 
     // Simpan ke localStorage untuk persistensi 3 bulan
     try {
@@ -674,3 +781,32 @@ export const logoutGoogle = async (hapusDariPerangkat: boolean = false) => {
     setAkunAktif(null);
   }
 };
+
+
+/**
+ * Minta akses Drive penuh untuk akun aktif (menu Akun > Google Drive, atau saat membuka data keluarga).
+ * Google menampilkan peringatan "belum diverifikasi"; bila izin tidak diberikan, akun kembali ke akses dasar.
+ */
+export async function mintaAksesDrivePenuh(): Promise<boolean> {
+  const aktif = ambilAkunAktif() || muatProfilPenggunaTersimpan();
+  const id = aktif?.email || aktif?.uid;
+  if (!id) return false;
+  const sebelumnya = aksesDriveUntuk(id);
+  setAksesDrive(id, "penuh");
+  try {
+    const token = await perbaruiTokenDrive({ interactive: true });
+    if (!token) {
+      setAksesDrive(id, sebelumnya);
+      return false;
+    }
+    const akses = await deteksiAksesDariToken(token, id);
+    if (akses === "dasar") {
+      setAksesDrive(id, sebelumnya);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    setAksesDrive(id, sebelumnya);
+    throw e;
+  }
+}
