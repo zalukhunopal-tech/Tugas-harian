@@ -318,16 +318,19 @@ export function ekstrakKandidatNominal(
 
   // Periksa apakah terdapat kalimat nilai terbilang (khas kwitansi/tanda terima tulisan tangan)
   const teksGabung = barisDaftar.join(" \n ");
-  const nominalTerbilang = uraikanTerbilangRupiah(teksGabung);
+  const terbilangRinci = uraikanTerbilangRupiahRinci(teksGabung);
+  const nominalTerbilang = terbilangRinci?.nominal ?? null;
   if (nominalTerbilang && nominalTerbilang >= 1000) {
     hasilKandidat.push({
       nominal: nominalTerbilang,
       label: "Nilai Terbilang (Kuitansi / Tanda Terima)",
       baris: `Terbilang: Rp ${nominalTerbilang.toLocaleString("id-ID")}`,
-      bobot: 235, // Bobot sangat tinggi: terbilang adalah nilai sah pada kuitansi/surat bukti
+      // Bobot sangat tinggi: terbilang adalah nilai sah pada kuitansi. Tahap 12: bila ada kata yang tak terbaca
+      // (tulisan tangan/foto buram), bobotnya diturunkan supaya angka "Rp ..." tercetak yang menang.
+      bobot: terbilangRinci?.yakin ? 235 : 120,
       peran: "total_transaksi",
       asal: "terbilang",
-      statusKeyakinan: "terbaca",
+      statusKeyakinan: terbilangRinci?.yakin ? "terbaca" : "perlu_diperiksa",
     });
   }
 
@@ -612,6 +615,29 @@ export function ekstrakKandidatNominal(
     }
   }
 
+  // Tahap 12: kuitansi SPJ/honor dengan potongan pajak. Bila ada Bruto - Potongan = Netto di antara angka tercetak,
+  // yang dibayarkan (diterima) adalah Netto; ia diutamakan di atas terbilang yang mungkin salah baca.
+  if (/potongan|pph|pajak|dipotong/i.test(teksGabung)) {
+    const tercetak = hasilKandidat.filter((k) => k.asal === "tercetak" || k.asal === undefined);
+    const nilaiUnik = Array.from(new Set(tercetak.map((k) => k.nominal))).filter((n) => n >= 1000).slice(0, 15);
+    let netto: number | undefined;
+    for (const bruto of nilaiUnik)
+      for (const potong of nilaiUnik) {
+        if (potong >= bruto || potong > bruto * 0.35) continue;
+        if (nilaiUnik.includes(bruto - potong)) netto = Math.max(netto ?? 0, bruto - potong);
+      }
+    if (netto) {
+      for (const k of hasilKandidat) {
+        if (k.nominal === netto && k.asal !== "terbilang") {
+          k.bobot = Math.max(k.bobot, 245);
+          k.peran = "total_transaksi";
+          k.statusKeyakinan = "terbaca";
+          if (!/Netto/.test(k.label)) k.label = `${k.label} (Netto: Bruto - Potongan)`;
+        }
+      }
+    }
+  }
+
   // Rekonsiliasi Rincian Belanja: hanya baris yang benar-benar rincian barang yang dijumlahkan
   // CATATAN AUDIT: Baris SUBTOTAL, TUNAI, KEMBALIAN, PAJAK, BIAYA ADMIN TIDAK BOLEH dijumlahkan ke dalam subtotal belanja (Bug B)
   const polaBukanRincianBarang = /\b(SUBTOTAL|SUB\s*TOTAL|TOTAL|GRAND\s*TOTAL|TUNAI|CASH|BAYAR|DITERIMA|KEMBALI|KEMBALIAN|CHANGE|DISKON|POTONGAN|HEMAT|PAJAK|PB1|PPN|BIAYA|ADMIN|ONGKIR|SERVICE|TARIF|BIAYA\s*ADMIN|TOTAL\s*PESANAN|TOTAL\s*ITEM|TOTAL\s*QTY)\b/i;
@@ -744,63 +770,84 @@ export function ekstrakKandidatNominal(
  */
 export function ekstrakTanggalTransaksi(teks: string): { tanggal?: string; ditemukan: boolean } {
   const currentYear = new Date().getFullYear();
-
-  // Pola 1: DD/MM/YYYY atau DD-MM-YYYY atau DD.MM.YYYY
-  const polaDmy = /\b(0?[1-9]|[12][0-9]|3[01])[\/\.\-](0?[1-9]|1[012])[\/\.\-](20\d\d|\d{2})\b/;
-  const m1 = teks.match(polaDmy);
-  if (m1) {
-    const hari = m1[1].padStart(2, "0");
-    const bulan = m1[2].padStart(2, "0");
-    let tahun = m1[3];
-    if (tahun.length === 2) {
-      tahun = `20${tahun}`;
-    }
-    const tNum = parseInt(tahun, 10);
-    if (tNum >= 2020 && tNum <= currentYear + 1) {
-      return { tanggal: `${tahun}-${bulan}-${hari}`, ditemukan: true };
-    }
-  }
-
-  // Pola 2: YYYY-MM-DD
-  const polaYmd = /\b(20\d\d)[\/\.\-](0?[1-9]|1[012])[\/\.\-](0?[1-9]|[12][0-9]|3[01])\b/;
-  const m2 = teks.match(polaYmd);
-  if (m2) {
-    const tahun = m2[1];
-    const bulan = m2[2].padStart(2, "0");
-    const hari = m2[3].padStart(2, "0");
-    return { tanggal: `${tahun}-${bulan}-${hari}`, ditemukan: true };
-  }
-
-  // Pola 3: DD NamaBulan YYYY (mis. 25 Oktober 2026 atau 25 Okt 26)
   const petaBulan: Record<string, string> = {
     jan: "01", januari: "01", january: "01",
-    feb: "02", februari: "02", february: "02",
+    feb: "02", peb: "02", februari: "02", pebruari: "02", february: "02",
     mar: "03", maret: "03", march: "03",
     apr: "04", april: "04",
     mei: "05", may: "05",
     jun: "06", juni: "06", june: "06",
     jul: "07", juli: "07", july: "07",
-    agu: "08", agustus: "08", ags: "08", august: "08",
-    sep: "09", september: "09",
+    agu: "08", agt: "08", agustus: "08", ags: "08", aug: "08", august: "08",
+    sep: "09", sept: "09", september: "09",
     okt: "10", oktober: "10", oct: "10", october: "10",
-    nov: "11", november: "11",
+    nov: "11", nop: "11", november: "11", nopember: "11",
     des: "12", desember: "12", dec: "12", december: "12",
   };
 
-  const polaBulanTeks = /\b(0?[1-9]|[12][0-9]|3[01])\s+([A-Za-z]{3,10})\s+(20\d\d|\d{2})\b/;
-  const m3 = teks.match(polaBulanTeks);
-  if (m3) {
-    const hari = m3[1].padStart(2, "0");
-    const namaBulan = m3[2].toLowerCase();
-    let tahun = m3[3];
-    if (tahun.length === 2) tahun = `20${tahun}`;
-    const kodeBulan = petaBulan[namaBulan];
-    if (kodeBulan) {
-      return { tanggal: `${tahun}-${kodeBulan}-${hari}`, ditemukan: true };
+  // Tahap 12: rapikan salah baca OCR yang umum di sekitar tanggal (O/o jadi 0, l/I/| jadi 1, spasi di sekitar
+  // pemisah), hanya pada potongan yang sudah berbentuk angka-pemisah-angka supaya kata biasa tidak berubah.
+  const rapikan = (t: string) =>
+    t
+      .replace(/[0-9OolI|]{1,4}\s*[\/\.\-]\s*[0-9OolI|]{1,2}\s*[\/\.\-]\s*[0-9OolI|]{2,4}/g, (m) =>
+        m.replace(/\s+/g, "").replace(/[Oo]/g, "0").replace(/[lI|]/g, "1")
+      );
+  const t = rapikan(teks);
+
+  const tahunSah = (th: string): string | null => {
+    const tahun = th.length === 2 ? `20${th}` : th;
+    const n = parseInt(tahun, 10);
+    return n >= 2020 && n <= currentYear + 1 ? tahun : null;
+  };
+  const tanggalSah = (tahun: string, bulan: number, hari: number): string | null => {
+    if (bulan < 1 || bulan > 12 || hari < 1) return null;
+    const maksHari = new Date(Date.UTC(parseInt(tahun, 10), bulan, 0)).getUTCDate();
+    if (hari > maksHari) return null;
+    return `${tahun}-${String(bulan).padStart(2, "0")}-${String(hari).padStart(2, "0")}`;
+  };
+
+  interface Kandidat {
+    tanggal: string;
+    posisi: number;
+  }
+  const kandidat: Kandidat[] = [];
+  const tambah = (tanggal: string | null, posisi: number) => {
+    if (tanggal) kandidat.push({ tanggal, posisi });
+  };
+
+  // Pola 1: DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY (tahun 2 atau 4 digit)
+  for (const m of t.matchAll(/(?<![\d\/\.\-])(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](20\d\d|\d{2})(?![\d\/\.\-]*\d{3})/g)) {
+    const tahun = tahunSah(m[3]);
+    if (tahun) tambah(tanggalSah(tahun, parseInt(m[2], 10), parseInt(m[1], 10)), m.index ?? 0);
+  }
+  // Pola 2: YYYY-MM-DD
+  for (const m of t.matchAll(/(?<!\d)(20\d\d)[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})(?!\d)/g)) {
+    const tahun = tahunSah(m[1]);
+    if (tahun) tambah(tanggalSah(tahun, parseInt(m[2], 10), parseInt(m[3], 10)), m.index ?? 0);
+  }
+  // Pola 3: DD NamaBulan YYYY, juga 25-Okt-2026 dan 25/OKT/26
+  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[\s\-\/\.]+([A-Za-z]{3,10})\.?[\s\-\/\.,]+(20\d\d|\d{2})(?!\d)/g)) {
+    const kode = petaBulan[m[2].toLowerCase()];
+    const tahun = tahunSah(m[3]);
+    if (kode && tahun) tambah(tanggalSah(tahun, parseInt(kode, 10), parseInt(m[1], 10)), m.index ?? 0);
+  }
+  if (kandidat.length === 0) return { ditemukan: false };
+
+  // Utamakan tanggal yang paling dekat setelah label tanggal (TGL, Tanggal, Date, Waktu, Tgl Transaksi).
+  const label = /\b(?:tgl|tg1|tanggal|date|waktu|tgi|tel)\b/gi;
+  let terbaik = kandidat.sort((a, b) => a.posisi - b.posisi)[0];
+  let jarakTerbaik = Infinity;
+  for (const l of t.matchAll(label)) {
+    const pos = l.index ?? 0;
+    for (const k of kandidat) {
+      const jarak = k.posisi - pos;
+      if (jarak >= 0 && jarak < 40 && jarak < jarakTerbaik) {
+        jarakTerbaik = jarak;
+        terbaik = k;
+      }
     }
   }
-
-  return { ditemukan: false };
+  return { tanggal: terbaik.tanggal, ditemukan: true };
 }
 
 /**
@@ -811,6 +858,52 @@ export function ekstrakTanggalTransaksi(teks: string): { tanggal?: string; ditem
  * Contoh: "Tiga Puluh Lima Ribu" -> 35000
  */
 export function uraikanTerbilangRupiah(teks: string): number | null {
+  return uraikanTerbilangRupiahRinci(teks)?.nominal ?? null;
+}
+
+const KATA_BILANGAN = [
+  "nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas",
+  "seratus", "seribu", "sejuta", "belas", "puluh", "ratus", "ribu", "juta", "miliar", "milyar",
+];
+
+function jarakEdit(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const d: number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0];
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const simpan = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = simpan;
+    }
+  }
+  return d[b.length];
+}
+
+/** Tahap 12: betulkan salah baca OCR pada kata bilangan (mis. "Jufa" jadi juta, "Tujudy" jadi tujuh). */
+function betulkanKataBilangan(k: string): string | null {
+  if (KATA_BILANGAN.includes(k)) return k;
+  if (k.length < 3) return null;
+  const batas = k.length >= 6 ? 2 : 1;
+  let terbaik: string | null = null;
+  let jarakTerbaik = batas + 1;
+  for (const kata of KATA_BILANGAN) {
+    if (kata.length < 4 && k.length !== kata.length) continue;
+    const j = jarakEdit(k, kata);
+    if (j < jarakTerbaik) {
+      jarakTerbaik = j;
+      terbaik = kata;
+    }
+  }
+  return terbaik;
+}
+
+/**
+ * Seperti uraikanTerbilangRupiah, ditambah `yakin`: false bila ada kata yang tidak bisa dibaca sebagai bilangan
+ * di tengah kalimat terbilang (tulisan tangan atau foto buram), supaya angka tercetak "Rp ..." yang diutamakan.
+ */
+export function uraikanTerbilangRupiahRinci(teks: string): { nominal: number; yakin: boolean } | null {
   if (!teks || typeof teks !== "string") return null;
 
   const kataPeta: Record<string, number> = {
@@ -866,11 +959,26 @@ export function uraikanTerbilangRupiah(teks: string): number | null {
 
   if (!targetTeks) return null;
 
-  const kataList = targetTeks
+  const kataMentah = targetTeks
     .toLowerCase()
     .replace(/[^a-z\s]/g, " ")
     .split(/\s+/)
     .filter(Boolean);
+  let kataTakDikenal = 0;
+  const kataList: string[] = [];
+  for (const k of kataMentah) {
+    if (["rupiah", "rp", "uang", "dan", "sejumlah", "terbilang", "sebesar", "senilai"].includes(k)) continue;
+    // Salah baca kata pengantar (mis. "Sejumah", "Terbiang") jangan sampai dibetulkan jadi "sejuta".
+    if (
+      k.length >= 6 &&
+      !KATA_BILANGAN.includes(k) &&
+      ["sejumlah", "terbilang", "sebesar", "senilai", "rupiah"].some((p) => jarakEdit(k, p) <= 2)
+    )
+      continue;
+    const betul = betulkanKataBilangan(k);
+    if (betul) kataList.push(betul);
+    else if (kataList.length > 0 || kataMentah.indexOf(k) > 0) kataTakDikenal++;
+  }
 
   if (kataList.length === 0) return null;
 
@@ -939,7 +1047,7 @@ export function uraikanTerbilangRupiah(teks: string): number | null {
   }
 
   total += currentGroup + currentNum;
-  return total >= 1000 ? total : null;
+  return total >= 1000 ? { nominal: total, yakin: kataTakDikenal === 0 } : null;
 }
 
 /**

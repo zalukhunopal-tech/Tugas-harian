@@ -15,6 +15,7 @@ import {
   RincianTransferBank,
 } from "./ocrParser";
 import { dekodeQRDariPiksel } from "./qr";
+import { perluBacaanKedua, pilihBacaanTerbaik, type BacaanOcr } from "./ocrPilihBacaan";
 import type { NamaDana, JenisTransaksi } from "../types";
 
 export interface ProgressOcrInfo {
@@ -246,7 +247,7 @@ export async function prosesStrukLokal(
 
     // 1. Pra-pemrosesan gambar menggunakan Canvas
     const pra = await praProsesGambarStruk(file, {
-      maxDimensi: 1800,
+      maxDimensi: 2200,
       tingkatkanKontras: true,
       ubahGrayscale: true,
     });
@@ -256,10 +257,11 @@ export async function prosesStrukLokal(
     let nominalQris: number | undefined;
     let merchantQris: string | undefined;
     try {
-      const ctx = pra.canvas.getContext("2d", { willReadFrequently: true });
+      const kanvasQr = pra.canvasAsli ?? pra.canvas;
+      const ctx = kanvasQr.getContext("2d", { willReadFrequently: true });
       if (ctx) {
-        const imgData = ctx.getImageData(0, 0, pra.canvas.width, pra.canvas.height);
-        const teksQR = dekodeQRDariPiksel(imgData.data, pra.canvas.width, pra.canvas.height);
+        const imgData = ctx.getImageData(0, 0, kanvasQr.width, kanvasQr.height);
+        const teksQR = dekodeQRDariPiksel(imgData.data, kanvasQr.width, kanvasQr.height);
         if (teksQR) {
           const infoQris = uraikanQrisEMVCo(teksQR);
           if (infoQris?.amount) {
@@ -288,46 +290,55 @@ export async function prosesStrukLokal(
     });
 
     // 4. Jalankan pengenalan teks pada canvas hasil pra-pemrosesan
-    const res = await worker.recognize(pra.canvas, {}, { text: true, blocks: true });
-    const teksMentah = res?.data?.text || "";
-    const rata = ratakanBlokOcr(res?.data);
-
-    const lines = rata.lines.map((l: any) => ({
-      teks: l.text || "",
-      confidence: l.confidence || 0,
-      bbox: l.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 },
-      words: l.words?.map((w: any) => ({
+    const opsiParser = {
+      dana: opsi.dana,
+      jenisTransaksi: opsi.jenisTransaksi,
+      nominalQrisTerverifikasi: nominalQris,
+      merchantQrisTerverifikasi: merchantQris,
+    };
+    const baca = async (kanvas: HTMLCanvasElement): Promise<BacaanOcr> => {
+      const res = await worker.recognize(kanvas, {}, { text: true, blocks: true });
+      const teksMentah = res?.data?.text || "";
+      const rata = ratakanBlokOcr(res?.data);
+      const petaKata = (w: any) => ({
         teks: w.text || "",
         confidence: w.confidence || 0,
         bbox: w.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 },
-      })),
-    }));
-
-    const words = rata.words.map((w: any) => ({
-      teks: w.text || "",
-      confidence: w.confidence || 0,
-      bbox: w.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 },
-    }));
-
-    const dataOcr = {
-      teks: teksMentah,
-      lines,
-      words,
-      confidence: res?.data?.confidence,
+      });
+      const data = {
+        teks: teksMentah,
+        lines: rata.lines.map((l: any) => ({ ...petaKata(l), words: l.words?.map(petaKata) })),
+        words: rata.words.map(petaKata),
+        confidence: res?.data?.confidence,
+      };
+      return { data, hasil: uraiStrukturOcrTransaksi(data, opsiParser) };
     };
+
+    let bacaan = await baca(pra.canvas);
+
+    // 5. Tahap 12: bila bacaan pertama meragukan, baca lagi dari citra hitam-putih adaptif dan pilih yang terbaik.
+    if (pra.buatCanvasBiner && perluBacaanKedua(bacaan)) {
+      opsi.onProgress?.({
+        status: "Memeriksa ulang angka dengan bacaan kedua...",
+        progres: 0.8,
+      });
+      try {
+        const kanvasBiner = pra.buatCanvasBiner();
+        const kedua = await baca(kanvasBiner);
+        bacaan = pilihBacaanTerbaik([bacaan, kedua]);
+        kanvasBiner.width = 1;
+        kanvasBiner.height = 1;
+      } catch (e) {
+        console.warn("Bacaan kedua OCR gagal, memakai bacaan pertama:", e);
+      }
+    }
 
     opsi.onProgress?.({
       status: "Menganalisis rincian transaksi...",
       progres: 0.95,
     });
 
-    // 5. Parse teks & geometri menjadi transaksi terstruktur
-    const hasilParse = uraiStrukturOcrTransaksi(dataOcr, {
-      dana: opsi.dana,
-      jenisTransaksi: opsi.jenisTransaksi,
-      nominalQrisTerverifikasi: nominalQris,
-      merchantQrisTerverifikasi: merchantQris,
-    });
+    const hasilParse = bacaan.hasil;
 
     opsi.onProgress?.({
       status: "Selesai",

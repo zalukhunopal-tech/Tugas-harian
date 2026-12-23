@@ -18,7 +18,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 560
+    "waktuMs": 596
   },
   {
     "nomor": 2,
@@ -39,7 +39,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 428
+    "waktuMs": 531
   },
   {
     "nomor": 3,
@@ -60,7 +60,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 569
+    "waktuMs": 479
   },
   {
     "nomor": 4,
@@ -81,7 +81,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 499
+    "waktuMs": 728
   },
   {
     "nomor": 5,
@@ -102,7 +102,7 @@
     "metode": "Kredit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 499
+    "waktuMs": 595
   },
   {
     "nomor": 6,
@@ -123,7 +123,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 397
+    "waktuMs": 354
   },
   {
     "nomor": 7,
@@ -147,7 +147,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 333
+    "waktuMs": 729
   },
   {
     "nomor": 8,
@@ -168,7 +168,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 319
+    "waktuMs": 645
   },
   {
     "nomor": 9,
@@ -189,7 +189,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 347
+    "waktuMs": 636
   },
   {
     "nomor": 10,
@@ -210,7 +210,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 304
+    "waktuMs": 608
   },
   {
     "nomor": 11,
@@ -231,7 +231,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 440
+    "waktuMs": 822
   },
   {
     "nomor": 12,
@@ -252,7 +252,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 323
+    "waktuMs": 698
   },
   {
     "nomor": 13,
@@ -273,7 +273,7 @@
     "metode": "QRIS",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 345
+    "waktuMs": 713
   },
   {
     "nomor": 14,
@@ -294,7 +294,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 329
+    "waktuMs": 660
   },
   {
     "nomor": 15,
@@ -315,7 +315,7 @@
     "metode": "QRIS",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 384
+    "waktuMs": 478
   },
   {
     "nomor": 16,
@@ -336,7 +336,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 329
+    "waktuMs": 469
   },
   {
     "nomor": 17,
@@ -357,7 +357,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 338
+    "waktuMs": 454
   },
   {
     "nomor": 18,
@@ -378,7 +378,7 @@
     "metode": "Kredit",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 393
+    "waktuMs": 398
   },
   {
     "nomor": 19,
@@ -399,7 +399,7 @@
     "metode": "QRIS",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 434
+    "waktuMs": 438
   },
   {
     "nomor": 20,
@@ -420,7 +420,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 365
+    "waktuMs": 378
   },
   {
     "nomor": 21,
@@ -441,7 +441,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 315
+    "waktuMs": 339
   },
   {
     "nomor": 22,
@@ -462,7 +462,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 324
+    "waktuMs": 323
   },
   {
     "nomor": 23,
@@ -483,7 +483,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 289
+    "waktuMs": 295
   },
   {
     "nomor": 24,
@@ -504,7 +504,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 258
+    "waktuMs": 384
   },
   {
     "nomor": 25,
@@ -525,7 +525,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 275
+    "waktuMs": 314
   },
   {
     "nomor": 26,
@@ -546,7 +546,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 332
+    "waktuMs": 392
   },
   {
     "nomor": 27,
@@ -567,7 +567,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 312
+    "waktuMs": 357
   },
   {
     "nomor": 28,
@@ -588,7 +588,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 273
+    "waktuMs": 389
   },
   {
     "nomor": 29,
@@ -609,7 +609,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 287
+    "waktuMs": 411
   },
   {
     "nomor": 30,
@@ -630,7 +630,7 @@
     "metode": "Kredit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 446
+    "waktuMs": 659
   },
   {
     "nomor": 31,
@@ -651,7 +651,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 472
+    "waktuMs": 597
   },
   {
     "nomor": 32,
@@ -659,9 +659,9 @@
     "judul": "RM Padang Sederhana",
     "tag": "Restoran",
     "targetNominal": 184800,
-    "parsedNominal": 184800,
-    "cocokNominal": true,
-    "cocokToleransi": true,
+    "parsedNominal": 168000,
+    "cocokNominal": false,
+    "cocokToleransi": false,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -672,7 +672,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 430
+    "waktuMs": 669
   },
   {
     "nomor": 33,
@@ -680,9 +680,9 @@
     "judul": "Solaria Restoran Grand Mall",
     "tag": "Restoran",
     "targetNominal": 156200,
-    "parsedNominal": 156200,
-    "cocokNominal": true,
-    "cocokToleransi": true,
+    "parsedNominal": 142000,
+    "cocokNominal": false,
+    "cocokToleransi": false,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -693,7 +693,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 384
+    "waktuMs": 588
   },
   {
     "nomor": 34,
@@ -714,7 +714,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 318
+    "waktuMs": 431
   },
   {
     "nomor": 35,
@@ -735,7 +735,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 431
+    "waktuMs": 497
   },
   {
     "nomor": 36,
@@ -756,7 +756,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 274
+    "waktuMs": 387
   },
   {
     "nomor": 37,
@@ -777,7 +777,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 333
+    "waktuMs": 470
   },
   {
     "nomor": 38,
@@ -798,7 +798,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 377
+    "waktuMs": 445
   },
   {
     "nomor": 39,
@@ -819,7 +819,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 279
+    "waktuMs": 505
   },
   {
     "nomor": 40,
@@ -840,7 +840,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 434
+    "waktuMs": 677
   },
   {
     "nomor": 41,
@@ -861,7 +861,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 395
+    "waktuMs": 627
   },
   {
     "nomor": 42,
@@ -882,7 +882,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 396
+    "waktuMs": 552
   },
   {
     "nomor": 43,
@@ -903,7 +903,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 380
+    "waktuMs": 469
   },
   {
     "nomor": 44,
@@ -924,7 +924,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 388
+    "waktuMs": 440
   },
   {
     "nomor": 45,
@@ -945,7 +945,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 448
+    "waktuMs": 472
   },
   {
     "nomor": 46,
@@ -966,7 +966,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 425
+    "waktuMs": 430
   },
   {
     "nomor": 47,
@@ -987,7 +987,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 399
+    "waktuMs": 474
   },
   {
     "nomor": 48,
@@ -1008,7 +1008,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 393
+    "waktuMs": 444
   },
   {
     "nomor": 49,
@@ -1029,7 +1029,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 352
+    "waktuMs": 424
   },
   {
     "nomor": 50,
@@ -1050,7 +1050,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 406
+    "waktuMs": 625
   },
   {
     "nomor": 51,
@@ -1071,7 +1071,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 381
+    "waktuMs": 503
   },
   {
     "nomor": 52,
@@ -1092,7 +1092,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 387
+    "waktuMs": 553
   },
   {
     "nomor": 53,
@@ -1113,7 +1113,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 351
+    "waktuMs": 412
   },
   {
     "nomor": 54,
@@ -1134,7 +1134,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 333
+    "waktuMs": 450
   },
   {
     "nomor": 55,
@@ -1155,7 +1155,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 389
+    "waktuMs": 606
   },
   {
     "nomor": 56,
@@ -1176,7 +1176,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 330
+    "waktuMs": 578
   },
   {
     "nomor": 57,
@@ -1197,7 +1197,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 429
+    "waktuMs": 695
   },
   {
     "nomor": 58,
@@ -1218,7 +1218,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 354
+    "waktuMs": 401
   },
   {
     "nomor": 59,
@@ -1239,7 +1239,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 348
+    "waktuMs": 488
   },
   {
     "nomor": 60,
@@ -1260,7 +1260,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Akomodasi",
-    "waktuMs": 374
+    "waktuMs": 473
   },
   {
     "nomor": 61,
@@ -1302,7 +1302,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 381
+    "waktuMs": 383
   },
   {
     "nomor": 63,
@@ -1323,7 +1323,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 333
+    "waktuMs": 395
   },
   {
     "nomor": 64,
@@ -1344,7 +1344,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 300
+    "waktuMs": 413
   },
   {
     "nomor": 65,
@@ -1365,7 +1365,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 353
+    "waktuMs": 496
   },
   {
     "nomor": 66,
@@ -1386,7 +1386,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 415
+    "waktuMs": 532
   },
   {
     "nomor": 67,
@@ -1407,7 +1407,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 391
+    "waktuMs": 432
   },
   {
     "nomor": 68,
@@ -1428,7 +1428,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 420
+    "waktuMs": 377
   },
   {
     "nomor": 69,
@@ -1449,7 +1449,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 364
+    "waktuMs": 353
   },
   {
     "nomor": 70,
@@ -1470,7 +1470,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 345
+    "waktuMs": 374
   },
   {
     "nomor": 71,
@@ -1501,7 +1501,7 @@
     "metode": "Transfer",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 723
+    "waktuMs": 906
   },
   {
     "nomor": 72,
@@ -1526,7 +1526,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 612
+    "waktuMs": 906
   },
   {
     "nomor": 73,
@@ -1557,7 +1557,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 662
+    "waktuMs": 976
   },
   {
     "nomor": 74,
@@ -1582,7 +1582,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 635
+    "waktuMs": 927
   },
   {
     "nomor": 75,
@@ -1606,7 +1606,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 369
+    "waktuMs": 463
   },
   {
     "nomor": 76,
@@ -1637,7 +1637,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 594
+    "waktuMs": 870
   },
   {
     "nomor": 77,
@@ -1662,7 +1662,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 488
+    "waktuMs": 819
   },
   {
     "nomor": 78,
@@ -1687,7 +1687,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 639
+    "waktuMs": 985
   },
   {
     "nomor": 79,
@@ -1712,7 +1712,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 831
+    "waktuMs": 896
   },
   {
     "nomor": 80,
@@ -1737,7 +1737,7 @@
     "metode": "Kredit",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1156
+    "waktuMs": 982
   },
   {
     "nomor": 81,
@@ -1758,7 +1758,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 903
+    "waktuMs": 513
   },
   {
     "nomor": 82,
@@ -1779,7 +1779,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 581
+    "waktuMs": 367
   },
   {
     "nomor": 83,
@@ -1800,7 +1800,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 562
+    "waktuMs": 384
   },
   {
     "nomor": 84,
@@ -1821,7 +1821,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 459
+    "waktuMs": 310
   },
   {
     "nomor": 85,
@@ -1842,7 +1842,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 472
+    "waktuMs": 287
   },
   {
     "nomor": 86,
@@ -1863,7 +1863,7 @@
     "metode": "Tunai",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 445
+    "waktuMs": 300
   },
   {
     "nomor": 87,
@@ -1884,7 +1884,7 @@
     "metode": "Transfer",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 402
+    "waktuMs": 365
   },
   {
     "nomor": 88,
@@ -1905,7 +1905,7 @@
     "metode": "QRIS",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 295
+    "waktuMs": 344
   },
   {
     "nomor": 89,
@@ -1929,7 +1929,7 @@
     "metode": "QRIS",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 381
+    "waktuMs": 393
   },
   {
     "nomor": 90,
@@ -1950,7 +1950,7 @@
     "metode": "QRIS",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 320
+    "waktuMs": 343
   },
   {
     "nomor": 91,
@@ -1971,7 +1971,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 660
+    "waktuMs": 765
   },
   {
     "nomor": 92,
@@ -1992,7 +1992,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 627
+    "waktuMs": 575
   },
   {
     "nomor": 93,
@@ -2013,7 +2013,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 644
+    "waktuMs": 686
   },
   {
     "nomor": 94,
@@ -2034,7 +2034,7 @@
     "metode": "Tunai",
     "kategoriP": "Pulsa & Internet",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 596
+    "waktuMs": 465
   },
   {
     "nomor": 95,
@@ -2055,7 +2055,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 715
+    "waktuMs": 527
   },
   {
     "nomor": 96,
@@ -2076,7 +2076,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 670
+    "waktuMs": 484
   },
   {
     "nomor": 97,
@@ -2097,7 +2097,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 628
+    "waktuMs": 528
   },
   {
     "nomor": 98,
@@ -2118,7 +2118,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 675
+    "waktuMs": 434
   },
   {
     "nomor": 99,
@@ -2139,7 +2139,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 615
+    "waktuMs": 428
   },
   {
     "nomor": 100,
@@ -2160,7 +2160,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 579
+    "waktuMs": 472
   },
   {
     "nomor": 101,
@@ -2181,7 +2181,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 883
+    "waktuMs": 680
   },
   {
     "nomor": 102,
@@ -2202,7 +2202,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 882
+    "waktuMs": 631
   },
   {
     "nomor": 103,
@@ -2223,7 +2223,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 779
+    "waktuMs": 641
   },
   {
     "nomor": 104,
@@ -2244,7 +2244,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 980
+    "waktuMs": 984
   },
   {
     "nomor": 105,
@@ -2265,7 +2265,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 619
+    "waktuMs": 537
   },
   {
     "nomor": 106,
@@ -2286,7 +2286,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 918
+    "waktuMs": 688
   },
   {
     "nomor": 107,
@@ -2307,7 +2307,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "BBM",
-    "waktuMs": 734
+    "waktuMs": 637
   },
   {
     "nomor": 108,
@@ -2328,7 +2328,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 833
+    "waktuMs": 902
   },
   {
     "nomor": 109,
@@ -2349,7 +2349,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 985
+    "waktuMs": 704
   },
   {
     "nomor": 110,
@@ -2370,7 +2370,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 700
+    "waktuMs": 523
   },
   {
     "nomor": 111,
@@ -2391,7 +2391,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 778
+    "waktuMs": 532
   },
   {
     "nomor": 112,
@@ -2412,7 +2412,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 696
+    "waktuMs": 505
   },
   {
     "nomor": 113,
@@ -2425,7 +2425,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "perlu_diperiksa",
+      "tanggal": "terbaca",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -2433,7 +2433,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 867
+    "waktuMs": 735
   },
   {
     "nomor": 114,
@@ -2446,7 +2446,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "perlu_diperiksa",
+      "tanggal": "terbaca",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -2454,7 +2454,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 868
+    "waktuMs": 801
   },
   {
     "nomor": 115,
@@ -2475,7 +2475,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 766
+    "waktuMs": 811
   },
   {
     "nomor": 116,
@@ -2496,7 +2496,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 770
+    "waktuMs": 523
   },
   {
     "nomor": 117,
@@ -2517,7 +2517,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 817
+    "waktuMs": 802
   },
   {
     "nomor": 118,
@@ -2538,7 +2538,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 641
+    "waktuMs": 686
   },
   {
     "nomor": 119,
@@ -2559,7 +2559,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 739
+    "waktuMs": 750
   },
   {
     "nomor": 120,
@@ -2580,7 +2580,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 772
+    "waktuMs": 709
   },
   {
     "nomor": 121,
@@ -2601,7 +2601,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 902
+    "waktuMs": 764
   },
   {
     "nomor": 122,
@@ -2622,7 +2622,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 761
+    "waktuMs": 740
   },
   {
     "nomor": 123,
@@ -2643,7 +2643,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 765
+    "waktuMs": 807
   },
   {
     "nomor": 124,
@@ -2664,7 +2664,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 750
+    "waktuMs": 513
   },
   {
     "nomor": 125,
@@ -2685,7 +2685,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 765
+    "waktuMs": 545
   },
   {
     "nomor": 126,
@@ -2706,7 +2706,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 756
+    "waktuMs": 534
   },
   {
     "nomor": 127,
@@ -2727,7 +2727,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 722
+    "waktuMs": 472
   },
   {
     "nomor": 128,
@@ -2748,7 +2748,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 635
+    "waktuMs": 450
   },
   {
     "nomor": 129,
@@ -2761,7 +2761,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "terbaca",
+      "tanggal": "perlu_diperiksa",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -2769,7 +2769,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 749
+    "waktuMs": 501
   },
   {
     "nomor": 130,
@@ -2790,7 +2790,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 661
+    "waktuMs": 455
   },
   {
     "nomor": 131,
@@ -2811,7 +2811,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 870
+    "waktuMs": 585
   },
   {
     "nomor": 132,
@@ -2832,7 +2832,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 721
+    "waktuMs": 540
   },
   {
     "nomor": 133,
@@ -2853,7 +2853,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 798
+    "waktuMs": 573
   },
   {
     "nomor": 134,
@@ -2874,7 +2874,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 695
+    "waktuMs": 674
   },
   {
     "nomor": 135,
@@ -2895,7 +2895,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 575
+    "waktuMs": 652
   },
   {
     "nomor": 136,
@@ -2916,7 +2916,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 409
+    "waktuMs": 679
   },
   {
     "nomor": 137,
@@ -2937,7 +2937,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 579
+    "waktuMs": 616
   },
   {
     "nomor": 138,
@@ -2958,7 +2958,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 525
+    "waktuMs": 576
   },
   {
     "nomor": 139,
@@ -2979,7 +2979,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 469
+    "waktuMs": 808
   },
   {
     "nomor": 140,
@@ -3000,7 +3000,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 447
+    "waktuMs": 746
   },
   {
     "nomor": 141,
@@ -3013,7 +3013,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "perlu_diperiksa",
+      "tanggal": "terbaca",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -3021,7 +3021,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 480
+    "waktuMs": 796
   },
   {
     "nomor": 142,
@@ -3042,7 +3042,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 484
+    "waktuMs": 598
   },
   {
     "nomor": 143,
@@ -3063,7 +3063,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 469
+    "waktuMs": 534
   },
   {
     "nomor": 144,
@@ -3084,7 +3084,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 485
+    "waktuMs": 622
   },
   {
     "nomor": 145,
@@ -3097,7 +3097,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "terbaca",
+      "tanggal": "perlu_diperiksa",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -3105,7 +3105,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 447
+    "waktuMs": 783
   },
   {
     "nomor": 146,
@@ -3126,7 +3126,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 539
+    "waktuMs": 549
   },
   {
     "nomor": 147,
@@ -3147,7 +3147,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 511
+    "waktuMs": 904
   },
   {
     "nomor": 148,
@@ -3168,7 +3168,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 474
+    "waktuMs": 800
   },
   {
     "nomor": 149,
@@ -3189,7 +3189,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 511
+    "waktuMs": 733
   },
   {
     "nomor": 150,
@@ -3202,7 +3202,7 @@
     "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
-      "tanggal": "terbaca",
+      "tanggal": "perlu_diperiksa",
       "namaPenyedia": "terbaca",
       "metode": "terbaca"
     },
@@ -3210,7 +3210,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 419
+    "waktuMs": 485
   },
   {
     "nomor": 151,
@@ -3231,7 +3231,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 462
+    "waktuMs": 624
   },
   {
     "nomor": 152,
@@ -3252,7 +3252,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 445
+    "waktuMs": 500
   },
   {
     "nomor": 153,
@@ -3273,7 +3273,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 484
+    "waktuMs": 627
   },
   {
     "nomor": 154,
@@ -3294,7 +3294,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 543
+    "waktuMs": 608
   },
   {
     "nomor": 155,
@@ -3315,7 +3315,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 482
+    "waktuMs": 555
   },
   {
     "nomor": 156,
@@ -3336,7 +3336,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 454
+    "waktuMs": 485
   },
   {
     "nomor": 157,
@@ -3357,7 +3357,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 498
+    "waktuMs": 570
   },
   {
     "nomor": 158,
@@ -3378,7 +3378,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 437
+    "waktuMs": 595
   },
   {
     "nomor": 159,
@@ -3399,7 +3399,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 496
+    "waktuMs": 581
   },
   {
     "nomor": 160,
@@ -3420,7 +3420,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 530
+    "waktuMs": 537
   },
   {
     "nomor": 161,
@@ -3441,7 +3441,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 528
+    "waktuMs": 533
   },
   {
     "nomor": 162,
@@ -3462,7 +3462,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 536
+    "waktuMs": 592
   },
   {
     "nomor": 163,
@@ -3483,7 +3483,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 446
+    "waktuMs": 640
   },
   {
     "nomor": 164,
@@ -3504,7 +3504,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 481
+    "waktuMs": 562
   },
   {
     "nomor": 165,
@@ -3525,7 +3525,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 337
+    "waktuMs": 456
   },
   {
     "nomor": 166,
@@ -3546,7 +3546,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 516
+    "waktuMs": 570
   },
   {
     "nomor": 167,
@@ -3567,7 +3567,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 391
+    "waktuMs": 449
   },
   {
     "nomor": 168,
@@ -3588,7 +3588,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 394
+    "waktuMs": 423
   },
   {
     "nomor": 169,
@@ -3609,7 +3609,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 504
+    "waktuMs": 527
   },
   {
     "nomor": 170,
@@ -3630,7 +3630,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 588
+    "waktuMs": 585
   },
   {
     "nomor": 171,
@@ -3651,7 +3651,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 499
+    "waktuMs": 569
   },
   {
     "nomor": 172,
@@ -3672,7 +3672,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 519
+    "waktuMs": 530
   },
   {
     "nomor": 173,
@@ -3693,7 +3693,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 321
+    "waktuMs": 325
   },
   {
     "nomor": 174,
@@ -3714,7 +3714,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 482
+    "waktuMs": 550
   },
   {
     "nomor": 175,
@@ -3735,7 +3735,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 413
+    "waktuMs": 566
   },
   {
     "nomor": 176,
@@ -3756,7 +3756,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 420
+    "waktuMs": 421
   },
   {
     "nomor": 177,
@@ -3777,7 +3777,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 483
+    "waktuMs": 507
   },
   {
     "nomor": 178,
@@ -3798,7 +3798,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 523
+    "waktuMs": 655
   },
   {
     "nomor": 179,
@@ -3819,7 +3819,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 506
+    "waktuMs": 656
   },
   {
     "nomor": 180,
@@ -3840,7 +3840,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 464
+    "waktuMs": 532
   },
   {
     "nomor": 181,
@@ -3861,7 +3861,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 335
+    "waktuMs": 560
   },
   {
     "nomor": 182,
@@ -3882,7 +3882,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 510
+    "waktuMs": 979
   },
   {
     "nomor": 183,
@@ -3903,7 +3903,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 417
+    "waktuMs": 558
   },
   {
     "nomor": 184,
@@ -3924,7 +3924,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 418
+    "waktuMs": 453
   },
   {
     "nomor": 185,
@@ -3945,7 +3945,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 508
+    "waktuMs": 593
   },
   {
     "nomor": 186,
@@ -3966,7 +3966,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 540
+    "waktuMs": 774
   },
   {
     "nomor": 187,
@@ -3987,7 +3987,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 585
+    "waktuMs": 792
   },
   {
     "nomor": 188,
@@ -4008,7 +4008,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 471
+    "waktuMs": 709
   },
   {
     "nomor": 189,
@@ -4029,7 +4029,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 308
+    "waktuMs": 524
   },
   {
     "nomor": 190,
@@ -4050,7 +4050,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 561
+    "waktuMs": 626
   },
   {
     "nomor": 191,
@@ -4071,7 +4071,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 460
+    "waktuMs": 617
   },
   {
     "nomor": 192,
@@ -4092,7 +4092,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 413
+    "waktuMs": 539
   },
   {
     "nomor": 193,
@@ -4113,7 +4113,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 426
+    "waktuMs": 431
   },
   {
     "nomor": 194,
@@ -4155,7 +4155,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 590
+    "waktuMs": 612
   },
   {
     "nomor": 196,
@@ -4176,7 +4176,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 538
+    "waktuMs": 681
   },
   {
     "nomor": 197,
@@ -4197,7 +4197,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 327
+    "waktuMs": 348
   },
   {
     "nomor": 198,
@@ -4218,7 +4218,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 593
+    "waktuMs": 594
   },
   {
     "nomor": 199,
@@ -4239,7 +4239,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 441
+    "waktuMs": 481
   },
   {
     "nomor": 200,
@@ -4260,7 +4260,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 453
+    "waktuMs": 442
   },
   {
     "nomor": 201,
@@ -4281,7 +4281,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 532
+    "waktuMs": 546
   },
   {
     "nomor": 202,
@@ -4302,7 +4302,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 500
+    "waktuMs": 689
   },
   {
     "nomor": 203,
@@ -4323,7 +4323,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 503
+    "waktuMs": 519
   },
   {
     "nomor": 204,
@@ -4348,7 +4348,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 480
+    "waktuMs": 606
   },
   {
     "nomor": 205,
@@ -4373,7 +4373,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 565
+    "waktuMs": 438
   },
   {
     "nomor": 206,
@@ -4398,7 +4398,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 517
+    "waktuMs": 552
   },
   {
     "nomor": 207,
@@ -4423,7 +4423,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 483
+    "waktuMs": 626
   },
   {
     "nomor": 208,
@@ -4448,7 +4448,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 564
+    "waktuMs": 553
   },
   {
     "nomor": 209,
@@ -4473,7 +4473,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 429
+    "waktuMs": 452
   },
   {
     "nomor": 210,
@@ -4497,7 +4497,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 519
+    "waktuMs": 551
   },
   {
     "nomor": 211,
@@ -4522,7 +4522,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 517
+    "waktuMs": 661
   },
   {
     "nomor": 212,
@@ -4547,7 +4547,7 @@
     "metode": "Kredit",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 529
+    "waktuMs": 903
   },
   {
     "nomor": 213,
@@ -4568,7 +4568,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 549
+    "waktuMs": 550
   },
   {
     "nomor": 214,
@@ -4589,7 +4589,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 448
+    "waktuMs": 595
   },
   {
     "nomor": 215,
@@ -4610,7 +4610,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 542
+    "waktuMs": 682
   },
   {
     "nomor": 216,
@@ -4635,7 +4635,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 561
+    "waktuMs": 601
   },
   {
     "nomor": 217,
@@ -4660,7 +4660,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 404
+    "waktuMs": 417
   },
   {
     "nomor": 218,
@@ -4685,7 +4685,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 432
+    "waktuMs": 505
   },
   {
     "nomor": 219,
@@ -4710,7 +4710,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 515
+    "waktuMs": 543
   },
   {
     "nomor": 220,
@@ -4735,7 +4735,7 @@
     "metode": "Debit",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 545
+    "waktuMs": 571
   },
   {
     "nomor": 221,
@@ -4760,7 +4760,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 424
+    "waktuMs": 633
   },
   {
     "nomor": 222,
@@ -4784,7 +4784,7 @@
     "metode": "QRIS",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 493
+    "waktuMs": 790
   },
   {
     "nomor": 223,
@@ -4809,7 +4809,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 496
+    "waktuMs": 722
   },
   {
     "nomor": 224,
@@ -4834,7 +4834,7 @@
     "metode": "Kredit",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 506
+    "waktuMs": 698
   },
   {
     "nomor": 225,
@@ -4855,7 +4855,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 526
+    "waktuMs": 866
   },
   {
     "nomor": 226,
@@ -4876,7 +4876,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 449
+    "waktuMs": 811
   },
   {
     "nomor": 227,
@@ -4897,7 +4897,7 @@
     "metode": "Debit",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 509
+    "waktuMs": 848
   },
   {
     "nomor": 228,
@@ -4922,7 +4922,7 @@
     "metode": "Transfer",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 567
+    "waktuMs": 713
   },
   {
     "nomor": 229,
@@ -4947,7 +4947,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 363
+    "waktuMs": 446
   },
   {
     "nomor": 230,
@@ -4972,7 +4972,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 463
+    "waktuMs": 528
   },
   {
     "nomor": 231,
@@ -4993,7 +4993,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 394
+    "waktuMs": 418
   },
   {
     "nomor": 232,
@@ -5014,7 +5014,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 398
+    "waktuMs": 523
   },
   {
     "nomor": 233,
@@ -5035,7 +5035,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 419
+    "waktuMs": 547
   },
   {
     "nomor": 234,
@@ -5056,7 +5056,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 426
+    "waktuMs": 474
   },
   {
     "nomor": 235,
@@ -5077,7 +5077,7 @@
     "metode": "Debit",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 450
+    "waktuMs": 507
   },
   {
     "nomor": 236,
@@ -5098,7 +5098,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 461
+    "waktuMs": 507
   },
   {
     "nomor": 237,
@@ -5118,7 +5118,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 444
+    "waktuMs": 519
   },
   {
     "nomor": 238,
@@ -5139,7 +5139,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 467
+    "waktuMs": 550
   },
   {
     "nomor": 239,
@@ -5160,7 +5160,7 @@
     "metode": "QRIS",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 498
+    "waktuMs": 880
   },
   {
     "nomor": 240,
@@ -5181,7 +5181,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 459
+    "waktuMs": 855
   },
   {
     "nomor": 241,
@@ -5202,7 +5202,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 414
+    "waktuMs": 582
   },
   {
     "nomor": 242,
@@ -5223,7 +5223,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 401
+    "waktuMs": 437
   },
   {
     "nomor": 243,
@@ -5244,7 +5244,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 344
+    "waktuMs": 453
   },
   {
     "nomor": 244,
@@ -5265,7 +5265,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 398
+    "waktuMs": 426
   },
   {
     "nomor": 245,
@@ -5286,7 +5286,7 @@
     "metode": "Debit",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 509
+    "waktuMs": 565
   },
   {
     "nomor": 246,
@@ -5307,7 +5307,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 438
+    "waktuMs": 463
   },
   {
     "nomor": 247,
@@ -5327,7 +5327,7 @@
     "metode": "QRIS",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 370
+    "waktuMs": 469
   },
   {
     "nomor": 248,
@@ -5348,7 +5348,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 503
+    "waktuMs": 555
   },
   {
     "nomor": 249,
@@ -5369,7 +5369,7 @@
     "metode": "QRIS",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 475
+    "waktuMs": 533
   },
   {
     "nomor": 250,
@@ -5390,7 +5390,7 @@
     "metode": "Tunai",
     "kategoriP": "Tagihan & Sewa",
     "kategoriK": "Komunikasi, Listrik & Kurir",
-    "waktuMs": 487
+    "waktuMs": 498
   },
   {
     "nomor": 251,
@@ -5411,7 +5411,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 951
+    "waktuMs": 1060
   },
   {
     "nomor": 252,
@@ -5432,7 +5432,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1208
+    "waktuMs": 1360
   },
   {
     "nomor": 253,
@@ -5453,7 +5453,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1165
+    "waktuMs": 1052
   },
   {
     "nomor": 254,
@@ -5474,7 +5474,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1180
+    "waktuMs": 1686
   },
   {
     "nomor": 255,
@@ -5495,7 +5495,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1385
+    "waktuMs": 2145
   },
   {
     "nomor": 256,
@@ -5516,7 +5516,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1453
+    "waktuMs": 1547
   },
   {
     "nomor": 257,
@@ -5537,7 +5537,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1931
+    "waktuMs": 1551
   },
   {
     "nomor": 258,
@@ -5558,7 +5558,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1910
+    "waktuMs": 1353
   },
   {
     "nomor": 259,
@@ -5579,7 +5579,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1792
+    "waktuMs": 1500
   },
   {
     "nomor": 260,
@@ -5600,7 +5600,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1845
+    "waktuMs": 1454
   },
   {
     "nomor": 261,
@@ -5621,7 +5621,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1481
+    "waktuMs": 1018
   },
   {
     "nomor": 262,
@@ -5642,7 +5642,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1972
+    "waktuMs": 1592
   },
   {
     "nomor": 263,
@@ -5663,7 +5663,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 2150
+    "waktuMs": 1647
   },
   {
     "nomor": 264,
@@ -5684,7 +5684,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1799
+    "waktuMs": 1238
   },
   {
     "nomor": 265,
@@ -5705,7 +5705,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1857
+    "waktuMs": 1356
   },
   {
     "nomor": 266,
@@ -5726,7 +5726,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1926
+    "waktuMs": 1982
   },
   {
     "nomor": 267,
@@ -5768,7 +5768,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1734
+    "waktuMs": 1504
   },
   {
     "nomor": 269,
@@ -5789,7 +5789,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1466
+    "waktuMs": 1029
   },
   {
     "nomor": 270,
@@ -5810,7 +5810,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1783
+    "waktuMs": 1658
   },
   {
     "nomor": 271,
@@ -5831,7 +5831,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1744
+    "waktuMs": 1845
   },
   {
     "nomor": 272,
@@ -5852,7 +5852,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1573
+    "waktuMs": 1539
   },
   {
     "nomor": 273,
@@ -5873,7 +5873,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1624
+    "waktuMs": 1250
   },
   {
     "nomor": 274,
@@ -5894,7 +5894,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1835
+    "waktuMs": 1256
   },
   {
     "nomor": 275,
@@ -5915,7 +5915,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1523
+    "waktuMs": 1388
   },
   {
     "nomor": 276,
@@ -5936,7 +5936,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1787
+    "waktuMs": 2141
   },
   {
     "nomor": 277,
@@ -5957,7 +5957,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1631
+    "waktuMs": 1732
   },
   {
     "nomor": 278,
@@ -5978,7 +5978,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1744
+    "waktuMs": 2202
   },
   {
     "nomor": 279,
@@ -5999,7 +5999,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1693
+    "waktuMs": 2341
   },
   {
     "nomor": 280,
@@ -6020,7 +6020,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1674
+    "waktuMs": 1815
   },
   {
     "nomor": 281,
@@ -6041,7 +6041,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1714
+    "waktuMs": 2062
   },
   {
     "nomor": 282,
@@ -6062,7 +6062,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 2028
+    "waktuMs": 1814
   },
   {
     "nomor": 283,
@@ -6083,7 +6083,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1400
+    "waktuMs": 1499
   },
   {
     "nomor": 284,
@@ -6104,7 +6104,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1701
+    "waktuMs": 1739
   },
   {
     "nomor": 285,
@@ -6125,7 +6125,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1534
+    "waktuMs": 1397
   },
   {
     "nomor": 286,
@@ -6146,7 +6146,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1844
+    "waktuMs": 1494
   },
   {
     "nomor": 287,
@@ -6167,7 +6167,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1811
+    "waktuMs": 1456
   },
   {
     "nomor": 288,
@@ -6188,7 +6188,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1650
+    "waktuMs": 1302
   },
   {
     "nomor": 289,
@@ -6209,7 +6209,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1580
+    "waktuMs": 1426
   },
   {
     "nomor": 290,
@@ -6230,7 +6230,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1863
+    "waktuMs": 1371
   },
   {
     "nomor": 291,
@@ -6251,7 +6251,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1356
+    "waktuMs": 1253
   },
   {
     "nomor": 292,
@@ -6272,7 +6272,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1728
+    "waktuMs": 1572
   },
   {
     "nomor": 293,
@@ -6293,7 +6293,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1389
+    "waktuMs": 1453
   },
   {
     "nomor": 294,
@@ -6314,7 +6314,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1192
+    "waktuMs": 1370
   },
   {
     "nomor": 295,
@@ -6335,7 +6335,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1131
+    "waktuMs": 1512
   },
   {
     "nomor": 296,
@@ -6356,7 +6356,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1053
+    "waktuMs": 1369
   },
   {
     "nomor": 297,
@@ -6377,7 +6377,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1752
+    "waktuMs": 1911
   },
   {
     "nomor": 298,
@@ -6398,7 +6398,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1824
+    "waktuMs": 1754
   },
   {
     "nomor": 299,
@@ -6419,7 +6419,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1584
+    "waktuMs": 1472
   },
   {
     "nomor": 300,
@@ -6440,7 +6440,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1754
+    "waktuMs": 1795
   },
   {
     "nomor": 301,
@@ -6461,7 +6461,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1348
+    "waktuMs": 1567
   },
   {
     "nomor": 302,
@@ -6482,7 +6482,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1774
+    "waktuMs": 2004
   },
   {
     "nomor": 303,
@@ -6503,7 +6503,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1809
+    "waktuMs": 2082
   },
   {
     "nomor": 304,
@@ -6524,7 +6524,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1670
+    "waktuMs": 1641
   },
   {
     "nomor": 305,
@@ -6545,7 +6545,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1811
+    "waktuMs": 1325
   },
   {
     "nomor": 306,
@@ -6566,7 +6566,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1808
+    "waktuMs": 1387
   },
   {
     "nomor": 307,
@@ -6587,7 +6587,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1358
+    "waktuMs": 1406
   },
   {
     "nomor": 308,
@@ -6608,7 +6608,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1751
+    "waktuMs": 1712
   },
   {
     "nomor": 309,
@@ -6629,7 +6629,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1433
+    "waktuMs": 1564
   },
   {
     "nomor": 310,
@@ -6650,7 +6650,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1699
+    "waktuMs": 1807
   },
   {
     "nomor": 311,
@@ -6671,7 +6671,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1375
+    "waktuMs": 1310
   },
   {
     "nomor": 312,
@@ -6692,7 +6692,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1090
+    "waktuMs": 1130
   },
   {
     "nomor": 313,
@@ -6713,7 +6713,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1151
+    "waktuMs": 1227
   },
   {
     "nomor": 314,
@@ -6734,7 +6734,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1303
+    "waktuMs": 1325
   },
   {
     "nomor": 315,
@@ -6755,7 +6755,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1127
+    "waktuMs": 1184
   },
   {
     "nomor": 316,
@@ -6776,7 +6776,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 1393
+    "waktuMs": 1373
   },
   {
     "nomor": 317,
@@ -6797,7 +6797,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 3865
+    "waktuMs": 1112
   },
   {
     "nomor": 318,
@@ -6818,7 +6818,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 2032
+    "waktuMs": 1932
   },
   {
     "nomor": 319,
@@ -6839,7 +6839,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 2645
+    "waktuMs": 2059
   },
   {
     "nomor": 320,
@@ -6860,7 +6860,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1900
+    "waktuMs": 1780
   },
   {
     "nomor": 321,
@@ -6881,7 +6881,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 3300
+    "waktuMs": 1929
   },
   {
     "nomor": 322,
@@ -6902,7 +6902,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 2924
+    "waktuMs": 1681
   },
   {
     "nomor": 323,
@@ -6923,7 +6923,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Honorarium & Ganti Hari",
-    "waktuMs": 1605
+    "waktuMs": 1276
   },
   {
     "nomor": 324,
@@ -6944,7 +6944,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 2680
+    "waktuMs": 1537
   },
   {
     "nomor": 325,
@@ -6965,7 +6965,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 2696
+    "waktuMs": 1119
   },
   {
     "nomor": 326,
@@ -6986,7 +6986,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1939
+    "waktuMs": 1456
   },
   {
     "nomor": 327,
@@ -7007,7 +7007,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 3075
+    "waktuMs": 1388
   },
   {
     "nomor": 328,
@@ -7028,7 +7028,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1831
+    "waktuMs": 1674
   },
   {
     "nomor": 329,
@@ -7049,7 +7049,7 @@
     "metode": "Tunai",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 1831
+    "waktuMs": 1477
   },
   {
     "nomor": 330,
@@ -7070,7 +7070,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 1959
+    "waktuMs": 1827
   },
   {
     "nomor": 331,
@@ -7091,7 +7091,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 787
+    "waktuMs": 583
   },
   {
     "nomor": 332,
@@ -7112,7 +7112,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 639
+    "waktuMs": 419
   },
   {
     "nomor": 333,
@@ -7133,7 +7133,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 980
+    "waktuMs": 683
   },
   {
     "nomor": 334,
@@ -7154,7 +7154,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 712
+    "waktuMs": 519
   },
   {
     "nomor": 335,
@@ -7175,7 +7175,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 870
+    "waktuMs": 599
   },
   {
     "nomor": 336,
@@ -7196,7 +7196,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 606
+    "waktuMs": 461
   },
   {
     "nomor": 337,
@@ -7217,7 +7217,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 623
+    "waktuMs": 683
   },
   {
     "nomor": 338,
@@ -7238,7 +7238,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 424
+    "waktuMs": 734
   },
   {
     "nomor": 339,
@@ -7259,7 +7259,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 532
+    "waktuMs": 877
   },
   {
     "nomor": 340,
@@ -7280,7 +7280,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 391
+    "waktuMs": 704
   },
   {
     "nomor": 341,
@@ -7301,7 +7301,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 609
+    "waktuMs": 1137
   },
   {
     "nomor": 342,
@@ -7322,7 +7322,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 584
+    "waktuMs": 823
   },
   {
     "nomor": 343,
@@ -7343,7 +7343,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 512
+    "waktuMs": 899
   },
   {
     "nomor": 344,
@@ -7364,7 +7364,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 419
+    "waktuMs": 678
   },
   {
     "nomor": 345,
@@ -7385,7 +7385,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 587
+    "waktuMs": 1064
   },
   {
     "nomor": 346,
@@ -7406,7 +7406,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 477
+    "waktuMs": 658
   },
   {
     "nomor": 347,
@@ -7427,7 +7427,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 521
+    "waktuMs": 717
   },
   {
     "nomor": 348,
@@ -7448,7 +7448,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 418
+    "waktuMs": 473
   },
   {
     "nomor": 349,
@@ -7469,7 +7469,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 569
+    "waktuMs": 720
   },
   {
     "nomor": 350,
@@ -7490,7 +7490,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 457
+    "waktuMs": 489
   },
   {
     "nomor": 351,
@@ -7511,7 +7511,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 496
+    "waktuMs": 681
   },
   {
     "nomor": 352,
@@ -7532,7 +7532,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 373
+    "waktuMs": 754
   },
   {
     "nomor": 353,
@@ -7553,7 +7553,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 584
+    "waktuMs": 1193
   },
   {
     "nomor": 354,
@@ -7574,7 +7574,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 478
+    "waktuMs": 845
   },
   {
     "nomor": 355,
@@ -7595,7 +7595,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 502
+    "waktuMs": 912
   },
   {
     "nomor": 356,
@@ -7616,7 +7616,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 413
+    "waktuMs": 739
   },
   {
     "nomor": 357,
@@ -7637,7 +7637,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 567
+    "waktuMs": 910
   },
   {
     "nomor": 358,
@@ -7658,7 +7658,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 470
+    "waktuMs": 486
   },
   {
     "nomor": 359,
@@ -7679,7 +7679,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 482
+    "waktuMs": 543
   },
   {
     "nomor": 360,
@@ -7700,7 +7700,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 383
+    "waktuMs": 425
   },
   {
     "nomor": 361,
@@ -7721,7 +7721,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 588
+    "waktuMs": 664
   },
   {
     "nomor": 362,
@@ -7742,7 +7742,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 447
+    "waktuMs": 476
   },
   {
     "nomor": 363,
@@ -7763,7 +7763,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 521
+    "waktuMs": 537
   },
   {
     "nomor": 364,
@@ -7784,7 +7784,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 371
+    "waktuMs": 586
   },
   {
     "nomor": 365,
@@ -7805,7 +7805,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 584
+    "waktuMs": 921
   },
   {
     "nomor": 366,
@@ -7826,7 +7826,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 446
+    "waktuMs": 524
   },
   {
     "nomor": 367,
@@ -7847,7 +7847,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 500
+    "waktuMs": 992
   },
   {
     "nomor": 368,
@@ -7868,7 +7868,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 373
+    "waktuMs": 786
   },
   {
     "nomor": 369,
@@ -7889,7 +7889,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 624
+    "waktuMs": 1234
   },
   {
     "nomor": 370,
@@ -7910,7 +7910,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 469
+    "waktuMs": 685
   },
   {
     "nomor": 371,
@@ -7931,7 +7931,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 510
+    "waktuMs": 614
   },
   {
     "nomor": 372,
@@ -7952,7 +7952,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 374
+    "waktuMs": 460
   },
   {
     "nomor": 373,
@@ -7973,7 +7973,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 594
+    "waktuMs": 704
   },
   {
     "nomor": 374,
@@ -7994,7 +7994,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 501
+    "waktuMs": 513
   },
   {
     "nomor": 375,
@@ -8015,7 +8015,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 564
+    "waktuMs": 807
   },
   {
     "nomor": 376,
@@ -8036,7 +8036,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 405
+    "waktuMs": 607
   },
   {
     "nomor": 377,
@@ -8057,7 +8057,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 616
+    "waktuMs": 926
   },
   {
     "nomor": 378,
@@ -8078,7 +8078,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 476
+    "waktuMs": 715
   },
   {
     "nomor": 379,
@@ -8099,7 +8099,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 521
+    "waktuMs": 709
   },
   {
     "nomor": 380,
@@ -8120,7 +8120,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 361
+    "waktuMs": 489
   },
   {
     "nomor": 381,
@@ -8141,7 +8141,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 617
+    "waktuMs": 721
   },
   {
     "nomor": 382,
@@ -8162,7 +8162,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 469
+    "waktuMs": 647
   },
   {
     "nomor": 383,
@@ -8183,7 +8183,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 517
+    "waktuMs": 746
   },
   {
     "nomor": 384,
@@ -8204,7 +8204,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 367
+    "waktuMs": 569
   },
   {
     "nomor": 385,
@@ -8225,7 +8225,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 751
+    "waktuMs": 904
   },
   {
     "nomor": 386,
@@ -8246,7 +8246,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 457
+    "waktuMs": 662
   },
   {
     "nomor": 387,
@@ -8267,7 +8267,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Pengadaan Barang & Perlengkapan",
-    "waktuMs": 506
+    "waktuMs": 720
   },
   {
     "nomor": 388,
@@ -8288,7 +8288,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 365
+    "waktuMs": 434
   },
   {
     "nomor": 389,
@@ -8309,7 +8309,7 @@
     "metode": "Tunai",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 650
+    "waktuMs": 685
   },
   {
     "nomor": 390,
@@ -8330,7 +8330,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 453
+    "waktuMs": 491
   },
   {
     "nomor": 391,
@@ -8351,7 +8351,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 631
+    "waktuMs": 725
   },
   {
     "nomor": 392,
@@ -8359,9 +8359,9 @@
     "judul": "Slip Setoran Tunai Bank BCA Teller #392",
     "tag": "Perbankan",
     "targetNominal": 2760000,
-    "parsedNominal": 1760000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 2760000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -8372,7 +8372,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 637
+    "waktuMs": 668
   },
   {
     "nomor": 393,
@@ -8393,7 +8393,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 356
+    "waktuMs": 438
   },
   {
     "nomor": 394,
@@ -8414,7 +8414,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 480
+    "waktuMs": 793
   },
   {
     "nomor": 395,
@@ -8435,7 +8435,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 625
+    "waktuMs": 744
   },
   {
     "nomor": 396,
@@ -8443,9 +8443,9 @@
     "judul": "Slip Setoran Tunai Bank BCA Teller #396",
     "tag": "Perbankan",
     "targetNominal": 2800000,
-    "parsedNominal": 1800000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 2800000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -8456,7 +8456,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 593
+    "waktuMs": 640
   },
   {
     "nomor": 397,
@@ -8477,7 +8477,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 334
+    "waktuMs": 630
   },
   {
     "nomor": 398,
@@ -8498,7 +8498,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 426
+    "waktuMs": 531
   },
   {
     "nomor": 399,
@@ -8519,7 +8519,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 670
+    "waktuMs": 737
   },
   {
     "nomor": 400,
@@ -8527,9 +8527,9 @@
     "judul": "Slip Setoran Tunai Bank BCA Teller #400",
     "tag": "Perbankan",
     "targetNominal": 2840000,
-    "parsedNominal": 1840000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 2840000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "perlu_diperiksa",
@@ -8540,7 +8540,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 649
+    "waktuMs": 667
   },
   {
     "nomor": 401,
@@ -8561,7 +8561,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 416
+    "waktuMs": 391
   },
   {
     "nomor": 402,
@@ -8582,7 +8582,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 433
+    "waktuMs": 644
   },
   {
     "nomor": 403,
@@ -8603,7 +8603,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 636
+    "waktuMs": 883
   },
   {
     "nomor": 404,
@@ -8624,7 +8624,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 649
+    "waktuMs": 669
   },
   {
     "nomor": 405,
@@ -8645,7 +8645,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 365
+    "waktuMs": 421
   },
   {
     "nomor": 406,
@@ -8666,7 +8666,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 447
+    "waktuMs": 507
   },
   {
     "nomor": 407,
@@ -8687,7 +8687,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 713
+    "waktuMs": 742
   },
   {
     "nomor": 408,
@@ -8695,9 +8695,9 @@
     "judul": "Slip Setoran Tunai Bank BCA Teller #408",
     "tag": "Perbankan",
     "targetNominal": 2920000,
-    "parsedNominal": 1920000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 2920000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -8708,7 +8708,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 600
+    "waktuMs": 758
   },
   {
     "nomor": 409,
@@ -8729,7 +8729,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 337
+    "waktuMs": 372
   },
   {
     "nomor": 410,
@@ -8750,7 +8750,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 434
+    "waktuMs": 618
   },
   {
     "nomor": 411,
@@ -8771,7 +8771,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 653
+    "waktuMs": 990
   },
   {
     "nomor": 412,
@@ -8792,7 +8792,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 585
+    "waktuMs": 752
   },
   {
     "nomor": 413,
@@ -8813,7 +8813,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 348
+    "waktuMs": 470
   },
   {
     "nomor": 414,
@@ -8834,7 +8834,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 481
+    "waktuMs": 552
   },
   {
     "nomor": 415,
@@ -8842,9 +8842,9 @@
     "judul": "Slip Setoran Tunai Bank Kaltimtara #415",
     "tag": "Perbankan",
     "targetNominal": 1740000,
-    "parsedNominal": 1140000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 1740000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -8855,7 +8855,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 659
+    "waktuMs": 727
   },
   {
     "nomor": 416,
@@ -8876,7 +8876,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 514
+    "waktuMs": 644
   },
   {
     "nomor": 417,
@@ -8897,7 +8897,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 326
+    "waktuMs": 544
   },
   {
     "nomor": 418,
@@ -8918,7 +8918,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 707
+    "waktuMs": 673
   },
   {
     "nomor": 419,
@@ -8939,7 +8939,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 680
+    "waktuMs": 1068
   },
   {
     "nomor": 420,
@@ -8960,7 +8960,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 570
+    "waktuMs": 904
   },
   {
     "nomor": 421,
@@ -8981,7 +8981,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 349
+    "waktuMs": 537
   },
   {
     "nomor": 422,
@@ -9002,7 +9002,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 447
+    "waktuMs": 711
   },
   {
     "nomor": 423,
@@ -9023,7 +9023,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 677
+    "waktuMs": 1046
   },
   {
     "nomor": 424,
@@ -9044,7 +9044,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 593
+    "waktuMs": 741
   },
   {
     "nomor": 425,
@@ -9065,7 +9065,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 389
+    "waktuMs": 456
   },
   {
     "nomor": 426,
@@ -9073,9 +9073,9 @@
     "judul": "Voucher Kas Kecil Pembelian ATK dan Snack #426",
     "tag": "Kas Kecil",
     "targetNominal": 635000,
-    "parsedNominal": 135000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 635000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9086,7 +9086,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 502
+    "waktuMs": 512
   },
   {
     "nomor": 427,
@@ -9107,7 +9107,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 680
+    "waktuMs": 735
   },
   {
     "nomor": 428,
@@ -9128,7 +9128,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 659
+    "waktuMs": 625
   },
   {
     "nomor": 429,
@@ -9149,7 +9149,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 413
+    "waktuMs": 392
   },
   {
     "nomor": 430,
@@ -9157,9 +9157,9 @@
     "judul": "Voucher Kas Kecil Pembelian ATK dan Snack #430",
     "tag": "Kas Kecil",
     "targetNominal": 675000,
-    "parsedNominal": 615000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 675000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9170,7 +9170,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 445
+    "waktuMs": 490
   },
   {
     "nomor": 431,
@@ -9191,7 +9191,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 608
+    "waktuMs": 696
   },
   {
     "nomor": 432,
@@ -9212,7 +9212,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 594
+    "waktuMs": 637
   },
   {
     "nomor": 433,
@@ -9233,7 +9233,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 347
+    "waktuMs": 364
   },
   {
     "nomor": 434,
@@ -9241,9 +9241,9 @@
     "judul": "Voucher Kas Kecil Pembelian ATK dan Snack #434",
     "tag": "Kas Kecil",
     "targetNominal": 715000,
-    "parsedNominal": 115000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 715000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9254,7 +9254,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 418
+    "waktuMs": 755
   },
   {
     "nomor": 435,
@@ -9275,7 +9275,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 659
+    "waktuMs": 814
   },
   {
     "nomor": 436,
@@ -9296,7 +9296,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 616
+    "waktuMs": 745
   },
   {
     "nomor": 437,
@@ -9317,7 +9317,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 373
+    "waktuMs": 397
   },
   {
     "nomor": 438,
@@ -9325,9 +9325,9 @@
     "judul": "Voucher Kas Kecil Pembelian ATK dan Snack #438",
     "tag": "Kas Kecil",
     "targetNominal": 755000,
-    "parsedNominal": 155000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 755000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9338,7 +9338,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 474
+    "waktuMs": 500
   },
   {
     "nomor": 439,
@@ -9359,7 +9359,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 658
+    "waktuMs": 749
   },
   {
     "nomor": 440,
@@ -9380,7 +9380,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 606
+    "waktuMs": 886
   },
   {
     "nomor": 441,
@@ -9401,7 +9401,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 335
+    "waktuMs": 576
   },
   {
     "nomor": 442,
@@ -9409,9 +9409,9 @@
     "judul": "Voucher Kas Kecil Pembelian ATK dan Snack #442",
     "tag": "Kas Kecil",
     "targetNominal": 795000,
-    "parsedNominal": 195000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 795000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9422,7 +9422,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 422
+    "waktuMs": 767
   },
   {
     "nomor": 443,
@@ -9443,7 +9443,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 698
+    "waktuMs": 1090
   },
   {
     "nomor": 444,
@@ -9464,7 +9464,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 604
+    "waktuMs": 1027
   },
   {
     "nomor": 445,
@@ -9485,7 +9485,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 345
+    "waktuMs": 401
   },
   {
     "nomor": 446,
@@ -9506,7 +9506,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 440
+    "waktuMs": 537
   },
   {
     "nomor": 447,
@@ -9514,9 +9514,9 @@
     "judul": "Slip Setoran Tunai Bank Kaltimtara #447",
     "tag": "Perbankan",
     "targetNominal": 2060000,
-    "parsedNominal": 1060000,
-    "cocokNominal": false,
-    "cocokToleransi": false,
+    "parsedNominal": 2060000,
+    "cocokNominal": true,
+    "cocokToleransi": true,
     "statusKeyakinan": {
       "jumlah": "terbaca",
       "tanggal": "terbaca",
@@ -9527,7 +9527,7 @@
     "metode": "QRIS",
     "kategoriP": "Lain-lain",
     "kategoriK": "Lain-lain",
-    "waktuMs": 687
+    "waktuMs": 784
   },
   {
     "nomor": 448,
@@ -9548,7 +9548,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Rental Kendaraan",
-    "waktuMs": 594
+    "waktuMs": 745
   },
   {
     "nomor": 449,
@@ -9569,7 +9569,7 @@
     "metode": "Transfer",
     "kategoriP": "Belanja Harian",
     "kategoriK": "Konsumsi",
-    "waktuMs": 353
+    "waktuMs": 535
   },
   {
     "nomor": 450,
@@ -9590,7 +9590,7 @@
     "metode": "Tunai",
     "kategoriP": "Makan & Minum",
     "kategoriK": "Konsumsi",
-    "waktuMs": 438
+    "waktuMs": 710
   },
   {
     "nomor": 451,
@@ -9611,7 +9611,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 445
+    "waktuMs": 594
   },
   {
     "nomor": 452,
@@ -9632,7 +9632,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 470
+    "waktuMs": 725
   },
   {
     "nomor": 453,
@@ -9653,7 +9653,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 570
+    "waktuMs": 783
   },
   {
     "nomor": 454,
@@ -9674,7 +9674,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 455
+    "waktuMs": 771
   },
   {
     "nomor": 455,
@@ -9695,7 +9695,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 500
+    "waktuMs": 847
   },
   {
     "nomor": 456,
@@ -9716,7 +9716,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 460
+    "waktuMs": 824
   },
   {
     "nomor": 457,
@@ -9737,7 +9737,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 404
+    "waktuMs": 484
   },
   {
     "nomor": 458,
@@ -9758,7 +9758,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 500
+    "waktuMs": 514
   },
   {
     "nomor": 459,
@@ -9779,7 +9779,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 529
+    "waktuMs": 503
   },
   {
     "nomor": 460,
@@ -9800,7 +9800,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 535
+    "waktuMs": 494
   },
   {
     "nomor": 461,
@@ -9821,7 +9821,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 444
+    "waktuMs": 752
   },
   {
     "nomor": 462,
@@ -9842,7 +9842,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 473
+    "waktuMs": 826
   },
   {
     "nomor": 463,
@@ -9863,7 +9863,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 503
+    "waktuMs": 527
   },
   {
     "nomor": 464,
@@ -9884,7 +9884,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 495
+    "waktuMs": 582
   },
   {
     "nomor": 465,
@@ -9905,7 +9905,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 750
+    "waktuMs": 547
   },
   {
     "nomor": 466,
@@ -9926,7 +9926,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 719
+    "waktuMs": 495
   },
   {
     "nomor": 467,
@@ -9947,7 +9947,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 706
+    "waktuMs": 547
   },
   {
     "nomor": 468,
@@ -9968,7 +9968,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 729
+    "waktuMs": 603
   },
   {
     "nomor": 469,
@@ -9989,7 +9989,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 732
+    "waktuMs": 593
   },
   {
     "nomor": 470,
@@ -10010,7 +10010,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 734
+    "waktuMs": 521
   },
   {
     "nomor": 471,
@@ -10031,7 +10031,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 653
+    "waktuMs": 489
   },
   {
     "nomor": 472,
@@ -10052,7 +10052,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 730
+    "waktuMs": 770
   },
   {
     "nomor": 473,
@@ -10073,7 +10073,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 688
+    "waktuMs": 513
   },
   {
     "nomor": 474,
@@ -10094,7 +10094,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 751
+    "waktuMs": 585
   },
   {
     "nomor": 475,
@@ -10115,7 +10115,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 807
+    "waktuMs": 519
   },
   {
     "nomor": 476,
@@ -10136,7 +10136,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 732
+    "waktuMs": 488
   },
   {
     "nomor": 477,
@@ -10157,7 +10157,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 712
+    "waktuMs": 539
   },
   {
     "nomor": 478,
@@ -10178,7 +10178,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 770
+    "waktuMs": 720
   },
   {
     "nomor": 479,
@@ -10199,7 +10199,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 777
+    "waktuMs": 692
   },
   {
     "nomor": 480,
@@ -10220,7 +10220,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 781
+    "waktuMs": 722
   },
   {
     "nomor": 481,
@@ -10241,7 +10241,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 698
+    "waktuMs": 484
   },
   {
     "nomor": 482,
@@ -10262,7 +10262,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 730
+    "waktuMs": 463
   },
   {
     "nomor": 483,
@@ -10283,7 +10283,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 718
+    "waktuMs": 503
   },
   {
     "nomor": 484,
@@ -10304,7 +10304,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 741
+    "waktuMs": 561
   },
   {
     "nomor": 485,
@@ -10325,7 +10325,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 592
+    "waktuMs": 717
   },
   {
     "nomor": 486,
@@ -10346,7 +10346,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 681
+    "waktuMs": 542
   },
   {
     "nomor": 487,
@@ -10367,7 +10367,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 646
+    "waktuMs": 500
   },
   {
     "nomor": 488,
@@ -10388,7 +10388,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 725
+    "waktuMs": 535
   },
   {
     "nomor": 489,
@@ -10409,7 +10409,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 686
+    "waktuMs": 786
   },
   {
     "nomor": 490,
@@ -10430,7 +10430,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 706
+    "waktuMs": 757
   },
   {
     "nomor": 491,
@@ -10451,7 +10451,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 681
+    "waktuMs": 730
   },
   {
     "nomor": 492,
@@ -10472,7 +10472,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 623
+    "waktuMs": 690
   },
   {
     "nomor": 493,
@@ -10493,7 +10493,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 663
+    "waktuMs": 759
   },
   {
     "nomor": 494,
@@ -10514,7 +10514,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 783
+    "waktuMs": 767
   },
   {
     "nomor": 495,
@@ -10535,7 +10535,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 695
+    "waktuMs": 801
   },
   {
     "nomor": 496,
@@ -10556,7 +10556,7 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 743
+    "waktuMs": 794
   },
   {
     "nomor": 497,
@@ -10577,7 +10577,7 @@
     "metode": "Debit",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 623
+    "waktuMs": 638
   },
   {
     "nomor": 498,
@@ -10598,7 +10598,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 699
+    "waktuMs": 558
   },
   {
     "nomor": 499,
@@ -10619,7 +10619,7 @@
     "metode": "Tunai",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 757
+    "waktuMs": 575
   },
   {
     "nomor": 500,
@@ -10640,6 +10640,6 @@
     "metode": "Transfer",
     "kategoriP": "Transportasi",
     "kategoriK": "Transportasi",
-    "waktuMs": 688
+    "waktuMs": 498
   }
 ]
