@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { usePenutupKembali } from "../lib/tombolKembali";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
 import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Lock, KeyRound, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
@@ -198,6 +199,11 @@ export const SayaView: React.FC<SayaViewProps> = ({
   const [modalTotpBuka, setModalTotpBuka] = useState(false);
   const [modalKeluarBuka, setModalKeluarBuka] = useState(false);
   const [totp, setTotp] = useState(() => muatTotp());
+  // Tombol kembali HP: tutup panel menu yang terbuka, lalu dialog di atasnya (yang terakhir dibuka ditutup dulu).
+  usePenutupKembali(appAktif !== null, () => setAppAktif(null));
+  usePenutupKembali(modalAppLockBuka, () => setModalAppLockBuka(false));
+  usePenutupKembali(modalTotpBuka, () => setModalTotpBuka(false));
+  usePenutupKembali(modalKeluarBuka, () => setModalKeluarBuka(false));
   // Menu Saya tetap 2 baris x 4 kolom dengan ukuran ikon standar (pengatur ukuran dihapus atas permintaan pemilik)
   useEffect(() => {
     try {

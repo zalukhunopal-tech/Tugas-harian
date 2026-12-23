@@ -1,10 +1,10 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { AppLockConfig } from "../types";
 
 /**
  * Biometrik (sidik jari / buka wajah):
- * - APK Android: BiometricPrompt bawaan HP lewat plugin @capgo/capacitor-native-biometric. WebView Android tidak
- *   mendukung WebAuthn, jadi sebelum Tahap 6 (Des 2026) pilihan biometrik tidak pernah muncul di APK.
+ * - APK Android: BiometricPrompt bawaan HP lewat plugin sendiri BiometrikKeuangan (android/.../BiometrikKeuanganPlugin.java,
+ *   Tahap 9). WebView Android tidak mendukung WebAuthn; plugin pihak ketiga Tahap 6 membuat aplikasi tampak macet.
  * - Browser/PWA: WebAuthn (kunci platform) seperti sebelumnya.
  */
 export const ID_BIOMETRIK_NATIVE = "native-biometric";
@@ -17,9 +17,23 @@ export function diAplikasiNative(): boolean {
   }
 }
 
-async function pluginBiometrik() {
-  const modul = await import("@capgo/capacitor-native-biometric");
-  return modul.NativeBiometric;
+interface PluginBiometrikKeuangan {
+  tersedia(): Promise<{ tersedia: boolean; kode?: number }>;
+  verifikasi(o: { judul?: string; subjudul?: string; tombolBatal?: string }): Promise<{
+    berhasil: boolean;
+    kode?: number;
+    pesan?: string;
+  }>;
+}
+
+const BiometrikKeuangan = registerPlugin<PluginBiometrikKeuangan>("BiometrikKeuangan");
+
+function pluginNativeAda(): boolean {
+  try {
+    return Capacitor.isPluginAvailable("BiometrikKeuangan");
+  } catch {
+    return false;
+  }
 }
 
 /** Batas tunggu dialog biometrik; lewat dari ini dianggap gagal supaya layar kunci tidak tertahan. */
@@ -46,18 +60,16 @@ async function verifikasiNative(judul: string): Promise<boolean> {
 }
 
 async function verifikasiNativeTanpaBatas(judul: string): Promise<boolean> {
+  if (!pluginNativeAda()) return false;
   try {
-    const plugin = await pluginBiometrik();
-    const ada = await plugin.isAvailable();
-    if (!ada?.isAvailable) return false;
-    await plugin.verifyIdentity({
-      reason: "Buka Catatan Keuangan",
-      title: judul,
-      subtitle: "Gunakan sidik jari atau wajah",
-      negativeButtonText: "Pakai PIN",
-      maxAttempts: 5,
+    const ada = await BiometrikKeuangan.tersedia();
+    if (!ada?.tersedia) return false;
+    const hasil = await BiometrikKeuangan.verifikasi({
+      judul,
+      subjudul: "Gunakan sidik jari atau wajah",
+      tombolBatal: "Pakai PIN",
     });
-    return true;
+    return Boolean(hasil?.berhasil);
   } catch (err) {
     console.warn("Verifikasi biometrik bawaan HP gagal atau dibatalkan:", err);
     return false;
@@ -107,9 +119,9 @@ export async function verifyPin(pin: string, config: AppLockConfig): Promise<boo
 export async function isWebAuthnSupported(): Promise<boolean> {
   if (diAplikasiNative()) {
     try {
-      const plugin = await pluginBiometrik();
-      const hasil = await plugin.isAvailable();
-      return Boolean(hasil?.isAvailable);
+      if (!pluginNativeAda()) return false;
+      const hasil = await BiometrikKeuangan.tersedia();
+      return Boolean(hasil?.tersedia);
     } catch {
       return false;
     }
