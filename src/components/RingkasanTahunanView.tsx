@@ -5,6 +5,7 @@ import { Nominal, TeksLayar } from "./TeksLayar";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
 import { Scale } from "lucide-react";
+import { useResetKetukLuar } from "../lib/resetKetukLuar";
 
 interface RingkasanTahunanViewProps {
   transaksi: Transaksi[];
@@ -37,6 +38,8 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
 
   const [tabKategori, setTabKategori] = useState<"pengeluaran" | "pemasukan">("pengeluaran");
   const [filterDana, setFilterDana] = useState<"Semua" | "Dana Pribadi" | "Dana Kegiatan">("Semua");
+  // Tahap 19: ketuk di luar kotak dana = kembali ke Semua Dana (Default); tombol Reset dihapus.
+  useResetKetukLuar(filterDana !== "Semua", () => setFilterDana("Semua"));
 
   // Daftar tahun yang ada pada catatan transaksi
   const daftarTahunTersedia = useMemo(() => {
@@ -236,23 +239,13 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
             <span className="dana-status-text">
               {filterDana === "Semua" ? "Semua Dana (Default)" : filterDana}
             </span>
-            {filterDana !== "Semua" && (
-              <button
-                type="button"
-                className="dana-reset-link"
-                onClick={() => setFilterDana("Semua")}
-                title="Kembali ke Semua Dana (Default)"
-              >
-                <Simbol e="✕" /> Reset
-              </button>
-            )}
           </div>
           <div className="dana-filter-dua-pilihan" role="group" aria-label="Filter Kategori Dana Tahunan">
             <button
               type="button"
               className={`dana-filter-chip ${filterDana === "Dana Kegiatan" ? "aktif" : ""}`}
               onClick={() => setFilterDana(filterDana === "Dana Kegiatan" ? "Semua" : "Dana Kegiatan")}
-              title={filterDana === "Dana Kegiatan" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Kegiatan"}
+              title="Filter Dana Kegiatan"
             >
               <Simbol e="💼" /> Dana Kegiatan
             </button>
@@ -260,7 +253,7 @@ export const RingkasanTahunanView: React.FC<RingkasanTahunanViewProps> = ({
               type="button"
               className={`dana-filter-chip ${filterDana === "Dana Pribadi" ? "aktif" : ""}`}
               onClick={() => setFilterDana(filterDana === "Dana Pribadi" ? "Semua" : "Dana Pribadi")}
-              title={filterDana === "Dana Pribadi" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Pribadi"}
+              title="Filter Dana Pribadi"
             >
               <Simbol e="👤" /> Dana Pribadi
             </button>

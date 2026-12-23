@@ -198,19 +198,19 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
       {/* Kartu Ringkasan Atas (Solid, Proporsional, 0 Simbol) */}
       <div className="riwayat-ringkas-grid">
         <div className="card riwayat-stat-card riwayat-stat-card--keluar">
-          <div className="riwayat-stat-label">Total Utang Saya</div>
+          <div className="riwayat-stat-label">Total Utang</div>
           <div className="riwayat-stat-nilai is-keluar">{formatRupiah(ringkasan.totalUtangSisa)}</div>
           <div className="riwayat-stat-ket">Kewajiban dikembalikan</div>
         </div>
 
         <div className="card riwayat-stat-card riwayat-stat-card--masuk">
-          <div className="riwayat-stat-label">Total Piutang Saya</div>
+          <div className="riwayat-stat-label">Total Piutang</div>
           <div className="riwayat-stat-nilai is-masuk">{formatRupiah(ringkasan.totalPiutangSisa)}</div>
           <div className="riwayat-stat-ket">Tagihan ke orang lain</div>
         </div>
 
         <div className={`card riwayat-stat-card ${ringkasan.jumlahJatuhTempo > 0 ? "riwayat-stat-card--bahaya" : ""}`}>
-          <div className="riwayat-stat-label">Lewat Jatuh Tempo</div>
+          <div className="riwayat-stat-label">Jatuh Tempo</div>
           <div className={`riwayat-stat-nilai ${ringkasan.jumlahJatuhTempo > 0 ? "is-keluar" : ""}`}>
             {ringkasan.jumlahJatuhTempo} Catatan
           </div>
