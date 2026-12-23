@@ -3,6 +3,7 @@ package id.zalukhu.catatankeuangan;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -13,9 +14,23 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PembaruanKeuanganPlugin.class);
         // Login Google Drive native APK (browser sistem + deep-link state) dan umpan balik getar native
         registerPlugin(GoogleAuthAndroidPlugin.class);
+        // Sidik jari / buka wajah bawaan Android untuk layar kunci, dan navigasi tombol kembali
+        registerPlugin(BiometrikKeuanganPlugin.class);
+        registerPlugin(NavigasiKeuanganPlugin.class);
         PembaruanKeuanganPlugin.periksaSebelumMuat(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // Tombol kembali diteruskan ke halaman: halaman menutup layar terakhir, lalu menanyakan "Keluar dari aplikasi?"
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() != null) {
+                    getBridge().triggerWindowJSEvent("tombolKembaliAndroid");
+                } else {
+                    finish();
+                }
+            }
+        });
         if (GoogleAuthAndroidPlugin.tanganiCallback(getIntent())) {
             setIntent(new Intent());
         }
