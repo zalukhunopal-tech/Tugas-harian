@@ -245,6 +245,8 @@ export interface TransaksiBerulang {
   jenis: JenisTransaksi;
   dana: NamaDana;
   jumlah: number;
+  /** Tahap 24: jumlahnya berubah tiap periode (mis. listrik); diisi saat dicatat, jumlah disimpan 0. */
+  jumlahBervariasi?: boolean;
   kategori: string;
   metode: string;
   kaitan: string;

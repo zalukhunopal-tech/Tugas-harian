@@ -408,11 +408,12 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 <span className="rutin-banner__daftar">
                   {rutinBelumDicatat
                     .slice(0, 3)
-                    .map((r) => `${r.nama} (${formatRupiah(r.jumlah)})`)
+                    .map((r) => `${r.nama} (${r.jumlahBervariasi ? "isi jumlahnya di menu Rutin" : formatRupiah(r.jumlah)})`)
                     .join(", ")}
                   {rutinBelumDicatat.length > 3 ? `, dan ${rutinBelumDicatat.length - 3} lainnya` : ""}
                 </span>
               </div>
+              {rutinBelumDicatat.some((r) => !r.jumlahBervariasi) && (
               <button
                 type="button"
                 className="btn-primary rutin-banner__aksi"
@@ -424,6 +425,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               >
                 Catat sekarang
               </button>
+              )}
             </section>
           )}
 

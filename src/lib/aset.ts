@@ -491,3 +491,18 @@ export function hargaBasi(harga?: DataHarga, kini: number = Date.now(), interval
   const t = waktuMs(harga?.waktu);
   return !t || kini - t > intervalMenit * 60 * 1000;
 }
+
+/**
+ * Tahap 24: baris kedua daftar aset, yaitu jumlah yang dimiliki (bukan rumus nilai).
+ * Emas dalam gram, kripto dalam koin; JHT dan investasi tidak punya satuan, jadi iuran per bulan atau modal.
+ */
+export function jumlahDimiliki(a: AsetItem, kini: Date = new Date()): string {
+  if (a.jenis === "emas") return `${formatGram(Number(a.gram) || 0)} gr`;
+  if (a.jenis === "crypto") {
+    const simbol = (a.simbol || a.koin || "").toUpperCase();
+    return `${formatKoin(Number(a.jumlah) || 0)}${simbol ? ` ${simbol}` : ""}`;
+  }
+  if (a.jenis === "jmo") return `iuran ${formatRupiah(proyeksiJmo(a, kini).iuranBulanan)}/bln`;
+  if (a.jenis === "investasi") return `modal ${formatRupiah(Number(a.modal) || 0)}`;
+  return "";
+}
