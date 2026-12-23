@@ -23,6 +23,7 @@ import { hitungTotalHarian } from "../lib/totalHarian";
 import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { formatUangPreferensi, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { useLencanaBaru } from "../lib/lencanaDilihat";
 
 interface RiwayatViewProps {
   transaksi: Transaksi[];
@@ -285,23 +286,29 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   const labelBulanLalu = `${namaBulanPendek.format(tglBulanLalu)} ${tglBulanLalu.getFullYear()}`;
 
   // Hitungan notifikasi sudut kanan atas untuk Utang & Piutang
-  const { jumlahOverdueUtang, jumlahAktifUtang } = useMemo(() => {
+  const { jumlahOverdueUtang, kunciUtang } = useMemo(() => {
     const today = hariIni();
     let overdue = 0;
     let aktif = 0;
+    const kunci: string[] = [];
     for (const item of daftarUtangPiutang || []) {
       const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
       const sisa = Math.max(0, item.jumlah - totalCicilan);
       if (sisa > 0) {
         aktif++;
-        if (item.jatuhTempo < today) overdue++;
+        const lewat = item.jatuhTempo < today;
+        if (lewat) overdue++;
+        // Catatan yang baru lewat jatuh tempo dihitung sebagai notifikasi baru
+        kunci.push(`${item.id}:${lewat ? "lewat" : "aktif"}`);
       }
     }
-    return { jumlahOverdueUtang: overdue, jumlahAktifUtang: aktif };
+    return { jumlahOverdueUtang: overdue, jumlahAktifUtang: aktif, kunciUtang: kunci };
   }, [daftarUtangPiutang]);
 
-  const badgeUtang = jumlahOverdueUtang > 0 ? jumlahOverdueUtang : jumlahAktifUtang;
-  const badgeTarget = daftarTargetTabungan.length;
+  // Lencana hilang setelah tabnya dibuka; muncul lagi hanya untuk catatan atau target baru (permintaan pemilik, Des 2026).
+  const kunciTarget = useMemo(() => daftarTargetTabungan.map((t) => t.id), [daftarTargetTabungan]);
+  const badgeUtang = useLencanaBaru("riwayat-utang", kunciUtang, subTab === "utang_piutang");
+  const badgeTarget = useLencanaBaru("riwayat-target", kunciTarget, subTab === "target_tabungan");
 
   const formatNominalBertanda = (nominal: number, jenis: "pemasukan" | "pengeluaran") => {
     const nilai = jenis === "pemasukan" ? Math.abs(nominal) : -Math.abs(nominal);
@@ -341,7 +348,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           {badgeUtang > 0 && (
             <span
               className={`tab-badge-corner ${jumlahOverdueUtang > 0 ? "tab-badge-corner--danger" : "tab-badge-corner--info"}`}
-              aria-label={jumlahOverdueUtang > 0 ? `${jumlahOverdueUtang} lewat jatuh tempo` : `${badgeUtang} catatan aktif`}
+              aria-label={`${badgeUtang} catatan utang piutang baru`}
             >
               {badgeUtang}
             </span>
@@ -361,7 +368,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           {badgeTarget > 0 && (
             <span
               className="tab-badge-corner tab-badge-corner--pink"
-              aria-label={`${badgeTarget} target tabungan`}
+              aria-label={`${badgeTarget} target tabungan baru`}
             >
               {badgeTarget}
             </span>

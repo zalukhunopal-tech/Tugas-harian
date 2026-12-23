@@ -13124,3 +13124,51 @@ details.bagian-lipat.pengaturan-subblok {
     height: 25px;
   }
 }
+
+/* ==========================================================================
+   TAHAP 5 (Des 2026): langkah 1–6 tanpa garis, satu panah di bagian lipat, PIN diam di tempat, tanpa zoom cubit
+   ========================================================================== */
+/* Langkah pengisian: garis penghubung dihapus; langkah yang sedang dibuka diberi warna penuh */
+.bertahap-langkah li::before,
+.bertahap-langkah li:not(:first-child)::before {
+  content: none !important;
+  display: none !important;
+}
+.bertahap-langkah li[data-status="aktif"] .bertahap-langkah__nomor {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+.bertahap-langkah li[data-status="selesai"] .bertahap-langkah__nomor {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Bagian lipat di dalam panel menu (.folder) memakai panah ke bawahnya sendiri; panah samping dari gaya folder dibuang */
+.folder details.bagian-lipat > summary::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Dialog PIN: tempat pesan galat dan tombol Buka kunci selalu ada, jadi kotak tidak bergeser saat angka diisi */
+.app-lock-pesan-slot {
+  min-height: 36px;
+  margin: 2px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-lock-pesan-slot .app-lock-error {
+  margin: 0;
+}
+.app-lock-aksi-btn[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+/* Layar tidak bisa diperbesar dengan cubitan atau ketuk dua kali */
+html,
+body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

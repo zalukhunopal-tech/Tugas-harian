@@ -23,6 +23,19 @@ if (!modeJembatanApk) {
   mulaiPembaruanOtomatis();
 }
 
+// Layar tidak bisa diperbesar dengan cubitan (permintaan pemilik, Des 2026). Meta viewport sudah menolak zoom di Android;
+// Safari iOS mengabaikannya, jadi gerakan cubit dan dua jari ditolak di sini.
+const tolakZoom = (e: Event) => e.preventDefault();
+document.addEventListener("gesturestart", tolakZoom, { passive: false });
+document.addEventListener("gesturechange", tolakZoom, { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e: TouchEvent) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false }
+);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>{modeJembatanApk ? <LayarAuthApk /> : <App />}</StrictMode>
 );

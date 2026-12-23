@@ -20,7 +20,7 @@ type Saringan = "semua" | "perhatian" | "habis-pakai" | "aset";
 
 const SARINGAN: Array<{ id: Saringan; label: string }> = [
   { id: "semua", label: "Semua" },
-  { id: "perhatian", label: `Perlu perhatian` },
+  { id: "perhatian", label: `Perhatian` },
   { id: "habis-pakai", label: "Habis pakai" },
   { id: "aset", label: "Aset" },
 ];
@@ -92,7 +92,7 @@ export const DepresiasiAsetView: React.FC<DepresiasiAsetViewProps> = ({ daftar, 
           <small className="dep-stat__sub">Susut {formatRupiah(Math.round(ringkasan.susut))}</small>
         </div>
         <div className="dep-stat" data-peringatan={ringkasan.perhatian > 0 ? "ya" : "tidak"}>
-          <span className="dep-stat__label">Perlu perhatian</span>
+          <span className="dep-stat__label">Perhatian</span>
           <strong className="dep-stat__nilai" data-testid="dep-perhatian">
             {ringkasan.perhatian}
           </strong>

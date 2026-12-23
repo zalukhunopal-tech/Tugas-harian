@@ -165,49 +165,51 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
   return (
     <div className="target-tabungan-container">
-      {/* Kartu Ringkasan Global (0 Simbol, 100% Solid) */}
-      <div className="riwayat-ringkas-grid">
-        <div className="card riwayat-stat-card riwayat-stat-card--masuk">
-          <div className="riwayat-stat-label">Total Terkumpul</div>
-          <div className="riwayat-stat-nilai is-masuk">{formatRupiah(ringkasan.totalTerkumpul)}</div>
-          <div className="riwayat-stat-ket">Dari kategori "Tabungan"</div>
-        </div>
+      {/* Ringkasan dan kotak Daftar Sasaran Tabungan baru muncul setelah ada target (permintaan pemilik, Des 2026) */}
+      {daftarTarget.length > 0 && (
+        <>
+        {/* Kartu Ringkasan Global (0 Simbol, 100% Solid) */}
+        <div className="riwayat-ringkas-grid">
+          <div className="card riwayat-stat-card riwayat-stat-card--masuk">
+            <div className="riwayat-stat-label">Total Terkumpul</div>
+            <div className="riwayat-stat-nilai is-masuk">{formatRupiah(ringkasan.totalTerkumpul)}</div>
+            <div className="riwayat-stat-ket">Dari kategori "Tabungan"</div>
+          </div>
 
-        <div className="card riwayat-stat-card riwayat-stat-card--pribadi">
-          <div className="riwayat-stat-label">Total Sasaran</div>
-          <div className="riwayat-stat-nilai">{formatRupiah(ringkasan.totalTarget)}</div>
-          <div className="riwayat-stat-ket">{daftarTarget.length} sasaran aktif</div>
-        </div>
+          <div className="card riwayat-stat-card riwayat-stat-card--pribadi">
+            <div className="riwayat-stat-label">Total Sasaran</div>
+            <div className="riwayat-stat-nilai">{formatRupiah(ringkasan.totalTarget)}</div>
+            <div className="riwayat-stat-ket">{daftarTarget.length} sasaran aktif</div>
+          </div>
 
-        <div className="card riwayat-stat-card riwayat-stat-card--pink">
-          <div className="riwayat-stat-label">Capaian Global</div>
-          <div className="riwayat-stat-nilai">{ringkasan.persenGlobal}% Terpenuhi</div>
-          <div className="riwayat-stat-ket">
-            {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai
+          <div className="card riwayat-stat-card riwayat-stat-card--pink">
+            <div className="riwayat-stat-label">Capaian Global</div>
+            <div className="riwayat-stat-nilai">{ringkasan.persenGlobal}% Terpenuhi</div>
+            <div className="riwayat-stat-ket">
+              {ringkasan.tercapaiCount} dari {daftarTarget.length} target tercapai
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Baris Tombol Buat Target Baru (0 Simbol) */}
-      <div className="card riwayat-aksi-bar">
-        <div>
-          <h3 className="target-header-judul">Daftar Sasaran Tabungan</h3>
-          <p className="help target-header-sub">
-            Otomatis terisi dari transaksi berkategori <strong>"Tabungan"</strong>.
-          </p>
+        {/* Baris Tombol Buat Target Baru (0 Simbol) */}
+        <div className="card riwayat-aksi-bar">
+          <div>
+            <h3 className="target-header-judul">Daftar Sasaran Tabungan</h3>
+            <p className="help target-header-sub">
+              Otomatis terisi dari transaksi berkategori <strong>"Tabungan"</strong>.
+            </p>
+          </div>
+          <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+            Target Baru
+          </button>
         </div>
-        <button type="button" className="btn-primary" onClick={handleBukaTambah}>
-          Target Baru
-        </button>
-      </div>
+        </>
+      )}
 
       {/* Daftar Kartu Target Tabungan */}
       {daftarDenganProgres.length === 0 ? (
         <div className="card riwayat-kosong-card">
-          <h3>Belum Ada Target Tabungan</h3>
-          <p className="help">
-            Tentukan tujuan tabungan Anda (misal: Dana Darurat, Rumah, Kendaraan, atau Pendidikan) dan pantau progresnya otomatis.
-          </p>
+          <h3>Belum ada target tabungan</h3>
           <div className="riwayat-kosong-aksi">
             <button type="button" className="btn-primary" onClick={handleBukaTambah}>
               Buat Target Pertama
