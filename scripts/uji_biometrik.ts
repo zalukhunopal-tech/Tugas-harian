@@ -3,7 +3,7 @@
  * dan kunci yang diaktifkan di APK tidak membuka aplikasi di browser (kembali ke PIN).
  * Jalankan: npx tsx scripts/uji_biometrik.ts
  */
-import { ID_BIOMETRIK_NATIVE, authenticateBiometric, isWebAuthnSupported, registerBiometric } from "../src/lib/appLock";
+import { ID_BIOMETRIK_NATIVE, authenticateBiometric, denganBatasWaktu, isWebAuthnSupported, registerBiometric } from "../src/lib/appLock";
 
 function pastikan(kondisi: boolean, pesan: string) {
   if (!kondisi) {
@@ -16,4 +16,8 @@ function pastikan(kondisi: boolean, pesan: string) {
 pastikan((await isWebAuthnSupported()) === false, "tanpa WebAuthn dan bukan APK: biometrik tidak tersedia");
 pastikan((await registerBiometric()) === null, "tanpa WebAuthn: pendaftaran tidak menghasilkan kunci");
 pastikan((await authenticateBiometric(ID_BIOMETRIK_NATIVE)) === false, "kunci dari APK di browser: kembali ke PIN");
+const tidakPernahMenjawab = new Promise<boolean>(() => undefined);
+pastikan((await denganBatasWaktu(tidakPernahMenjawab, 50, false)) === false, "dialog yang tidak menjawab dianggap gagal setelah batas waktu");
+pastikan((await denganBatasWaktu(Promise.resolve(true), 50, false)) === true, "dialog yang berhasil tetap berhasil");
+pastikan((await denganBatasWaktu(Promise.reject(new Error("batal")), 50, false)) === false, "dialog yang dibatalkan dianggap gagal");
 console.log("SEMUA UJI BIOMETRIK LULUS");

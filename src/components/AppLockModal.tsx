@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { AppLockConfig, KarakterId } from "../types";
-import { verifyPin, authenticateBiometric } from "../lib/appLock";
+import { verifyPin, authenticateBiometric, diAplikasiNative } from "../lib/appLock";
 import { muatTotp, perluKodeTotp, periksaDanCatatTotp, sisaDetikKunci } from "../lib/totp";
 import { ambilInisialNama } from "../lib/fotoProfil";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
@@ -24,6 +24,8 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
   const [pin, setPin] = useState<string>("");
   const [errorPesan, setErrorPesan] = useState<string>("");
   const [memverifikasi, setMemverifikasi] = useState<boolean>(false);
+  // Biometrik berjalan terpisah dari PIN: kalau dialog sidik jari tidak muncul atau tidak menjawab, PIN tetap bisa dipakai.
+  const [biometrikBerjalan, setBiometrikBerjalan] = useState<boolean>(false);
   const [goyang, setGoyang] = useState<boolean>(false);
   const [fotoGagal, setFotoGagal] = useState<boolean>(false);
   // Langkah kedua (Google Authenticator) hanya bila diaktifkan dan masa percaya perangkat sudah habis.
@@ -48,32 +50,34 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
   }, [onUnlock]);
 
   const handleCobaBiometrik = useCallback(async () => {
-    if (!config.webAuthnEnabled) return;
-    setMemverifikasi(true);
+    if (!config.webAuthnEnabled || biometrikBerjalan) return;
+    setBiometrikBerjalan(true);
     setErrorPesan("");
     try {
       const berhasil = await authenticateBiometric(config.credentialId);
       if (berhasil) {
         lanjutSetelahFaktorPertama();
       } else {
-        setErrorPesan("Verifikasi biometrik tidak berhasil. Silakan gunakan PIN.");
+        setErrorPesan("Sidik jari tidak berhasil. Silakan pakai PIN.");
       }
     } catch {
-      setErrorPesan("Verifikasi biometrik gagal.");
+      setErrorPesan("Sidik jari gagal. Silakan pakai PIN.");
     } finally {
-      setMemverifikasi(false);
+      setBiometrikBerjalan(false);
     }
-  }, [config.credentialId, config.webAuthnEnabled, lanjutSetelahFaktorPertama]);
+  }, [biometrikBerjalan, config.credentialId, config.webAuthnEnabled, lanjutSetelahFaktorPertama]);
 
-  // Otomatis buka prompt biometrik saat lock screen pertama kali muncul jika diaktifkan
+  // Di browser, dialog biometrik dibuka otomatis sekali saat layar kunci muncul. Di APK hanya saat tombolnya diketuk,
+  // supaya layar kunci tidak pernah tertahan oleh dialog sidik jari bawaan HP (Des 2026: layar macet di "Memeriksa…").
+  const [sudahCobaOtomatis, setSudahCobaOtomatis] = useState(false);
   useEffect(() => {
-    if (config.webAuthnEnabled && tahap === "pin") {
-      const timer = setTimeout(() => {
-        void handleCobaBiometrik();
-      }, 350);
-      return () => clearTimeout(timer);
-    }
-  }, [config.webAuthnEnabled, handleCobaBiometrik, tahap]);
+    if (!config.webAuthnEnabled || tahap !== "pin" || sudahCobaOtomatis || diAplikasiNative()) return;
+    const timer = setTimeout(() => {
+      setSudahCobaOtomatis(true);
+      void handleCobaBiometrik();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [config.webAuthnEnabled, handleCobaBiometrik, tahap, sudahCobaOtomatis]);
 
   const prosesVerifikasiPin = useCallback(
     async (pinInput: string) => {
@@ -374,10 +378,10 @@ export const AppLockModal: React.FC<AppLockModalProps> = ({
                 type="button"
                 className="btn-secondary app-lock-aksi-btn"
                 onClick={() => void handleCobaBiometrik()}
-                disabled={memverifikasi}
+                disabled={memverifikasi || biometrikBerjalan}
               >
                 <Fingerprint size={17} strokeWidth={2.5} aria-hidden="true" />
-                <span>Gunakan Sidik Jari / Face ID</span>
+                <span>{biometrikBerjalan ? "Menunggu sidik jari…" : "Gunakan Sidik Jari / Wajah"}</span>
               </button>
             )}
           </>
