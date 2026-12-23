@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useLencanaBaru } from "../lib/lencanaDilihat";
 import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Lock, KeyRound, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
 import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
@@ -412,7 +413,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
     </>
   );
 
-  const jumlahPerhatian = itemPerluPeringatan(daftarPenyusutan, hariIni()).length;
+  const kunciPerhatian = itemPerluPeringatan(daftarPenyusutan, hariIni()).map(({ item }) => item.id);
+  const jumlahPerhatian = kunciPerhatian.length;
+  // Angka di ubin Depresiasi (dan kartu peringatan di Riwayat) hilang setelah Depresiasi dibuka; muncul lagi untuk barang baru.
+  const perhatianBaru = useLencanaBaru("depresiasi", kunciPerhatian, appAktif === "depresiasi");
   const labelModeSingkat =
     pref.modeTampilan === "siang"
       ? teks("mode_siang", pref.bahasa)
@@ -463,8 +467,8 @@ export const SayaView: React.FC<SayaViewProps> = ({
             : "umur barang",
       ikon: TrendingDown,
       warna: ["#FFD43B", "#FFD43B"],
-      titik: jumlahPerhatian > 0 ? "perhatian" : undefined,
-      angka: jumlahPerhatian > 0 ? jumlahPerhatian : undefined,
+      titik: perhatianBaru > 0 ? "perhatian" : undefined,
+      angka: perhatianBaru > 0 ? perhatianBaru : undefined,
     },
     {
       id: "keluarga",

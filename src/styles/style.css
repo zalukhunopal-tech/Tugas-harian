@@ -13206,3 +13206,47 @@ body {
 .sinkron-akses-penuh .help {
   margin: 6px 0 0;
 }
+
+/* ==========================================================================
+   TAHAP 8 (Des 2026): daftar pilihan lepas (di <body>, posisi tetap) supaya tidak terpotong kotak mana pun
+   ========================================================================== */
+.pilihan-neo__menu--lepas {
+  box-sizing: border-box;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: var(--surface, #ffffff);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pilihan-neo__menu--lepas .pilihan-neo__opsi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.pilihan-neo__menu--lepas .pilihan-neo__opsi.is-active {
+  font-weight: 800;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.umur-banner__buka {
+  display: block;
+  width: 100%;
+  margin: 8px 0 6px;
+}

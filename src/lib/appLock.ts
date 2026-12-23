@@ -142,7 +142,7 @@ export async function registerBiometric(username: string = "Pengguna"): Promise<
     const userId = new Uint8Array(16);
     crypto.getRandomValues(userId);
 
-    const credential = (await navigator.credentials.create({
+    const credential = (await denganBatasWaktu(navigator.credentials.create({
       publicKey: {
         challenge,
         rp: {
@@ -165,7 +165,7 @@ export async function registerBiometric(username: string = "Pengguna"): Promise<
         timeout: 60000,
         attestation: "none",
       },
-    })) as PublicKeyCredential | null;
+    }), BATAS_TUNGGU_BIOMETRIK_MS, null)) as PublicKeyCredential | null;
 
     if (credential && credential.id) {
       return credential.id;
@@ -224,5 +224,35 @@ export async function authenticateBiometric(credentialId?: string): Promise<bool
   } catch (err: any) {
     console.warn("Verifikasi Biometrik WebAuthn gagal atau dibatalkan:", err);
     return false;
+  }
+}
+
+/**
+ * PIN sekali per perangkat (permintaan pemilik, Des 2026): setelah layar kunci dibuka sekali di perangkat ini,
+ * aplikasi tidak meminta PIN lagi sampai pengguna keluar dari akun atau aplikasi dipasang ulang (penyimpanan terhapus).
+ */
+export const KEY_KUNCI_TERBUKA_PERANGKAT = "keuangan-kunci-terbuka-perangkat";
+
+export function sudahTerbukaDiPerangkat(): boolean {
+  try {
+    return localStorage.getItem(KEY_KUNCI_TERBUKA_PERANGKAT) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function tandaiTerbukaDiPerangkat(): void {
+  try {
+    localStorage.setItem(KEY_KUNCI_TERBUKA_PERANGKAT, "1");
+  } catch {
+    // penyimpanan tidak tersedia: PIN diminta lagi saat aplikasi dibuka berikutnya
+  }
+}
+
+export function lupakanTerbukaDiPerangkat(): void {
+  try {
+    localStorage.removeItem(KEY_KUNCI_TERBUKA_PERANGKAT);
+  } catch {
+    // abaikan
   }
 }
