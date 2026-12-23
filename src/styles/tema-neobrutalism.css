@@ -4336,3 +4336,11 @@ html[data-tema="neobrutalism"] .topbar-saran-lencana {
   box-shadow: none;
   line-height: 14px;
 }
+
+/* TAHAP 11 (Des 2026): tombol keluar Titik Tapak merah */
+html[data-tema="neobrutalism"] .akun-tombol-keluar {
+  color: var(--danger) !important;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important;
+  border: 3px solid var(--danger) !important;
+  box-shadow: 4px 4px 0 var(--danger) !important;
+}
