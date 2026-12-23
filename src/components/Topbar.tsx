@@ -23,6 +23,9 @@ interface TopbarProps {
   memuatDrive?: boolean;
   profilPengguna?: ProfilTopbar;
   onBukaAkun?: () => void;
+  /** Tahap 10: ketuk ikon profil membuka saran keuangan; angka saran yang belum dilihat tampil di sudut ikon. */
+  onBukaSaran?: () => void;
+  jumlahSaranBaru?: number;
   preferensi?: PreferensiAplikasi;
 }
 
@@ -33,6 +36,8 @@ export const Topbar: React.FC<TopbarProps> = ({
   transaksi,
   profilPengguna,
   onBukaAkun,
+  onBukaSaran,
+  jumlahSaranBaru = 0,
   preferensi,
 }) => {
   const pref = preferensi ?? muatPreferensiAplikasi();
@@ -80,12 +85,22 @@ export const Topbar: React.FC<TopbarProps> = ({
             className="topbar-profil-btn"
             onClick={() => {
               mainkanUmpanBalik("ketuk");
-              onBukaAkun?.();
+              if (onBukaSaran) onBukaSaran();
+              else onBukaAkun?.();
             }}
-            aria-label={`Buka menu akun ${profilPengguna.nama}`}
-            title="Buka menu Akun & ganti foto profil"
+            aria-label={
+              onBukaSaran
+                ? `Saran keuangan untuk ${profilPengguna.nama}${jumlahSaranBaru > 0 ? `, ${jumlahSaranBaru} saran baru` : ""}`
+                : `Buka menu akun ${profilPengguna.nama}`
+            }
+            title={onBukaSaran ? "Saran keuangan" : "Buka menu Akun & ganti foto profil"}
           >
             <span className="topbar-profil-avatar" aria-hidden="true">
+              {jumlahSaranBaru > 0 && (
+                <span className="topbar-saran-lencana" data-testid="lencana-saran">
+                  {jumlahSaranBaru > 9 ? "9+" : jumlahSaranBaru}
+                </span>
+              )}
               {fotoValid && profilPengguna.foto ? (
                 <img
                   src={profilPengguna.foto}

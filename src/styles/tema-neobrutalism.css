@@ -4307,3 +4307,24 @@ html[data-tema="neobrutalism"] .sinkron-akses-penuh {
   box-shadow: var(--nb-shadow-xs);
   background: var(--surface) !important;
 }
+
+/* TAHAP 10 (Des 2026): saran keuangan */
+html[data-tema="neobrutalism"] .saran-dialog {
+  border: 3px solid var(--nb-ink) !important;
+  box-shadow: 6px 6px 0 var(--nb-shadow-color) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+}
+html[data-tema="neobrutalism"] .saran-item {
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] .saran-tingkat,
+html[data-tema="neobrutalism"] .saran-baru {
+  border: 1.5px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .topbar-saran-lencana {
+  border: 2px solid var(--nb-ink);
+  box-shadow: none;
+  line-height: 14px;
+}
