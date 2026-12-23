@@ -157,7 +157,6 @@ export const AkunView: React.FC<Props> = ({
           <div className="akun-identitas">
             <strong>{namaTampil}</strong>
             <span>{emailTampil}</span>
-            {akun?.organisasi && <span className="akun-identitas__org">{akun.organisasi}</span>}
           </div>
         </div>
 

@@ -13844,3 +13844,34 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   color: var(--muted);
   letter-spacing: 0.04em;
 }
+
+/* TAHAP 18 (Des 2026): kartu Depresiasi - tanggal beli di kanan nama (kotak miring neo-brutalism), Sisa umur pakai selebar kartu */
+.umur-kartu__kepala {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.umur-kartu__kepala .umur-kartu__nama {
+  flex: 1;
+  min-width: 0;
+}
+.umur-kartu__tanggal {
+  flex-shrink: 0;
+  display: inline-block;
+  transform: rotate(-4deg);
+  padding: 3px 9px;
+  border: 2px solid #141414;
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 #141414;
+  background: #fff3c4;
+  color: #141414;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  margin-right: 3px;
+}
+.umur-kartu > .umur-lencana {
+  align-self: flex-start;
+}
+.umur-metrik > .umur-metrik__lebar {
+  grid-column: 1 / -1;
+}
