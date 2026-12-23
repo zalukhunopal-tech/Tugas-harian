@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from "react";
 import { Transaksi, NamaDana, ItemHutangPiutang, ItemPenyusutan, TargetTabunganItem, TransaksiBerulang } from "../types";
 import { BannerUmurBarang, LencanaUmur } from "./UmurBarangUI";
-import { hitungPenyusutan } from "../lib/penyusutan";
+import { hitungPenyusutan, itemPerluPeringatan } from "../lib/penyusutan";
 import {
   formatRupiah,
   formatAngka,
@@ -306,6 +306,12 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   }, [daftarUtangPiutang]);
 
   // Lencana hilang setelah tabnya dibuka; muncul lagi hanya untuk catatan atau target baru (permintaan pemilik, Des 2026).
+  // Kartu peringatan depresiasi hanya tampil untuk barang yang belum dilihat di menu Depresiasi.
+  const kunciDepresiasi = useMemo(
+    () => itemPerluPeringatan(daftarPenyusutan, hariIni()).map(({ item }) => item.id),
+    [daftarPenyusutan]
+  );
+  const depresiasiBaru = useLencanaBaru("depresiasi", kunciDepresiasi, false);
   const kunciTarget = useMemo(() => daftarTargetTabungan.map((t) => t.id), [daftarTargetTabungan]);
   const badgeUtang = useLencanaBaru("riwayat-utang", kunciUtang, subTab === "utang_piutang");
   const badgeTarget = useLencanaBaru("riwayat-target", kunciTarget, subTab === "target_tabungan");
@@ -392,7 +398,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
         />
       ) : (
         <>
-          <BannerUmurBarang daftar={daftarPenyusutan} onBuka={onBukaUmurBarang} tanpaSimbol />
+          {depresiasiBaru > 0 && <BannerUmurBarang daftar={daftarPenyusutan} onBuka={onBukaUmurBarang} tanpaSimbol />}
           {rutinBelumDicatat.length > 0 && onTerapkanRutin && (
             <section className="rutin-banner no-print" role="status" aria-label="Transaksi rutin belum dicatat" data-testid="banner-rutin">
               <div className="rutin-banner__isi">
@@ -696,7 +702,8 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             )}
           </section>
 
-          {/* Anggaran Harian Meter (0 Simbol + Stempel HEMAT!) */}
+          {/* Anggaran Harian Meter: hanya tampil bila anggaran sudah diisi di Grafik (Des 2026: kotak "belum diatur" dihapus) */}
+          {anggaran > 0 && (
           <div className="budget" id="kartu-anggaran">
             <div className="budget-row">
               <span className="budget-judul">Anggaran pengeluaran hari ini</span>
@@ -736,6 +743,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               </div>
             )}
           </div>
+          )}
 
           {/* Header Daftar Harian + Tombol Buka/Tutup Semua */}
           {daftarTanggal.length > 0 && (

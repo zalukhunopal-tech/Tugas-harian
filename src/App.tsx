@@ -127,6 +127,7 @@ import { PengaturanView } from "./components/PengaturanView";
 import { SayaView } from "./components/SayaView";
 import { DialogDepresiasi, ModeDialogDepresiasi } from "./components/DialogDepresiasi";
 import { useLencanaBaru } from "./lib/lencanaDilihat";
+import { sudahTerbukaDiPerangkat, tandaiTerbukaDiPerangkat, lupakanTerbukaDiPerangkat } from "./lib/appLock";
 import { itemPerluPeringatan } from "./lib/penyusutan";
 import { nilaiTawaranDepresiasi } from "./lib/tawaranDepresiasi";
 import { TransaksiBerulangModal } from "./components/TransaksiBerulangModal";
@@ -157,9 +158,10 @@ export default function App() {
   const [daftarUtangPiutang, setDaftarUtangPiutang] = useState<ItemHutangPiutang[]>(() => muatUtangPiutang());
   const [daftarTargetTabungan, setDaftarTargetTabungan] = useState<TargetTabunganItem[]>(() => muatTargetTabungan());
   const [appLockConfig, setAppLockConfig] = useState<AppLockConfig>(() => muatAppLock());
+  // PIN cukup sekali per perangkat: kunci hanya tampil bila belum pernah dibuka di perangkat ini (atau sesudah keluar akun).
   const [isAppLocked, setIsAppLocked] = useState<boolean>(() => {
     const c = muatAppLock();
-    return Boolean(c?.enabled);
+    return Boolean(c?.enabled) && !sudahTerbukaDiPerangkat();
   });
   const [targetTabunganAwalId, setTargetTabunganAwalId] = useState<string>("");
   const [profilPelapor, setProfilPelapor] = useState<ProfilPelapor>(() => muatProfilPelapor());
@@ -291,33 +293,7 @@ export default function App() {
     document.body.dataset.view = currentView;
   }, [currentView]);
 
-  // Kunci otomatis setelah 1 menit di latar belakang
-  const backgroundTimerRef = React.useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!appLockConfig.enabled) return;
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        backgroundTimerRef.current = Date.now();
-      } else if (document.visibilityState === "visible") {
-        if (backgroundTimerRef.current) {
-          const elapsedMs = Date.now() - backgroundTimerRef.current;
-          if (elapsedMs >= 60 * 1000) {
-            setIsAppLocked(true);
-          }
-        }
-        backgroundTimerRef.current = null;
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [appLockConfig.enabled]);
-
-
+  // Tidak ada lagi kunci otomatis setelah 1 menit di latar belakang: PIN cukup sekali per perangkat (Des 2026).
 
   // Persist transactions and assets
   // Ref ikut diperbarui seketika (bukan menunggu render berikutnya), supaya langkah kirim yang menyusul tarik data
@@ -1550,6 +1526,7 @@ export default function App() {
   };
 
   const handleGoogleLogout = async () => {
+    lupakanTerbukaDiPerangkat();
     simpanStateAkunSaatIni();
     batalkanSemuaTimerSync();
     await logoutGoogle(false);
@@ -1583,6 +1560,7 @@ export default function App() {
   // Keluar sekaligus membersihkan perangkat: tanpa ini salinan data tertinggal di browser dan ikut tertulis balik ke Drive
   // (atau terlihat orang lain) pada sambungan berikutnya. Halaman dimuat ulang supaya semua keadaan di memori ikut bersih.
   const handleKeluarDanHapus = async () => {
+    lupakanTerbukaDiPerangkat();
     batalkanSemuaTimerSync();
     await logoutGoogle();
     await bersihkanDataPerangkat();
@@ -2129,6 +2107,8 @@ export default function App() {
   };
 
   const handleSimpanAppLockConfig = (cfg: AppLockConfig) => {
+    // Pemilik baru saja memasang atau mengubah PIN di perangkat ini, jadi perangkat ini tidak perlu diminta PIN lagi.
+    if (cfg.enabled) tandaiTerbukaDiPerangkat();
     // Authenticator hanyalah langkah kedua setelah PIN; tanpa kunci aplikasi tidak ada yang memintanya, jadi rahasianya dibuang.
     if (!cfg.enabled) hapusTotp();
     setAppLockConfig(cfg);
@@ -2404,6 +2384,7 @@ export default function App() {
                   }}
                   masukTitikTapakAktif={masukTitikTapakAktif()}
                   onKeluarTitikTapak={() => {
+                    lupakanTerbukaDiPerangkat();
                     keluarAkunTitikTapak();
                     setAkunTitikTapak(null);
                   }}
@@ -2655,7 +2636,10 @@ export default function App() {
           config={appLockConfig}
           fotoProfil={fotoProfil || googleUser?.photoURL || null}
           namaPengguna={akunTitikTapak?.nama || googleUser?.displayName || profilPelapor?.nama || "Pengguna Lokal"}
-          onUnlock={() => setIsAppLocked(false)}
+          onUnlock={() => {
+            tandaiTerbukaDiPerangkat();
+            setIsAppLocked(false);
+          }}
         />
       )}
     </>
