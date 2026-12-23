@@ -3,13 +3,10 @@ import { MoreHorizontal, QrCode, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
 import { Simbol } from "./Simbol";
-import { PilihanNeo } from "./PilihanNeo";
 import type { User } from "firebase/auth";
 import { Transaksi } from "../types";
-import { formatRupiah, labelKategori } from "../lib/constants";
 import type { KeuanganDriveContents } from "../lib/gdriveSync";
 import {
-  BerkasDibagikan,
   BerkasKeuangan,
   DanaBerbagi,
   KodeAnggota,
@@ -96,10 +93,6 @@ function bacaNamaAnggota(): Record<string, string> {
 
 const pesanGalat = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-const namaBulan = (ym: string): string => {
-  const [t, b] = ym.split("-").map(Number);
-  return new Date(t, (b || 1) - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-};
 
 interface SaklarProps {
   label: string;
@@ -129,162 +122,6 @@ const Saklar: React.FC<SaklarProps> = ({ label, nilai, onUbah, nonaktif, keteran
     </span>
   </button>
 );
-
-/** Tampilan baca-saja data keuangan yang dibagikan orang lain. Tidak disimpan dan tidak digabung dengan data saya. */
-const DataDibagikan: React.FC<{
-  pemilik: PemilikDibagikan;
-  ambilToken: () => Promise<string | null>;
-}> = ({ pemilik, ambilToken }) => {
-  const danaAda = SEMUA_DANA.filter((d) => pemilik.berkas[d].length > 0);
-  const [dana, setDana] = useState<DanaBerbagi>(danaAda[0]);
-  const [indeks, setIndeks] = useState(0);
-  const [transaksi, setTransaksi] = useState<Transaksi[] | null>(null);
-  const [galat, setGalat] = useState("");
-  const berkas: BerkasDibagikan | undefined = pemilik.berkas[dana][indeks];
-
-  useEffect(() => {
-    let batal = false;
-    setTransaksi(null);
-    setGalat("");
-    if (!berkas) return;
-    void (async () => {
-      try {
-        const token = await ambilToken();
-        if (!token) throw new Error("Belum masuk Google.");
-        const data = await bacaDataDibagikan(token, berkas, dana);
-        if (!batal) setTransaksi(data);
-      } catch (err) {
-        if (!batal) setGalat(`Data tidak bisa dibaca. Mungkin ${pemilik.nama} sudah mencabut aksesnya. (${pesanGalat(err)})`);
-      }
-    })();
-    return () => {
-      batal = true;
-    };
-  }, [berkas?.id, dana, ambilToken, pemilik.nama]);
-
-  const ringkas = useMemo(() => {
-    const peta = new Map<string, { masuk: number; keluar: number }>();
-    for (const t of transaksi ?? []) {
-      const ym = t.tanggal.slice(0, 7);
-      const r = peta.get(ym) ?? { masuk: 0, keluar: 0 };
-      if (t.jenis === "pemasukan") r.masuk += t.jumlah;
-      else r.keluar += t.jumlah;
-      peta.set(ym, r);
-    }
-    return [...peta.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  }, [transaksi]);
-
-  const total = useMemo(
-    () =>
-      (transaksi ?? []).reduce(
-        (a, t) => (t.jenis === "pemasukan" ? { ...a, masuk: a.masuk + t.jumlah } : { ...a, keluar: a.keluar + t.jumlah }),
-        { masuk: 0, keluar: 0 }
-      ),
-    [transaksi]
-  );
-
-  const terbaru = useMemo(() => [...(transaksi ?? [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 40), [transaksi]);
-
-  return (
-    <div className="keluarga-lihat" data-lihat={pemilik.email}>
-      <div className="keluarga-lihat-kepala">
-        <span className="keluarga-baca-saja">Hanya lihat</span>
-      </div>
-
-      {danaAda.length > 1 && (
-        <div className="keluarga-pilih" role="tablist" aria-label="Dana">
-          {danaAda.map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="tab"
-              aria-selected={d === dana}
-              className={d === dana ? "aktif" : ""}
-              onClick={() => {
-                setDana(d);
-                setIndeks(0);
-              }}
-            >
-              {LABEL_DANA[d]}
-            </button>
-          ))}
-        </div>
-      )}
-      {pemilik.berkas[dana].length > 1 && (
-        <PilihanNeo
-          className="keluarga-tahun"
-          ariaLabel="Berkas"
-          value={String(indeks)}
-          options={pemilik.berkas[dana].map((f, i) => ({ value: String(i), label: f.nama }))}
-          onChange={(v) => setIndeks(Number(v))}
-        />
-      )}
-      {danaAda.length === 1 && pemilik.berkas[dana].length === 1 && <p className="help">{berkas?.nama}</p>}
-
-      {galat && <p className="keluarga-galat">{galat}</p>}
-      {!galat && transaksi === null && <p className="help">Membaca data…</p>}
-      {transaksi && (
-        <>
-          <div className="keluarga-total">
-            <div>
-              <span>Pemasukan</span>
-              <strong>{formatRupiah(total.masuk)}</strong>
-            </div>
-            <div>
-              <span>Pengeluaran</span>
-              <strong>{formatRupiah(total.keluar)}</strong>
-            </div>
-            <div>
-              <span>Saldo</span>
-              <strong>{formatRupiah(total.masuk - total.keluar)}</strong>
-            </div>
-          </div>
-          {transaksi.length === 0 ? (
-            <p className="help">Belum ada transaksi di berkas ini.</p>
-          ) : (
-            <>
-              <table className="keluarga-tabel">
-                <thead>
-                  <tr>
-                    <th>Bulan</th>
-                    <th>Pemasukan</th>
-                    <th>Pengeluaran</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ringkas.map(([ym, r]) => (
-                    <tr key={ym}>
-                      <td>{namaBulan(ym)}</td>
-                      <td>{formatRupiah(r.masuk)}</td>
-                      <td>{formatRupiah(r.keluar)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul className="keluarga-transaksi">
-                {terbaru.map((t) => (
-                  <li key={t.id}>
-                    <span className="keluarga-transaksi-teks">
-                      <span>{t.deskripsi || t.kategori}</span>
-                      <small>
-                        {t.tanggal} · {labelKategori(t.kategori)}
-                      </small>
-                    </span>
-                    <strong className={t.jenis === "pemasukan" ? "masuk" : "keluar"}>
-                      {t.jenis === "pemasukan" ? "+" : "−"}
-                      {formatRupiah(t.jumlah)}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-              {transaksi.length > terbaru.length && <p className="help">Menampilkan {terbaru.length} transaksi terbaru dari {transaksi.length}.</p>}
-            </>
-          )}
-        </>
-      )}
-    </div>
-  );
-};
 
 export const KeluargaView: React.FC<KeluargaViewProps> = ({
   googleUser,
@@ -318,7 +155,6 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
   const [cabutManual, setCabutManual] = useState<Array<{ email: string; nama: string; berkas: BerkasKeuangan[] }>>([]);
   const [nama, setNama] = useState(() => bacaLokal(KUNCI_NAMA));
   const [emailManual, setEmailManual] = useState(() => bacaLokal(KUNCI_EMAIL));
-  const [dilihat, setDilihat] = useState<string | null>(null);
   const [namaAnggota, setNamaAnggota] = useState<Record<string, string>>(bacaNamaAnggota);
   // Tahap 15: lembar Kode saya dan menu ⋯ (Putuskan) per anggota. Tombol kembali Android menutupnya lebih dulu.
   const [lembarKode, setLembarKode] = useState(false);
@@ -515,6 +351,43 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     }
   };
 
+  /**
+   * Tahap 16: pemilik yang masih membagikan spreadsheet aslinya (cara lama) dibuka dengan tampilan yang sama seperti
+   * salinan bersensor: Riwayat saja, saldo per dana, dan dana yang tidak dibagikan tampil Rp *****.
+   */
+  const bukaAplikasiLama = async (p: PemilikDibagikan) => {
+    if (!onLihatAplikasi) return;
+    setMembuka(p.email);
+    setGalatDibagikan("");
+    try {
+      const token = await ambilToken();
+      if (!token) {
+        setPerluAkses(true);
+        return;
+      }
+      const transaksiLama: Transaksi[] = [];
+      for (const d of SEMUA_DANA) {
+        for (const b of p.berkas[d]) transaksiLama.push(...(await bacaDataDibagikan(token, b, d)));
+      }
+      transaksiLama.sort((x, y) => y.tanggal.localeCompare(x.tanggal));
+      onLihatAplikasi({
+        salinan: {
+          versi: 0,
+          pemilik: { nama: p.nama, email: p.email },
+          untuk: emailSaya,
+          dibuat: new Date().toISOString(),
+          izin: { pribadi: p.berkas.pribadi.length > 0, kegiatan: p.berkas.kegiatan.length > 0 },
+          transaksi: [],
+        },
+        transaksi: transaksiLama,
+      });
+    } catch (err) {
+      setGalatDibagikan(`Data ${p.nama} tidak bisa dibuka. Mungkin aksesnya sudah dicabut. (${pesanGalat(err)})`);
+    } finally {
+      setMembuka(null);
+    }
+  };
+
   const batasi = async () => {
     setSibuk(true);
     setPesan("");
@@ -574,8 +447,6 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     );
   }
 
-  const pemilikDilihat = kelompok?.find((p) => p.email === dilihat) ?? null;
-
   // Tahap 15: jumlah orang yang terhubung, ke dua arah (saya bagikan ke dan dibagikan kepada saya).
   const jumlahTerhubung = new Set([
     ...(salinanSaya ?? []).map((x) => x.untuk),
@@ -583,7 +454,9 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     ...(salinanUntukSaya ?? []).map((x) => x.pemilikEmail),
     ...(kelompok ?? []).map((p) => p.email),
   ]).size;
-  const adaDibagikanKeSaya = (salinanUntukSaya ?? []).length > 0 || (kelompok ?? []).length > 0;
+  // Pemilik yang sudah punya salinan bersensor untuk saya tidak ditampilkan dua kali lewat cara lama.
+  const kelompokLama = (kelompok ?? []).filter((p) => !(salinanUntukSaya ?? []).some((x) => x.pemilikEmail === p.email));
+  const adaDibagikanKeSaya = (salinanUntukSaya ?? []).length > 0 || kelompokLama.length > 0;
   const adaSayaBagikan = (salinanSaya ?? []).length > 0 || anggotaLama.length > 0;
 
   const MenuAnggota: React.FC<{ orang: { email: string; nama: string } }> = ({ orang }) => (
@@ -701,7 +574,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
               disabled={sibuk || !emailSaya || !adaBerkas}
               onClick={() => setPindai(true)}
             >
-              <ScanLine size={18} aria-hidden="true" /> Pindai kode
+              <ScanLine size={18} aria-hidden="true" /> Pindai
             </button>
           ) : (
             <button type="button" className="btn-primary kel-hero__tombol" disabled={memuat} onClick={() => void onPeriksaDrive()}>
@@ -709,7 +582,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
             </button>
           )}
           <button type="button" className="btn-secondary kel-hero__tombol" id="keluarga-kode-saya" onClick={() => setLembarKode(true)}>
-            <QrCode size={18} aria-hidden="true" /> Kode saya
+            <QrCode size={18} aria-hidden="true" /> Barcode
           </button>
         </div>
       </section>
@@ -788,7 +661,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
         {salinanUntukSaya === null && !galatDibagikan && !perluAkses ? (
           <p className="kel-kosong">Memeriksa…</p>
         ) : !adaDibagikanKeSaya ? (
-          <p className="kel-kosong">Belum ada yang membagikan datanya. Perlihatkan Kode saya supaya dipindai.</p>
+          <p className="kel-kosong">Belum ada yang membagikan datanya. Perlihatkan Barcode Anda supaya dipindai.</p>
         ) : (
           <ul className="kel-daftar">
             {(salinanUntukSaya ?? []).map((x) => (
@@ -826,7 +699,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
                 )}
               </li>
             ))}
-            {(kelompok ?? []).map((p) => (
+            {kelompokLama.map((p) => (
               <li key={p.email} className="kel-kartu keluarga-anggota" data-pemilik={p.email}>
                 <div className="kel-baris">
                   <span className="keluarga-avatar" aria-hidden="true">
@@ -834,20 +707,25 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
                   </span>
                   <span className="keluarga-anggota-nama">
                     <strong>{p.nama}</strong>
-                    <small>Cara lama</small>
+                    <small>{p.email}</small>
                   </span>
-                  <button type="button" className="btn-secondary kel-lihat" onClick={() => setDilihat(dilihat === p.email ? null : p.email)}>
-                    <Eye size={15} aria-hidden="true" /> {dilihat === p.email ? "Tutup" : "Lihat"}
+                  <button
+                    type="button"
+                    className="btn-primary kel-lihat keluarga-anggota-buka"
+                    disabled={membuka !== null || !onLihatAplikasi}
+                    onClick={() => void bukaAplikasiLama(p)}
+                    aria-label={`Lihat data ${p.nama}`}
+                  >
+                    <Eye size={15} aria-hidden="true" /> {membuka === p.email ? "Membuka…" : "Lihat"}
                   </button>
                 </div>
                 <div className="kel-chip-baris">
                   {SEMUA_DANA.map((d) => (
                     <span key={d} className={`kel-chip ${p.berkas[d].length > 0 ? "kel-chip--ok" : "kel-chip--sensor"}`}>
-                      {LABEL_DANA[d]} {p.berkas[d].length > 0 ? "terlihat" : "tidak dibagikan"}
+                      {LABEL_DANA[d]} {p.berkas[d].length > 0 ? "terlihat" : "disensor"}
                     </span>
                   ))}
                 </div>
-                {pemilikDilihat?.email === p.email && <DataDibagikan pemilik={p} ambilToken={ambilToken} />}
               </li>
             ))}
           </ul>
@@ -859,7 +737,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
           <h3 className="kel-judul">Saya bagikan ke</h3>
           <div id="keluarga-terhubung">
             {!adaSayaBagikan ? (
-              <p className="kel-kosong">Belum ada. Ketuk Pindai kode untuk membagikan data Anda.</p>
+              <p className="kel-kosong">Belum ada. Ketuk Pindai untuk membagikan data Anda.</p>
             ) : (
               <ul className="kel-daftar">
                 {(salinanSaya ?? []).map((x) => {
@@ -940,17 +818,17 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
       )}
 
       {lembarKode && (
-        <div className="kel-lembar" role="dialog" aria-modal="true" aria-label="Kode saya" onClick={() => setLembarKode(false)}>
+        <div className="kel-lembar" role="dialog" aria-modal="true" aria-label="Barcode saya" onClick={() => setLembarKode(false)}>
           <div className="kel-lembar__isi" onClick={(e) => e.stopPropagation()}>
             <div className="kel-lembar__kepala">
-              <strong>Kode saya</strong>
+              <strong>Barcode saya</strong>
               <button type="button" className="kel-lembar__tutup" aria-label="Tutup" onClick={() => setLembarKode(false)}>
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
             {kodeSaya ? (
               <>
-                <p className="kel-ket">Perlihatkan kode ini supaya dipindai. Isinya hanya nama dan email Google Anda.</p>
+                <p className="kel-ket">Perlihatkan barcode ini supaya dipindai. Isinya hanya nama dan email Google Anda.</p>
                 <div className="kel-lembar__qr">
                   <KodeQR teks={kodeSaya} ukuran={220} label={`Kode QR ${namaSaya}`} />
                 </div>
