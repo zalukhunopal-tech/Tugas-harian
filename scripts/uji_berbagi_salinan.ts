@@ -3,7 +3,7 @@
  * (src/lib/akunTitikTapak.ts). Jalankan: npx tsx scripts/uji_berbagi_salinan.ts
  */
 import { Transaksi } from "../src/types";
-import { SENSOR, bacaSalinan, susunSalinan } from "../src/lib/berbagiSalinan";
+import { SENSOR, adaDanaTersensor, bacaSalinan, ringkasDanaDibagikan, susunSalinan } from "../src/lib/berbagiSalinan";
 import { pesanGagalServer, tafsirkanJawaban } from "../src/lib/akunTitikTapak";
 
 let gagal = 0;
@@ -53,6 +53,16 @@ cek("tanggal tetap tampil", b.tanggal === "2026-12-12");
 const a = dibaca!.transaksi.find((t) => t.id === "a")!;
 cek("baris diizinkan tidak tersensor", !a.tersensor && a.jumlah === 150000);
 cek("berkas asing ditolak", bacaSalinan({ halo: 1 }) === null);
+
+console.log("Ringkasan dana pada tampilan keluarga (tahap 15)");
+const ringkas = ringkasDanaDibagikan(dibaca!.transaksi, dibaca!.salinan.izin, "2026-12");
+const rp = ringkas.find((r) => r.dana === "pribadi")!;
+const rk = ringkas.find((r) => r.dana === "kegiatan")!;
+cek("saldo dana diizinkan dihitung", rp.saldo === -150000, rp);
+cek("saldo dana tak diizinkan disensor (null, bukan 0)", rk.saldo === null, rk);
+cek("bulan lain tidak dihitung", ringkasDanaDibagikan(dibaca!.transaksi, dibaca!.salinan.izin, "2026-11")[0].saldo === 0);
+cek("ringkasan atas disensor bila ada dana tak diizinkan", adaDanaTersensor(dibaca!.salinan.izin) === true);
+cek("ringkasan atas tampil bila semua dana diizinkan", adaDanaTersensor({ pribadi: true, kegiatan: true }) === false);
 
 const semuaTutup = susunSalinan(data, { pribadi: false, kegiatan: false }, pemilik, "tamu@example.com");
 cek("tanpa izin: semua tersensor", semuaTutup.transaksi.every((t) => t.tersensor));

@@ -4368,3 +4368,35 @@ html[data-tema="neobrutalism"] .keluarga-perlu-akses {
 html[data-tema="neobrutalism"] .keluarga-anggota-buka__aksi {
   border: 2px solid var(--nb-ink);
 }
+
+/* TAHAP 15 (Des 2026): menu Keluarga baru */
+html[data-tema="neobrutalism"] .kel-hero {
+  background: var(--nb-tint-yellow) !important;
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+  color: #141414;
+}
+html[data-tema="neobrutalism"] .kel-hero__teks small {
+  color: #3f3f3f;
+}
+html[data-tema="neobrutalism"] .kel-kartu,
+html[data-tema="neobrutalism"] .ringkas-dana-keluarga__ubin,
+html[data-tema="neobrutalism"] .kel-lembar__isi {
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] .kel-chip,
+html[data-tema="neobrutalism"] .kel-menu__tombol,
+html[data-tema="neobrutalism"] .kel-menu__isi {
+  border: 2px solid var(--nb-ink);
+}
+html[data-tema="neobrutalism"] .kel-chip--ok {
+  background: var(--nb-tint-mint) !important;
+}
+html[data-tema="neobrutalism"] .kel-chip--sensor,
+html[data-tema="neobrutalism"] .ringkas-dana-keluarga__ubin--sensor {
+  background: var(--nb-tint-red) !important;
+}
+html[data-tema="neobrutalism"] .kel-kosong {
+  border: 2px dashed var(--nb-ink);
+}

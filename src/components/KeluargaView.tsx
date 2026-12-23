@@ -1,6 +1,5 @@
-import { BagianLipat } from "./BagianLipat";
 import { aksesDriveAkunAktif, mintaAksesDrivePenuh } from "../lib/googleAuth";
-import { QrCode, Share2, Users } from "lucide-react";
+import { MoreHorizontal, QrCode, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
 import { Simbol } from "./Simbol";
@@ -46,6 +45,7 @@ import {
 } from "../lib/berbagiSalinanDrive";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
 import { KodeQR } from "./KodeQR";
+import { usePenutupKembali } from "../lib/tombolKembali";
 import { PemindaiKode } from "./PemindaiKode";
 
 interface KeluargaViewProps {
@@ -320,6 +320,19 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
   const [emailManual, setEmailManual] = useState(() => bacaLokal(KUNCI_EMAIL));
   const [dilihat, setDilihat] = useState<string | null>(null);
   const [namaAnggota, setNamaAnggota] = useState<Record<string, string>>(bacaNamaAnggota);
+  // Tahap 15: lembar Kode saya dan menu ⋯ (Putuskan) per anggota. Tombol kembali Android menutupnya lebih dulu.
+  const [lembarKode, setLembarKode] = useState(false);
+  const [menuTerbuka, setMenuTerbuka] = useState<string | null>(null);
+  usePenutupKembali(lembarKode, () => setLembarKode(false));
+  usePenutupKembali(menuTerbuka !== null, () => setMenuTerbuka(null));
+  useEffect(() => {
+    if (!menuTerbuka) return;
+    const tutup = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest(".kel-menu")) setMenuTerbuka(null);
+    };
+    document.addEventListener("pointerdown", tutup);
+    return () => document.removeEventListener("pointerdown", tutup);
+  }, [menuTerbuka]);
 
   const muat = useCallback(async () => {
     if (!googleUser) return;
@@ -563,14 +576,49 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
 
   const pemilikDilihat = kelompok?.find((p) => p.email === dilihat) ?? null;
 
-  return (
-    <div className="keluarga">
-      <p className="help">
-        Hubungkan dengan keluarga atau komunitas yang memakai aplikasi ini. Orang yang terhubung bisa membuka tampilan aplikasi Anda
-        (hanya lihat). Untuk dana yang tidak Anda izinkan, ia hanya melihat tanggalnya; label dan nominalnya tampil *****, dan isi
-        aslinya memang tidak pernah dikirim kepadanya, jadi tidak bisa dibuka lewat Google Drive sekalipun.
-      </p>
+  // Tahap 15: jumlah orang yang terhubung, ke dua arah (saya bagikan ke dan dibagikan kepada saya).
+  const jumlahTerhubung = new Set([
+    ...(salinanSaya ?? []).map((x) => x.untuk),
+    ...anggotaLama.map((a) => a.email),
+    ...(salinanUntukSaya ?? []).map((x) => x.pemilikEmail),
+    ...(kelompok ?? []).map((p) => p.email),
+  ]).size;
+  const adaDibagikanKeSaya = (salinanUntukSaya ?? []).length > 0 || (kelompok ?? []).length > 0;
+  const adaSayaBagikan = (salinanSaya ?? []).length > 0 || anggotaLama.length > 0;
 
+  const MenuAnggota: React.FC<{ orang: { email: string; nama: string } }> = ({ orang }) => (
+    <div className="kel-menu">
+      <button
+        type="button"
+        className="kel-menu__tombol"
+        aria-label={`Pilihan untuk ${orang.nama}`}
+        aria-expanded={menuTerbuka === orang.email}
+        disabled={sibuk}
+        onClick={() => setMenuTerbuka(menuTerbuka === orang.email ? null : orang.email)}
+      >
+        <MoreHorizontal size={18} aria-hidden="true" />
+      </button>
+      {menuTerbuka === orang.email && (
+        <div className="kel-menu__isi" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className="kel-menu__putus"
+            disabled={sibuk}
+            onClick={() => {
+              setMenuTerbuka(null);
+              void putuskan(orang);
+            }}
+          >
+            Putuskan
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="keluarga keluarga--baru">
       {perluAkses && (
         <div className="keluarga-perlu-akses" data-testid="keluarga-perlu-akses">
           <p className="help" style={{ margin: 0 }}>
@@ -627,212 +675,87 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
         </div>
       )}
 
-      <section className="keluarga-kartu" id="keluarga-kode-saya">
-        <BagianLipat ikon={QrCode} judul="Kode saya">
-        {kodeSaya ? (
-          <>
-            <p className="help">Perlihatkan kode ini kepada pemilik data supaya dipindai. Isinya hanya nama dan email Google Anda.</p>
-            <div className="keluarga-kode">
-              <div className="keluarga-qr-wrap">
-                <KodeQR teks={kodeSaya} ukuran={220} label={`Kode QR ${namaSaya}`} />
-              </div>
-              <div className="keluarga-identitas">
-                <label htmlFor="keluarga-nama">Nama yang tampil</label>
-                <input
-                  id="keluarga-nama"
-                  type="text"
-                  value={nama || namaSaya}
-                  maxLength={60}
-                  onChange={(e) => {
-                    setNama(e.target.value);
-                    tulisLokal(KUNCI_NAMA, e.target.value);
-                  }}
-                />
-                <span className="keluarga-email">{emailSaya}</span>
-                <button type="button" className="btn-small" onClick={() => void salinKode()}>
-                  Salin kode teks
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="keluarga-identitas">
-            <p className="help">
-              Aplikasi belum tahu alamat email Google Anda{adaBerkas ? "" : " (muncul otomatis setelah folder Keuangan terbaca)"}. Isi sendiri supaya kode bisa dibuat.
-            </p>
-            <label htmlFor="keluarga-email">Email Google saya</label>
-            <input
-              id="keluarga-email"
-              type="email"
-              inputMode="email"
-              value={emailManual}
-              placeholder="nama@example.com"
-              onChange={(e) => {
-                setEmailManual(e.target.value);
-                tulisLokal(KUNCI_EMAIL, e.target.value);
-              }}
-            />
+      {/* Tahap 15: kartu atas dengan dua tombol utama. Kode QR saya terbuka di lembar terpisah. */}
+      <section className="kel-hero" id="keluarga-ringkas">
+        <div className="kel-hero__kepala">
+          <span className="keluarga-avatar kel-hero__avatar" aria-hidden="true">
+            {(namaSaya || "?")[0]?.toUpperCase()}
+          </span>
+          <div className="kel-hero__teks">
+            <strong>Keluarga</strong>
+            <small>
+              {memuat && salinanSaya === null
+                ? "Memeriksa…"
+                : jumlahTerhubung > 0
+                  ? `${jumlahTerhubung} orang terhubung`
+                  : "Belum ada yang terhubung"}
+            </small>
           </div>
-        )}
-        </BagianLipat>
-      </section>
-
-      <section className="keluarga-kartu" id="keluarga-hubungkan">
-        <BagianLipat ikon={Share2} judul="Bagikan data saya">
-        {!adaBerkas ? (
-          <>
-            <p className="help">
-              Belum ada berkas <em>Keuangan Pribadi</em> atau <em>Keuangan Kegiatan</em> di folder Keuangan Anda. Siapkan folder lebih dulu.
-            </p>
-            <div className="keluarga-aksi">
-              <button type="button" className="btn-secondary" disabled={memuat} onClick={() => void onPeriksaDrive()}>
-                Periksa &amp; siapkan folder Keuangan
-              </button>
-            </div>
-          </>
-        ) : tamu ? (
-          <div className="keluarga-konfirmasi" id="keluarga-konfirmasi">
-            <p>
-              Hubungkan <strong>{tamu.nama}</strong> <span className="keluarga-email">({tamu.email})</span>. Pilih dana yang boleh dilihatnya:
-            </p>
-            {SEMUA_DANA.map((d) => (
-              <Saklar key={d} label={LABEL_DANA[d]} nilai={pilihan[d]} onUbah={() => setPilihan({ ...pilihan, [d]: !pilihan[d] })} nonaktif={sibuk} />
-            ))}
-            <p className="help">
-              Hanya izin lihat. Dana yang tidak dipilih tetap terlihat tanggalnya, tetapi label dan nominalnya *****. Aplikasi tidak
-              mengirim email pemberitahuan.
-            </p>
-            <div className="keluarga-aksi">
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={sibuk}
-                onClick={async () => {
-                  await hubungkan(tamu, pilihan);
-                  setTamu(null);
-                }}
-              >
-                {sibuk ? "Memproses…" : "Hubungkan"}
-              </button>
-              <button type="button" className="btn-secondary" disabled={sibuk} onClick={() => setTamu(null)}>
-                Batal
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <p className="help">Pindai kode QR milik anggota yang ingin dihubungkan, lalu pilih dana yang boleh dilihatnya.</p>
-            <div className="keluarga-aksi">
-              <button type="button" className="btn-primary" id="keluarga-pindai" disabled={sibuk || !emailSaya} onClick={() => setPindai(true)}>
-                <ScanLine size={18} aria-hidden="true" /> Pindai kode anggota
-              </button>
-            </div>
-          </>
-        )}
-        {pesan && (
-          <p className="keluarga-pesan" role="status" id="keluarga-pesan">
-            {pesan}
-          </p>
-        )}
-        </BagianLipat>
-      </section>
-
-      {adaBerkas && (
-        <section className="keluarga-kartu" id="keluarga-terhubung">
-          <h3>Terhubung dengan saya</h3>
-          {(salinanSaya ?? []).length === 0 && anggotaLama.length === 0 ? (
-            <p className="help">Belum ada anggota yang dihubungkan. Data Anda hanya bisa dibuka oleh Anda.</p>
+        </div>
+        <div className="kel-hero__aksi">
+          {adaBerkas || berkas === null ? (
+            <button
+              type="button"
+              className="btn-primary kel-hero__tombol"
+              id="keluarga-pindai"
+              disabled={sibuk || !emailSaya || !adaBerkas}
+              onClick={() => setPindai(true)}
+            >
+              <ScanLine size={18} aria-hidden="true" /> Pindai kode
+            </button>
           ) : (
-            <ul className="keluarga-daftar">
-              {(salinanSaya ?? []).map((x) => {
-                const namaX = namaAnggota[x.untuk] || x.untuk.split("@")[0];
-                const orang = { email: x.untuk, nama: namaX };
-                return (
-                  <li key={x.id} className="keluarga-anggota" data-email={x.untuk}>
-                    <div className="keluarga-anggota-kepala">
-                      <span className="keluarga-avatar" aria-hidden="true">
-                        {namaX[0]?.toUpperCase()}
-                      </span>
-                      <span className="keluarga-anggota-nama">
-                        <strong>{namaX}</strong>
-                        <small>{x.untuk}</small>
-                      </span>
-                      <button type="button" className="btn-small btn-delete" disabled={sibuk} onClick={() => void putuskan(orang)}>
-                        Putuskan
-                      </button>
-                    </div>
-                    {SEMUA_DANA.map((d) => (
-                      <Saklar
-                        key={d}
-                        label={LABEL_DANA[d]}
-                        nilai={x.izin[d]}
-                        keterangan={x.izin[d] ? "terlihat" : "tampil *****"}
-                        nonaktif={sibuk}
-                        onUbah={() => void hubungkan(orang, { ...x.izin, [d]: !x.izin[d] })}
-                      />
-                    ))}
-                  </li>
-                );
-              })}
-              {anggotaLama.map((a) => (
-                <li key={a.email} className="keluarga-anggota" data-email={a.email}>
-                  <div className="keluarga-anggota-kepala">
-                    <span className="keluarga-avatar" aria-hidden="true">
-                      {a.nama[0]?.toUpperCase()}
-                    </span>
-                    <span className="keluarga-anggota-nama">
-                      <strong>{a.nama}</strong>
-                      <small>{a.email}</small>
-                    </span>
-                    <button type="button" className="btn-small btn-delete" disabled={sibuk} onClick={() => void putuskan(a)}>
-                      Putuskan
-                    </button>
-                  </div>
-                  <p className="help">
-                    Masih memakai cara lama: bisa membuka spreadsheet{" "}
-                    {SEMUA_DANA.filter((d) => a.dana[d] !== "tidak")
-                      .map((d) => LABEL_DANA[d])
-                      .join(" dan ")}{" "}
-                    asli Anda di Google Drive.
-                  </p>
-                  <div className="keluarga-aksi">
-                    <button
-                      type="button"
-                      className="btn-small"
-                      disabled={sibuk}
-                      onClick={() => void hubungkan(a, { pribadi: a.dana.pribadi !== "tidak", kegiatan: a.dana.kegiatan !== "tidak" })}
-                    >
-                      Pindahkan ke tampilan bersensor
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <button type="button" className="btn-primary kel-hero__tombol" disabled={memuat} onClick={() => void onPeriksaDrive()}>
+              Siapkan folder Keuangan
+            </button>
           )}
+          <button type="button" className="btn-secondary kel-hero__tombol" id="keluarga-kode-saya" onClick={() => setLembarKode(true)}>
+            <QrCode size={18} aria-hidden="true" /> Kode saya
+          </button>
+        </div>
+      </section>
 
-          {cabutManual.length > 0 && (
-            <div className="keluarga-peringatan" id="keluarga-cabut-manual">
-              <div className="keluarga-peringatan-judul">Cabut akses sendiri di Google Drive</div>
-              <p>Versi aplikasi ini tidak bisa mencabut izin. Buka tiap berkas, pilih Bagikan, lalu hapus orangnya:</p>
-              <ul>
-                {cabutManual.flatMap((c) =>
-                  c.berkas.map((b) => (
-                    <li key={`${c.email}-${b.id}`}>
-                      <a href={tautanBerkas(b.id)} target="_blank" rel="noreferrer">
-                        {b.nama} <Simbol e="↗" />
-                      </a>{" "}
-                      — hapus <strong>{c.email}</strong>
-                    </li>
-                  ))
-                )}
-              </ul>
-            </div>
-          )}
+      {tamu && (
+        <section className="kel-kartu keluarga-konfirmasi" id="keluarga-konfirmasi">
+          <div className="kel-baris">
+            <span className="keluarga-avatar" aria-hidden="true">
+              {tamu.nama[0]?.toUpperCase()}
+            </span>
+            <span className="keluarga-anggota-nama">
+              <strong>Hubungkan {tamu.nama}</strong>
+              <small>{tamu.email}</small>
+            </span>
+          </div>
+          <p className="kel-ket">Pilih dana yang boleh dilihatnya. Angka dana lain tampil *****.</p>
+          {SEMUA_DANA.map((d) => (
+            <Saklar key={d} label={LABEL_DANA[d]} nilai={pilihan[d]} onUbah={() => setPilihan({ ...pilihan, [d]: !pilihan[d] })} nonaktif={sibuk} />
+          ))}
+          <div className="keluarga-aksi">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={sibuk}
+              onClick={async () => {
+                await hubungkan(tamu, pilihan);
+                setTamu(null);
+              }}
+            >
+              {sibuk ? "Memproses…" : "Hubungkan"}
+            </button>
+            <button type="button" className="btn-secondary" disabled={sibuk} onClick={() => setTamu(null)}>
+              Batal
+            </button>
+          </div>
         </section>
       )}
 
-      <section className="keluarga-kartu" id="keluarga-dibagikan">
-        <BagianLipat ikon={Users} judul="Dibagikan kepada saya">
+      {pesan && (
+        <p className="keluarga-pesan" role="status" id="keluarga-pesan">
+          {pesan}
+        </p>
+      )}
+
+      <h3 className="kel-judul">Dibagikan kepada saya</h3>
+      <div id="keluarga-dibagikan">
         {aksesDasar && (
           <div className="sinkron-akses-penuh" data-testid="keluarga-perlu-akses-penuh">
             <p className="help" style={{ margin: 0 }}>
@@ -862,22 +785,15 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
           </div>
         )}
         {galatDibagikan && <p className="keluarga-galat">{galatDibagikan}</p>}
-        {salinanUntukSaya === null && !galatDibagikan ? (
-          <p className="help">Memeriksa…</p>
-        ) : (salinanUntukSaya ?? []).length === 0 && (kelompok ?? []).length === 0 ? (
-          <p className="help">Belum ada yang terhubung dengan Anda. Perlihatkan Kode saya kepada mereka supaya dipindai.</p>
+        {salinanUntukSaya === null && !galatDibagikan && !perluAkses ? (
+          <p className="kel-kosong">Memeriksa…</p>
+        ) : !adaDibagikanKeSaya ? (
+          <p className="kel-kosong">Belum ada yang membagikan datanya. Perlihatkan Kode saya supaya dipindai.</p>
         ) : (
-          <ul className="keluarga-daftar">
+          <ul className="kel-daftar">
             {(salinanUntukSaya ?? []).map((x) => (
-              <li key={x.id} className="keluarga-anggota" data-pemilik={x.pemilikEmail}>
-                {/* Tahap 14: ketuk barisnya untuk masuk ke tampilan aplikasi pemilik (hanya Riwayat, tombol Keluar). */}
-                <button
-                  type="button"
-                  className="keluarga-anggota-kepala keluarga-anggota-buka"
-                  disabled={membuka !== null || !onLihatAplikasi}
-                  onClick={() => void bukaAplikasi(x)}
-                  aria-label={`Buka data ${x.pemilikNama}`}
-                >
+              <li key={x.id} className="kel-kartu keluarga-anggota" data-pemilik={x.pemilikEmail}>
+                <div className="kel-baris">
                   <span className="keluarga-avatar" aria-hidden="true">
                     {x.pemilikNama[0]?.toUpperCase()}
                   </span>
@@ -889,38 +805,195 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
                         : x.pemilikEmail}
                     </small>
                   </span>
-                  <span className="keluarga-anggota-buka__aksi">
-                    <Eye size={14} aria-hidden="true" /> {membuka === x.id ? "Membuka…" : "Buka"}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    className="btn-primary kel-lihat keluarga-anggota-buka"
+                    disabled={membuka !== null || !onLihatAplikasi}
+                    onClick={() => void bukaAplikasi(x)}
+                    aria-label={`Lihat data ${x.pemilikNama}`}
+                  >
+                    <Eye size={15} aria-hidden="true" /> {membuka === x.id ? "Membuka…" : "Lihat"}
+                  </button>
+                </div>
+                {x.izin && (
+                  <div className="kel-chip-baris">
+                    {SEMUA_DANA.map((d) => (
+                      <span key={d} className={`kel-chip ${x.izin![d] ? "kel-chip--ok" : "kel-chip--sensor"}`}>
+                        {LABEL_DANA[d]} {x.izin![d] ? "terlihat" : "disensor"}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
             {(kelompok ?? []).map((p) => (
-              <li key={p.email} className="keluarga-anggota" data-pemilik={p.email}>
-                <div className="keluarga-anggota-kepala">
+              <li key={p.email} className="kel-kartu keluarga-anggota" data-pemilik={p.email}>
+                <div className="kel-baris">
                   <span className="keluarga-avatar" aria-hidden="true">
                     {p.nama[0]?.toUpperCase()}
                   </span>
                   <span className="keluarga-anggota-nama">
                     <strong>{p.nama}</strong>
-                    <small>
-                      Cara lama ·{" "}
-                      {SEMUA_DANA.filter((d) => p.berkas[d].length > 0)
-                        .map((d) => LABEL_DANA[d])
-                        .join(" · ")}
-                    </small>
+                    <small>Cara lama</small>
                   </span>
-                  <button type="button" className="btn-small" onClick={() => setDilihat(dilihat === p.email ? null : p.email)}>
-                    <Eye size={14} aria-hidden="true" /> {dilihat === p.email ? "Tutup" : "Lihat"}
+                  <button type="button" className="btn-secondary kel-lihat" onClick={() => setDilihat(dilihat === p.email ? null : p.email)}>
+                    <Eye size={15} aria-hidden="true" /> {dilihat === p.email ? "Tutup" : "Lihat"}
                   </button>
+                </div>
+                <div className="kel-chip-baris">
+                  {SEMUA_DANA.map((d) => (
+                    <span key={d} className={`kel-chip ${p.berkas[d].length > 0 ? "kel-chip--ok" : "kel-chip--sensor"}`}>
+                      {LABEL_DANA[d]} {p.berkas[d].length > 0 ? "terlihat" : "tidak dibagikan"}
+                    </span>
+                  ))}
                 </div>
                 {pemilikDilihat?.email === p.email && <DataDibagikan pemilik={p} ambilToken={ambilToken} />}
               </li>
             ))}
           </ul>
         )}
-        </BagianLipat>
-      </section>
+      </div>
+
+      {adaBerkas && (
+        <>
+          <h3 className="kel-judul">Saya bagikan ke</h3>
+          <div id="keluarga-terhubung">
+            {!adaSayaBagikan ? (
+              <p className="kel-kosong">Belum ada. Ketuk Pindai kode untuk membagikan data Anda.</p>
+            ) : (
+              <ul className="kel-daftar">
+                {(salinanSaya ?? []).map((x) => {
+                  const namaX = namaAnggota[x.untuk] || x.untuk.split("@")[0];
+                  const orang = { email: x.untuk, nama: namaX };
+                  return (
+                    <li key={x.id} className="kel-kartu keluarga-anggota" data-email={x.untuk}>
+                      <div className="kel-baris">
+                        <span className="keluarga-avatar" aria-hidden="true">
+                          {namaX[0]?.toUpperCase()}
+                        </span>
+                        <span className="keluarga-anggota-nama">
+                          <strong>{namaX}</strong>
+                          <small>{x.untuk}</small>
+                        </span>
+                        <MenuAnggota orang={orang} />
+                      </div>
+                      {SEMUA_DANA.map((d) => (
+                        <Saklar
+                          key={d}
+                          label={LABEL_DANA[d]}
+                          nilai={x.izin[d]}
+                          keterangan={x.izin[d] ? "terlihat" : "angka tampil *****"}
+                          nonaktif={sibuk}
+                          onUbah={() => void hubungkan(orang, { ...x.izin, [d]: !x.izin[d] })}
+                        />
+                      ))}
+                    </li>
+                  );
+                })}
+                {anggotaLama.map((a) => (
+                  <li key={a.email} className="kel-kartu keluarga-anggota" data-email={a.email}>
+                    <div className="kel-baris">
+                      <span className="keluarga-avatar" aria-hidden="true">
+                        {a.nama[0]?.toUpperCase()}
+                      </span>
+                      <span className="keluarga-anggota-nama">
+                        <strong>{a.nama}</strong>
+                        <small>Cara lama: bisa membuka spreadsheet asli</small>
+                      </span>
+                      <MenuAnggota orang={a} />
+                    </div>
+                    <div className="keluarga-aksi">
+                      <button
+                        type="button"
+                        className="btn-small"
+                        disabled={sibuk}
+                        onClick={() => void hubungkan(a, { pribadi: a.dana.pribadi !== "tidak", kegiatan: a.dana.kegiatan !== "tidak" })}
+                      >
+                        Pindahkan ke tampilan bersensor
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {cabutManual.length > 0 && (
+              <div className="keluarga-peringatan" id="keluarga-cabut-manual">
+                <div className="keluarga-peringatan-judul">Cabut akses sendiri di Google Drive</div>
+                <p>Versi aplikasi ini tidak bisa mencabut izin. Buka tiap berkas, pilih Bagikan, lalu hapus orangnya:</p>
+                <ul>
+                  {cabutManual.flatMap((c) =>
+                    c.berkas.map((b) => (
+                      <li key={`${c.email}-${b.id}`}>
+                        <a href={tautanBerkas(b.id)} target="_blank" rel="noreferrer">
+                          {b.nama} <Simbol e="↗" />
+                        </a>{" "}
+                        — hapus <strong>{c.email}</strong>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {lembarKode && (
+        <div className="kel-lembar" role="dialog" aria-modal="true" aria-label="Kode saya" onClick={() => setLembarKode(false)}>
+          <div className="kel-lembar__isi" onClick={(e) => e.stopPropagation()}>
+            <div className="kel-lembar__kepala">
+              <strong>Kode saya</strong>
+              <button type="button" className="kel-lembar__tutup" aria-label="Tutup" onClick={() => setLembarKode(false)}>
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            {kodeSaya ? (
+              <>
+                <p className="kel-ket">Perlihatkan kode ini supaya dipindai. Isinya hanya nama dan email Google Anda.</p>
+                <div className="kel-lembar__qr">
+                  <KodeQR teks={kodeSaya} ukuran={220} label={`Kode QR ${namaSaya}`} />
+                </div>
+                <div className="keluarga-identitas">
+                  <label htmlFor="keluarga-nama">Nama yang tampil</label>
+                  <input
+                    id="keluarga-nama"
+                    type="text"
+                    value={nama || namaSaya}
+                    maxLength={60}
+                    onChange={(e) => {
+                      setNama(e.target.value);
+                      tulisLokal(KUNCI_NAMA, e.target.value);
+                    }}
+                  />
+                  <span className="keluarga-email">{emailSaya}</span>
+                  <button type="button" className="btn-secondary" onClick={() => void salinKode()}>
+                    Salin kode teks
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="keluarga-identitas">
+                <p className="kel-ket">
+                  Aplikasi belum tahu email Google Anda{adaBerkas ? "" : " (muncul setelah folder Keuangan terbaca)"}. Isi sendiri supaya kode bisa dibuat.
+                </p>
+                <label htmlFor="keluarga-email">Email Google saya</label>
+                <input
+                  id="keluarga-email"
+                  type="email"
+                  inputMode="email"
+                  value={emailManual}
+                  placeholder="nama@example.com"
+                  onChange={(e) => {
+                    setEmailManual(e.target.value);
+                    tulisLokal(KUNCI_EMAIL, e.target.value);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {pindai && <PemindaiKode onKode={saatKodeTerbaca} onTutup={() => setPindai(false)} />}
     </div>
