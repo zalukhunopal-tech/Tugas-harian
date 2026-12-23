@@ -4,8 +4,17 @@
  * (grayscale, peningkatan kontras, orientasi, dan resize adaptif) untuk diumpankan ke OCR.
  */
 
+import { abuKeRgba, olahCitraOcr, rgbaKeAbu, type CitraAbu } from "./ocrCitra";
+
 export interface HasilPraPemrosesan {
+  /** Citra abu-abu bersih untuk bacaan OCR pertama (sudah diluruskan, cahaya rata, ukuran huruf pas). */
   canvas: HTMLCanvasElement;
+  /** Foto asli yang hanya diperkecil (untuk membaca kode QR). */
+  canvasAsli?: HTMLCanvasElement;
+  /** Citra hitam-putih adaptif untuk bacaan kedua bila bacaan pertama meragukan (Tahap 12). */
+  buatCanvasBiner?: () => HTMLCanvasElement;
+  /** Kemiringan foto yang diluruskan (derajat). */
+  kemiringan?: number;
   blob: Blob;
   previewUrl: string;
   lebar: number;
@@ -231,34 +240,66 @@ export async function praProsesGambarStruk(
     }
   }
 
-  const { lebar, tinggi } = hitungDimensiAdaptif(sw, sh, opsi.maxDimensi || 1800);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = lebar;
-  canvas.height = tinggi;
-
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
+  // Tahap 12: kerjakan pada salinan paling besar 2400 px, lalu alur ocrCitra (pisahkan kertas dari meja, luruskan,
+  // ratakan cahaya, sesuaikan tinggi huruf, rentangkan kontras). Ukuran akhir dibatasi opsi.maxDimensi (bawaan 2200).
+  const { lebar: lebarKerja, tinggi: tinggiKerja } = hitungDimensiAdaptif(sw, sh, 2400);
+  const canvasAsli = document.createElement("canvas");
+  canvasAsli.width = lebarKerja;
+  canvasAsli.height = tinggiKerja;
+  const ctxAsli = canvasAsli.getContext("2d", { willReadFrequently: true });
+  if (!ctxAsli) {
     throw new Error("Gagal menginisialisasi konteks grafis 2D Canvas.");
   }
+  ctxAsli.imageSmoothingEnabled = true;
+  ctxAsli.imageSmoothingQuality = "high";
+  ctxAsli.fillStyle = "#ffffff";
+  ctxAsli.fillRect(0, 0, lebarKerja, tinggiKerja);
+  ctxAsli.drawImage(img, sx, sy, sw, sh, 0, 0, lebarKerja, tinggiKerja);
 
-  // Gambar dengan penghalusan gambar berkualitas tinggi
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  const keCanvas = (c: CitraAbu): HTMLCanvasElement => {
+    const el = document.createElement("canvas");
+    el.width = c.lebar;
+    el.height = c.tinggi;
+    const cx = el.getContext("2d");
+    if (cx) {
+      const data = cx.createImageData(c.lebar, c.tinggi);
+      abuKeRgba(c, data.data);
+      cx.putImageData(data, 0, 0);
+    }
+    return el;
+  };
 
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, lebar, tinggi);
-
-  // Ambil piksel dan terapkan filter perjelas teks
+  let canvas: HTMLCanvasElement;
+  let buatCanvasBiner: (() => HTMLCanvasElement) | undefined;
+  let kemiringan = 0;
   try {
-    const imgData = ctx.getImageData(0, 0, lebar, tinggi);
-    terapkanFilterOcr(imgData, {
-      grayscale: opsi.ubahGrayscale ?? true,
-      kontras: opsi.tingkatkanKontras ?? true,
-    });
-    ctx.putImageData(imgData, 0, 0);
+    const piksel = ctxAsli.getImageData(0, 0, lebarKerja, tinggiKerja);
+    const olah = olahCitraOcr(rgbaKeAbu(piksel.data, lebarKerja, tinggiKerja), opsi.maxDimensi || 2200);
+    canvas = keCanvas(olah.abu);
+    kemiringan = olah.kemiringan;
+    buatCanvasBiner = () => keCanvas(olah.biner());
   } catch (err) {
-    console.warn("Gagal menerapkan filter piksel OCR Canvas, menggunakan gambar prapemrosesan standar:", err);
+    console.warn("Olah citra OCR gagal, memakai filter sederhana:", err);
+    const { lebar: l2, tinggi: t2 } = hitungDimensiAdaptif(lebarKerja, tinggiKerja, opsi.maxDimensi || 1800);
+    canvas = document.createElement("canvas");
+    canvas.width = l2;
+    canvas.height = t2;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Gagal menginisialisasi konteks grafis 2D Canvas.");
+    ctx.drawImage(canvasAsli, 0, 0, l2, t2);
+    try {
+      const imgData = ctx.getImageData(0, 0, l2, t2);
+      terapkanFilterOcr(imgData, {
+        grayscale: opsi.ubahGrayscale ?? true,
+        kontras: opsi.tingkatkanKontras ?? true,
+      });
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {
+      console.warn("Gagal menerapkan filter piksel OCR Canvas:", e);
+    }
   }
+  const lebar = canvas.width;
+  const tinggi = canvas.height;
 
   // Buat Blob dan Data URL hasil pra-pemrosesan (gunakan PNG lossless agar tidak timbul artifak kompresi JPEG)
   const blob: Blob = await new Promise((resolve, reject) => {
@@ -275,6 +316,9 @@ export async function praProsesGambarStruk(
 
   return {
     canvas,
+    canvasAsli,
+    buatCanvasBiner,
+    kemiringan,
     blob,
     previewUrl,
     lebar,
