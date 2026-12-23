@@ -153,6 +153,7 @@ import { jadwalkanPengingatRutin, pengeluaranRutinBelumDicatat } from "./lib/pen
 import { LABEL_DANA } from "./lib/berbagi";
 import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
+import { IndikatorTarikSegarkan, jalankanPenyegarTerdaftar, useTarikSegarkan } from "./lib/tarikSegarkan";
 
 /** Kegiatan yang selesai sebelum tanggal ini dianggap lama: file timesheet-nya tidak dibuat otomatis. */
 const KUNCI_JEJAK_TIMESHEET = "keuangan-jejak-timesheet";
@@ -170,6 +171,8 @@ export default function App() {
   const [akunTitikTapak, setAkunTitikTapak] = useState<AkunTitikTapak | null>(() => bacaAkunTitikTapak());
   // Tampilan aplikasi milik anggota keluarga yang terhubung (baca saja). Data mereka hanya di memori, tidak disimpan.
   const [lihatKeluarga, setLihatKeluarga] = useState<{ salinan: SalinanBerbagi; transaksi: Transaksi[] } | null>(null);
+  const lihatKeluargaRef = React.useRef(lihatKeluarga);
+  lihatKeluargaRef.current = lihatKeluarga;
   const [pengaturan, setPengaturan] = useState<PengaturanKeuangan>(() => muatPengaturan());
   const [daftarUtangPiutang, setDaftarUtangPiutang] = useState<ItemHutangPiutang[]>(() => muatUtangPiutang());
   const [daftarTargetTabungan, setDaftarTargetTabungan] = useState<TargetTabunganItem[]>(() => muatTargetTabungan());
@@ -1342,6 +1345,26 @@ export default function App() {
     }
   }, [jadwalkanAutoSync, jadwalkanAutoSyncDocx]);
 
+  // Tahap 22: tarik layar ke bawah di tab mana pun: harga aset, data Drive (kalau akses masih aktif), timesheet,
+  // dan layar yang mendaftarkan penyegarnya sendiri (Laporan, Keluarga). Tidak membuka jendela login.
+  const segarkanSemuaTampilan = useCallback(async () => {
+    const tugas: Promise<unknown>[] = [perbaruiHargaPasar(true), jalankanPenyegarTerdaftar()];
+    if (googleUser && navigator.onLine && !lihatKeluargaRef.current) {
+      tugas.push(
+        (async () => {
+          const token = await getAccessToken();
+          if (!token) return;
+          await periksaDriveOtomatis(token);
+          await tarikDuluRef.current?.(true);
+          segarTimesheetTerakhirRef.current = 0;
+          await segarkanTimesheetDrive();
+        })()
+      );
+    }
+    await Promise.allSettled(tugas);
+  }, [googleUser, perbaruiHargaPasar, periksaDriveOtomatis, segarkanTimesheetDrive]);
+  const tarikLayar = useTarikSegarkan(segarkanSemuaTampilan);
+
   useEffect(() => {
     if (!googleUser) return;
     const saatTerlihat = () => {
@@ -2360,6 +2383,7 @@ export default function App() {
             }}
           />
 
+          <IndikatorTarikSegarkan jarak={tarikLayar.jarak} keadaan={tarikLayar.keadaan} />
           <main className="container" data-geser={arahGeser ?? undefined}>
             {lihatKeluarga && (
               <div className="banner-lihat-keluarga no-print" role="status">

@@ -1,6 +1,7 @@
 import { aksesDriveAkunAktif, mintaAksesDrivePenuh } from "../lib/googleAuth";
 import { MoreHorizontal, QrCode, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSaatSegarkan } from "../lib/tarikSegarkan";
 import { Eye, ScanLine, ShieldAlert } from "lucide-react";
 import { Simbol } from "./Simbol";
 import type { User } from "firebase/auth";
@@ -219,6 +220,8 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
   useEffect(() => {
     void muat();
   }, [muat]);
+  // Tahap 22: tarik layar ke bawah juga memuat ulang daftar Keluarga.
+  useSaatSegarkan(muat);
 
   const emailProfil = googleUser?.email && adalahEmail(googleUser.email) ? googleUser.email.trim().toLowerCase() : "";
   const akunIzin = useMemo(() => (berkas ? akunPemilikDariIzin(berkas) : null), [berkas]);

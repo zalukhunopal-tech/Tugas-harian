@@ -14,9 +14,9 @@ import {
   labelKategori,
 } from "../lib/constants";
 import { bacaJsonStorage, tulisStorage } from "../lib/storage";
-import { Download, FileText, Pencil, RefreshCw, RotateCcw } from "lucide-react";
+import { Download, FileText, Pencil, RotateCcw } from "lucide-react";
 import { cetakSebagaiPdf } from "../lib/cetakPdf";
-import { useTarikSegarkan } from "../lib/tarikSegarkan";
+import { useSaatSegarkan } from "../lib/tarikSegarkan";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
 import { DokumenSiapCetak } from "./DokumenSiapCetak";
@@ -132,8 +132,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     void sinkronTimesheetDrive(true);
   }, [dana, isLoggedInGoogle, googleToken, sinkronTimesheetDrive]);
 
-  // Tahap 21: tarik layar ke bawah untuk memperbarui timesheet Drive dan tampilan laporan.
-  const tarik = useTarikSegarkan(() => sinkronTimesheetDrive(false));
+  // Tahap 21/22: tarik layar ke bawah (dipasang di App untuk semua tab) juga membaca ulang timesheet Drive di sini.
+  useSaatSegarkan(() => sinkronTimesheetDrive(false));
   
   // Default rentang tanggal: awal bulan ini sampai hari ini
   const tglSekarang = hariIni();
@@ -516,25 +516,6 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
   return (
     <div className="laporan-container" style={{ width: "100%" }}>
-      {tarik.keadaan !== "diam" && (
-        <div
-          className={`tarik-segarkan tarik-segarkan--${tarik.keadaan} no-print`}
-          style={{ height: tarik.keadaan === "memperbarui" ? 64 : Math.max(32, tarik.jarak) }}
-          role="status"
-          aria-live="polite"
-        >
-          <RefreshCw
-            size={20}
-            strokeWidth={2.5}
-            aria-hidden="true"
-            className="tarik-segarkan__ikon"
-            style={tarik.keadaan === "memperbarui" ? undefined : { transform: `rotate(${tarik.jarak * 3}deg)` }}
-          />
-          <span>
-            {tarik.keadaan === "memperbarui" ? "Memperbarui…" : tarik.keadaan === "siap" ? "Lepaskan untuk memperbarui" : "Tarik untuk memperbarui"}
-          </span>
-        </div>
-      )}
       {/* ===== HERO LAPORAN KEGIATAN · UNDUH WORD / PDF / CSV ===== */}
       <div className="dok-spj-hero no-print">
         <div className="dok-spj-hero__head">
