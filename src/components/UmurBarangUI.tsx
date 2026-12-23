@@ -82,7 +82,7 @@ export const RingkasanUmur: React.FC<{ item: ItemPenyusutan; hasil: HasilPenyusu
       <dt>Sisa nilai</dt>
       <dd data-testid="persen-sisa-nilai">{formatPersen(hasil.persenSisaNilai)}</dd>
     </div>
-    <div>
+    <div className="umur-metrik__lebar">
       <dt>Sisa umur pakai</dt>
       <dd data-testid="sisa-umur">
         {teksSisaUmur(item, hasil)} <span className="umur-metrik__persen">({formatPersen(hasil.persenSisaUmur)})</span>
@@ -176,15 +176,16 @@ export const KartuUmur: React.FC<KartuUmurProps> = ({ item, onSimpan, onHapus, o
   if (!hasil) return null;
   return (
     <article className="umur-kartu" data-testid="kartu-umur" data-tingkat={hasil.tingkat} data-id={item.id}>
+      {/* Tahap 18: baris keterangan (jenis, metode, umur, sejak) dihapus; tanggal beli/ganti terakhir di kanan nama. */}
       <header className="umur-kartu__kepala">
-        <div>
-          <h4 className="umur-kartu__nama">{item.nama}</h4>
-          <span className="umur-kartu__sub">
-            {item.jenisBarang === "habis-pakai" ? "Habis pakai / servis berkala" : "Aset"} · {LABEL_METODE[item.metode]} · umur {teksUmurTotal(item)} · sejak {tanggalPendek(item.tanggalMulai)}
+        <h4 className="umur-kartu__nama">{item.nama}</h4>
+        {item.tanggalMulai && (
+          <span className="umur-kartu__tanggal" title="Tanggal beli atau terakhir diganti/diservis" data-testid="tanggal-beli">
+            {tanggalPendek(item.tanggalMulai)}
           </span>
-        </div>
-        <LencanaUmur hasil={hasil} />
+        )}
       </header>
+      <LencanaUmur hasil={hasil} />
       <RingkasanUmur item={item} hasil={hasil} />
       <BilahUmur persen={hasil.persenTerendah} tingkat={hasil.tingkat} label={`Sisa ${item.nama}`} />
       {hasil.perluPeringatan && (

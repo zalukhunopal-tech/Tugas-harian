@@ -510,10 +510,13 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
         {/* FORM TAMBAH / UBAH TRANSAKSI BERULANG */}
         {(modeForm === "tambah" || modeForm === "edit") && (
           <form onSubmit={handleSimpanForm}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                {modeForm === "edit" ? <><Simbol ikon={Pencil} /> Ubah Jadwal Berulang</> : <><Simbol e="➕" /> Buat Jadwal Berulang Baru</>}
-              </span>
+            {/* Tahap 18: label "Buat Jadwal Berulang Baru" dihapus; judul tetap tampil saat mengubah jadwal. */}
+            <div style={{ display: "flex", justifyContent: modeForm === "edit" ? "space-between" : "flex-end", alignItems: "center", marginBottom: "14px" }}>
+              {modeForm === "edit" && (
+                <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                  <Simbol ikon={Pencil} /> Ubah Jadwal Berulang
+                </span>
+              )}
               <button
                 type="button"
                 className="btn-secondary"
