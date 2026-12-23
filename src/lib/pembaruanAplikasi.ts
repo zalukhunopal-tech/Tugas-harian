@@ -21,9 +21,10 @@ export type { InfoAplikasiNative, ManifesVersi } from "./keputusanPembaruan";
  * APK Android: setiap perubahan di main dibangun GitHub Actions dan diterbitkan ke rilis `android-latest` bersama
  * `versi.json` (lihat .github/workflows/build-android.yml dan scripts/paket-pembaruan.sh), mengikuti cara Titik Tapak.
  * - Pembaruan web tanpa pasang ulang: bila bagian native (sidik) sama dan paket web bertanda tangan kunci rilis
- *   tersedia, paket diunduh diam-diam (langsung di Wi-Fi; di data seluler setelah diketuk) lalu dipakai saat dimuat ulang.
+ *   tersedia, paket diunduh diam-diam (Wi-Fi maupun data seluler, Tahap 11) lalu dipakai saat dimuat ulang.
  *   Paket web hanya diterbitkan bila APK ditandatangani kunci tetap dari GitHub Secrets.
- * - Pembaruan APK: bila bagian native berubah, atau paket web tidak ada, "APK baru tersedia" tampil di menu Akun.
+ * - Pembaruan APK: bila bagian native berubah, APK baru diunduh diam-diam lalu pemberitahuan "Pembaruan siap dipasang"
+ *   tampil; Android selalu meminta satu ketukan Perbarui di pemasangnya. APK dengan kunci lain tetap menunggu di menu Akun.
  * Plugin native: android/app/src/main/java/id/zalukhu/catatankeuangan/PembaruanKeuanganPlugin.java.
  */
 
@@ -57,6 +58,7 @@ export type TahapPembaruan =
   | "web_tersedia"
   | "apk_tersedia"
   | "apk_mengunduh"
+  | "apk_siap"
   | "galat";
 
 export interface StatusPembaruan {
@@ -239,14 +241,20 @@ async function periksaApk(manual: boolean): Promise<void> {
     if (k.jenis === "web") {
       if (k.siapDipakai) {
         ubah({ tahap: "siap", versiBaru: m.versionName, diperiksaPada: Date.now() });
-      } else if (!info.jaringanTerukur || manual) {
+      } else {
+        // Tahap 11: paket web dipasang otomatis di jaringan apa pun; pengguna hanya diminta memuat ulang.
         sedangMemeriksaApk = false;
         ubah({ diperiksaPada: Date.now() });
         await unduhPaketWeb(m);
         return;
-      } else {
-        ubah({ tahap: "web_tersedia", versiBaru: m.versionName, ukuran: m.web?.ukuran, diperiksaPada: Date.now() });
       }
+    } else if (k.jenis === "apk" && !k.perluCopot && NAMA_BERKAS_AMAN.test(m.apk.berkas)) {
+      // Tahap 11: APK baru diunduh diam-diam, lalu pemberitahuan meminta satu ketukan Pasang.
+      if (status.tahap === "apk_siap" && status.versiBaru === m.versionName) return;
+      sedangMemeriksaApk = false;
+      ubah({ versiBaru: m.versionName, ukuran: m.apk.ukuran, perluCopot: false, diperiksaPada: Date.now() });
+      await unduhApkDiam(m);
+      return;
     } else if (k.jenis === "apk") {
       ubah({
         tahap: "apk_tersedia",
@@ -279,7 +287,30 @@ async function mulaiApk(): Promise<void> {
   }
 }
 
-/** Unduh paket web yang tertunda (data seluler) atau APK baru lalu buka pemasang Android. */
+async function unduhApkDiam(m: ManifesVersi): Promise<void> {
+  ubah({ tahap: "apk_mengunduh", diterima: 0, total: m.apk.ukuran, pesan: undefined });
+  try {
+    await plugin().unduhApk({ url: `${URL_RILIS}/${m.apk.berkas}`, sha256: m.apk.sha256 });
+    ubah({ tahap: "apk_siap", ditunda: false, versiBaru: m.versionName });
+  } catch (e) {
+    ubah({ tahap: "apk_tersedia", perluCopot: false, pesan: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/** Buka pemasang Android untuk APK yang sudah terunduh (pemberitahuan "Pembaruan siap dipasang"). */
+export async function pasangApkTerunduh(): Promise<void> {
+  try {
+    const hasil = await plugin().pasangApk();
+    if (hasil.perluIzin) {
+      ubah({ pesan: "Izinkan aplikasi ini memasang aplikasi di halaman yang terbuka, lalu ketuk Pasang lagi." });
+    }
+  } catch (e) {
+    // Berkas hilang (mis. dibersihkan Android): unduh ulang lewat menu Akun.
+    ubah({ tahap: "apk_tersedia", perluCopot: false, pesan: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/** Unduh paket web yang tertunda atau APK baru lalu buka pemasang Android. */
 export async function unduhPembaruan(): Promise<void> {
   const m = manifesTerakhir;
   if (!m) return;

@@ -2,6 +2,7 @@ import React from "react";
 import { Download, RefreshCw } from "lucide-react";
 import {
   JEDA_CEK_MS,
+  pasangApkTerunduh,
   muatUlangKeVersiBaru,
   periksaPembaruanSekarang,
   unduhPembaruan,
@@ -49,11 +50,14 @@ export const KartuPembaruanAplikasi: React.FC = () => {
         ? `APK versi ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)} dengan kunci tanda tangan tetap yang baru. Sinkronkan data ke Google Drive, pasang APK ini satu kali saja, lalu semua pembaruan berikutnya akan otomatis berjalan tanpa instal ulang.`
         : `Pembaruan APK ${s.versiBaru ?? ""} tersedia${ukuranMb(s.ukuran)}. Pembaruan dipasang langsung menimpa versi lama tanpa hapus data.`;
       break;
+    case "apk_siap":
+      keadaan = `APK ${s.versiBaru ?? ""} sudah terunduh. Ketuk Pasang, lalu Perbarui di pemasang Android. Data tidak hilang.`;
+      break;
     case "galat":
       keadaan = s.pesan || "Pemeriksaan gagal. Coba lagi.";
       break;
     default:
-      keadaan = `Diperiksa otomatis saat aplikasi dibuka dan setiap ${menit} menit (tanpa instal ulang).`;
+      keadaan = `Pembaruan diperiksa saat aplikasi dibuka dan setiap ${menit} menit, lalu dipasang otomatis.`;
   }
 
   const sibuk = s.tahap === "memeriksa" || s.tahap === "mengunduh" || s.tahap === "apk_mengunduh";
@@ -69,7 +73,7 @@ export const KartuPembaruanAplikasi: React.FC = () => {
       <p className="akun-kartu__isi" aria-live="polite" aria-atomic="true">
         {keadaan}
       </p>
-      {s.tahap === "apk_tersedia" && !s.perluCopot && s.pesan && <p className="akun-kartu__isi">{s.pesan}</p>}
+      {(s.tahap === "apk_tersedia" || s.tahap === "apk_siap") && !s.perluCopot && s.pesan && <p className="akun-kartu__isi">{s.pesan}</p>}
       {(s.tahap === "mengunduh" || s.tahap === "apk_mengunduh") && s.total > 0 && (
         <progress className="akun-kartu__progres" max={100} value={persen} aria-label="Kemajuan unduhan" />
       )}
@@ -77,6 +81,10 @@ export const KartuPembaruanAplikasi: React.FC = () => {
         {s.tahap === "siap" ? (
           <button type="button" className="btn-primary akun-tombol" onClick={() => void muatUlangKeVersiBaru()}>
             <RefreshCw size={18} aria-hidden="true" /> Muat ulang sekarang
+          </button>
+        ) : s.tahap === "apk_siap" ? (
+          <button type="button" className="btn-primary akun-tombol" onClick={() => void pasangApkTerunduh()}>
+            <Download size={18} aria-hidden="true" /> Pasang pembaruan
           </button>
         ) : s.tahap === "web_tersedia" || (s.tahap === "apk_tersedia" && !s.perluCopot) ? (
           <button type="button" className="btn-primary akun-tombol" onClick={() => void unduhPembaruan()}>
@@ -89,7 +97,7 @@ export const KartuPembaruanAplikasi: React.FC = () => {
             disabled={sibuk}
             onClick={() => void periksaPembaruanSekarang()}
           >
-            <RefreshCw size={18} aria-hidden="true" /> {sibuk ? "Sedang berjalan…" : "Periksa pembaruan sekarang"}
+            <RefreshCw size={18} aria-hidden="true" /> {sibuk ? "Sedang berjalan…" : "Periksa pembaruan"}
           </button>
         )}
       </div>

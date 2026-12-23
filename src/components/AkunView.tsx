@@ -17,6 +17,7 @@ import {
 import { KartuPembaruanAplikasi } from "./KartuPembaruanAplikasi";
 import { BagianLipat } from "./BagianLipat";
 import { InstalAplikasiView } from "./InstalAplikasiView";
+import { apakahPwaLayarPenuh, diAplikasiApk } from "../lib/tombolKembali";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import { ambilInisialNama, kompresFotoProfil } from "../lib/fotoProfil";
 
@@ -58,6 +59,8 @@ export const AkunView: React.FC<Props> = ({
   children,
 }) => {
   const [dialogReset, setDialogReset] = useState(false);
+  // Tahap 11: APK atau PWA yang dibuka dari layar utama sudah terpasang, jadi menu Instal disembunyikan.
+  const [sudahTerpasang] = useState(() => diAplikasiApk() || apakahPwaLayarPenuh());
   const [ketikan, setKetikan] = useState("");
   const [memproses, setMemproses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -234,22 +237,19 @@ export const AkunView: React.FC<Props> = ({
         <KartuPembaruanAplikasi />
       </BagianLipat>
 
-      <BagianLipat className="akun-lipat" ikon={Download} judul="Instal aplikasi">
-        <p className="akun-kartu__isi">Pasang di iPhone (PWA) atau unduh APK Android.</p>
-        <div id="isi-instal" className="akun-kartu__instal">
-          <InstalAplikasiView />
-        </div>
-      </BagianLipat>
+      {/* Tahap 11: menu Instal hanya tampil bila aplikasi belum terpasang (bukan APK, bukan PWA layar penuh). */}
+      {!sudahTerpasang && (
+        <BagianLipat className="akun-lipat" ikon={Download} judul="Instal aplikasi">
+          <p className="akun-kartu__isi">Pasang di iPhone (PWA) atau unduh APK Android.</p>
+          <div id="isi-instal" className="akun-kartu__instal">
+            <InstalAplikasiView />
+          </div>
+        </BagianLipat>
+      )}
 
       <BagianLipat className="akun-lipat" ikon={IdCard} judul="Profil Pelapor" ringkas={namaPelapor ? undefined : "belum diisi"}>
         <div className="akun-profil">{children}</div>
       </BagianLipat>
-
-      {akun && (
-        <button type="button" className="btn-secondary akun-tombol" onClick={onKeluarAkun}>
-          <LogOut size={18} aria-hidden="true" /> Keluar dari akun Titik Tapak
-        </button>
-      )}
 
       <BagianLipat className="akun-lipat akun-lipat--bahaya" ikon={RotateCcw} judul="Reset ulang data">
       <div className="akun-bahaya">
@@ -262,6 +262,13 @@ export const AkunView: React.FC<Props> = ({
         </button>
       </div>
       </BagianLipat>
+
+      {/* Tahap 11: keluar dari akun Titik Tapak paling bawah, kotak merah. */}
+      {akun && (
+        <button type="button" className="akun-tombol akun-tombol-keluar" onClick={onKeluarAkun}>
+          <LogOut size={18} aria-hidden="true" /> Keluar dari akun Titik Tapak
+        </button>
+      )}
 
       {dialogReset && (
         <div className="modal-backdrop akun-dialog-latar" role="presentation" onClick={tutupDialog}>
