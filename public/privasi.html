@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kebijakan Privasi - Catatan Keuangan Harian</title>
+  <meta name="description" content="Data apa yang dipakai aplikasi Catatan Keuangan Harian, di mana disimpan, dan cara menghapusnya.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --latar: #ffffff; --teks: #1b2333; --redup: #55607a; --garis: #dde2ec; --tautan: #0b5fc4; }
+    @media (prefers-color-scheme: dark) {
+      :root { --latar: #0b1020; --teks: #e6eaf4; --redup: #a3adc4; --garis: #28304a; --tautan: #7cc0ff; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--latar); color: var(--teks); font: 1rem/1.65 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; overflow-wrap: break-word; }
+    h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 .25rem; }
+    h2 { font-size: 1.15rem; line-height: 1.35; margin: 2rem 0 .5rem; padding-top: 1.5rem; border-top: 1px solid var(--garis); }
+    p { margin: 0 0 .85rem; }
+    ul { margin: 0 0 .85rem; padding-left: 1.25rem; }
+    li { margin-bottom: .45rem; }
+    a { color: var(--tautan); }
+    .redup { color: var(--redup); font-size: .92rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Kebijakan Privasi</h1>
+  <p class="redup">Catatan Keuangan Harian. Berlaku sejak 23 Desember 2026.</p>
+
+  <p>Catatan Keuangan Harian adalah aplikasi untuk mencatat pemasukan, pengeluaran, aset, dan laporan kegiatan. Catatan Anda
+    disimpan di perangkat Anda dan, bila Anda menyambungkannya, di Google Drive milik Anda sendiri. Pengelola aplikasi tidak
+    menyimpan salinan catatan keuangan Anda, tidak menjual data, dan tidak memasang iklan.</p>
+
+  <h2>Data yang dipakai</h2>
+  <ul>
+    <li><strong>Data yang Anda isi:</strong> transaksi, utang piutang, target tabungan, aset, profil pelapor, dan foto bukti.</li>
+    <li><strong>Akun Google</strong> (bila Anda masuk): nama, alamat email, foto profil, dan ID akun, untuk mengenali akun yang
+      sedang dipakai. Proses masuk memakai Firebase Authentication dari Google, yang mencatat data akun ini.</li>
+    <li><strong>Akun Titik Tapak</strong> (hanya di versi yang menyediakannya): email dan kata sandi dikirim ke server Titik Tapak
+      untuk diperiksa. Kata sandi tidak disimpan aplikasi. Nama, email, serta nomor HP dan organisasi bila ada, disimpan di
+      perangkat Anda.</li>
+  </ul>
+
+  <h2>Akses ke Google Drive dan Spreadsheet</h2>
+  <ul>
+    <li><strong>Akses dasar</strong> (bawaan akun baru): aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, yaitu folder
+      Keuangan dan isinya.</li>
+    <li><strong>Akses penuh</strong> (hanya bila Anda menyetujuinya): dipakai untuk membaca berkas Keuangan yang dibuat di luar
+      aplikasi dan data yang dibagikan keluarga. Izin dari Google ini mencakup seluruh Drive dan Spreadsheet Anda, tetapi aplikasi
+      memakainya hanya untuk berkas keuangan dan laporan.</li>
+  </ul>
+  <p>Data dari Google dipakai hanya untuk menyimpan, menyinkronkan, menampilkan, dan membagikan catatan atas permintaan Anda.
+    Penggunaan dan pemindahan informasi yang diterima dari API Google mematuhi
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Kebijakan Data Pengguna Layanan API Google</a>,
+    termasuk persyaratan Penggunaan Terbatas.</p>
+
+  <h2>Tempat data disimpan</h2>
+  <ul>
+    <li><strong>Di perangkat Anda:</strong> salinan catatan, pengaturan, dan token akses Google. Data ini tidak dienkripsi oleh
+      aplikasi, jadi jangan masuk di perangkat yang dipakai bersama.</li>
+    <li><strong>Di Google Drive Anda:</strong> catatan, laporan, foto bukti, dan pengaturan, bila sinkronisasi dipakai.</li>
+  </ul>
+
+  <h2>Data yang dikirim ke pihak lain</h2>
+  <ul>
+    <li><strong>Foto struk</strong> dibaca langsung di perangkat Anda. Foto hanya diunggah ke Google Drive Anda sendiri bila
+      sinkronisasi dipakai.</li>
+    <li><strong>Surat justifikasi:</strong> bila laporan yang Anda buka atau unduh memuat surat ini, aplikasi otomatis mengirim rincian
+      transaksi, nama dan lokasi kegiatan, serta nama, jabatan, dan lembaga pelapor ke Google Gemini melalui server aplikasi
+      untuk menyusun kalimatnya. Server aplikasi tidak menyimpannya.
+      Google memprosesnya menurut ketentuan Gemini API.</li>
+    <li><strong>Berbagi keluarga:</strong> orang yang Anda pilih mendapat izin baca atas berkas yang Anda bagikan.</li>
+    <li><strong>Harga dan kurs</strong> diambil dari CoinGecko, Coinbase, jsDelivr, dan GitHub. Huruf tampilan diambil dari Google
+      Fonts. Layanan ini menerima alamat IP Anda, tetapi tidak menerima catatan keuangan Anda.</li>
+  </ul>
+
+  <h2>Menghapus data dan mencabut izin</h2>
+  <ul>
+    <li>Di aplikasi, buka menu Sinkron, tekan Keluar, lalu pilih "Hapus data dari perangkat ini".</li>
+    <li>Hapus folder Keuangan di Google Drive Anda untuk menghapus salinan di Drive.</li>
+    <li>Cabut izin aplikasi kapan saja di
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+    <li>Untuk menghapus data akun Anda dari Firebase Authentication, hubungi pengelola.</li>
+  </ul>
+
+  <h2>Perubahan dan kontak</h2>
+  <p>Bila kebijakan ini berubah, versi baru dan tanggal berlakunya ditampilkan di halaman ini.</p>
+  <p>Untuk pertanyaan atau permintaan penghapusan data, hubungi email dukungan yang tampil saat Anda menekan nama aplikasi di layar
+    persetujuan Google. Pertanyaan umum bisa juga dikirim lewat
+    <a href="https://github.com/zalukhunopal-tech/Tugas-harian/issues">halaman Issues di GitHub</a>. Halaman itu terbuka untuk umum,
+    jadi jangan menulis data pribadi di sana.</p>
+</main>
+</body>
+</html>
