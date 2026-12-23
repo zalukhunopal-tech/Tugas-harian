@@ -9,7 +9,6 @@ android {
 
 dependencies {
     implementation project(':capacitor-splash-screen')
-    implementation project(':capgo-capacitor-native-biometric')
 
 }
 

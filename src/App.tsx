@@ -130,6 +130,16 @@ import { KUNCI_LENCANA_DILIHAT, useLencanaBaru } from "./lib/lencanaDilihat";
 import { susunSaranKeuangan } from "./lib/saranKeuangan";
 import { DialogSaranKeuangan } from "./components/DialogSaranKeuangan";
 import { isTransaksiUntukTarget } from "./components/TargetTabunganView";
+import {
+  NavigasiKeuangan,
+  PERISTIWA_KEMBALI_ANDROID,
+  apakahPwaLayarPenuh,
+  diAplikasiApk,
+  jalankanPenutupTeratas,
+  tambahRiwayatMenu,
+  usePenutupKembali,
+} from "./lib/tombolKembali";
+import { sudahTerbukaDiPerangkat, tandaiTerbukaDiPerangkat, lupakanTerbukaDiPerangkat } from "./lib/appLock";
 import { itemPerluPeringatan } from "./lib/penyusutan";
 import { nilaiTawaranDepresiasi } from "./lib/tawaranDepresiasi";
 import { TransaksiBerulangModal } from "./components/TransaksiBerulangModal";
@@ -160,9 +170,10 @@ export default function App() {
   const [daftarUtangPiutang, setDaftarUtangPiutang] = useState<ItemHutangPiutang[]>(() => muatUtangPiutang());
   const [daftarTargetTabungan, setDaftarTargetTabungan] = useState<TargetTabunganItem[]>(() => muatTargetTabungan());
   const [appLockConfig, setAppLockConfig] = useState<AppLockConfig>(() => muatAppLock());
+  // PIN cukup sekali per perangkat: kunci hanya tampil bila belum pernah dibuka di perangkat ini (atau sesudah keluar akun).
   const [isAppLocked, setIsAppLocked] = useState<boolean>(() => {
     const c = muatAppLock();
-    return Boolean(c?.enabled);
+    return Boolean(c?.enabled) && !sudahTerbukaDiPerangkat();
   });
   const [targetTabunganAwalId, setTargetTabunganAwalId] = useState<string>("");
   const [profilPelapor, setProfilPelapor] = useState<ProfilPelapor>(() => muatProfilPelapor());
@@ -294,33 +305,7 @@ export default function App() {
     document.body.dataset.view = currentView;
   }, [currentView]);
 
-  // Kunci otomatis setelah 1 menit di latar belakang
-  const backgroundTimerRef = React.useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!appLockConfig.enabled) return;
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        backgroundTimerRef.current = Date.now();
-      } else if (document.visibilityState === "visible") {
-        if (backgroundTimerRef.current) {
-          const elapsedMs = Date.now() - backgroundTimerRef.current;
-          if (elapsedMs >= 60 * 1000) {
-            setIsAppLocked(true);
-          }
-        }
-        backgroundTimerRef.current = null;
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [appLockConfig.enabled]);
-
-
+  // Tidak ada lagi kunci otomatis setelah 1 menit di latar belakang: PIN cukup sekali per perangkat (Des 2026).
 
   // Persist transactions and assets
   // Ref ikut diperbarui seketika (bukan menunggu render berikutnya), supaya langkah kirim yang menyusul tarik data
@@ -1553,6 +1538,7 @@ export default function App() {
   };
 
   const handleGoogleLogout = async () => {
+    lupakanTerbukaDiPerangkat();
     simpanStateAkunSaatIni();
     batalkanSemuaTimerSync();
     await logoutGoogle(false);
@@ -1586,6 +1572,7 @@ export default function App() {
   // Keluar sekaligus membersihkan perangkat: tanpa ini salinan data tertinggal di browser dan ikut tertulis balik ke Drive
   // (atau terlihat orang lain) pada sambungan berikutnya. Halaman dimuat ulang supaya semua keadaan di memori ikut bersih.
   const handleKeluarDanHapus = async () => {
+    lupakanTerbukaDiPerangkat();
     batalkanSemuaTimerSync();
     await logoutGoogle();
     await bersihkanDataPerangkat();
@@ -2132,6 +2119,8 @@ export default function App() {
   };
 
   const handleSimpanAppLockConfig = (cfg: AppLockConfig) => {
+    // Pemilik baru saja memasang atau mengubah PIN di perangkat ini, jadi perangkat ini tidak perlu diminta PIN lagi.
+    if (cfg.enabled) tandaiTerbukaDiPerangkat();
     // Authenticator hanyalah langkah kedua setelah PIN; tanpa kunci aplikasi tidak ada yang memintanya, jadi rahasianya dibuang.
     if (!cfg.enabled) hapusTotp();
     setAppLockConfig(cfg);
@@ -2149,6 +2138,7 @@ export default function App() {
 
   /* ---------- Saran keuangan (Tahap 10, Des 2026) ---------- */
   const [dialogSaranBuka, setDialogSaranBuka] = useState(false);
+  usePenutupKembali(dialogSaranBuka, () => setDialogSaranBuka(false));
   const saranKeuangan = React.useMemo(
     () =>
       susunSaranKeuangan({
@@ -2180,6 +2170,104 @@ export default function App() {
     setSaranBaruSaatDibuka(new Set(kunciSaran.filter((k) => !dilihat.has(k))));
     setDialogSaranBuka(true);
   }, [kunciSaran]);
+
+  /* ---------- Tombol kembali (Tahap 9, Des 2026) ----------
+   * Kembali menutup panel/dialog terakhir, lalu mundur ke menu yang terakhir dilihat, lalu ke Riwayat, dan di layar
+   * awal menanyakan "Keluar dari aplikasi?". APK: peristiwa dari MainActivity. PWA terpasang: entri riwayat penjaga. */
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
+  const riwayatMenuRef = React.useRef<ViewTab[]>([]);
+  const viewSebelumnyaRef = React.useRef<ViewTab>(currentView);
+  const sedangMundurRef = React.useRef(false);
+
+  useEffect(() => {
+    const sebelumnya = viewSebelumnyaRef.current;
+    if (sebelumnya !== currentView) {
+      if (sedangMundurRef.current) {
+        sedangMundurRef.current = false;
+      } else {
+        riwayatMenuRef.current = tambahRiwayatMenu(riwayatMenuRef.current, sebelumnya);
+      }
+      viewSebelumnyaRef.current = currentView;
+    }
+  }, [currentView]);
+
+  const tanganiTombolKembali = useCallback(() => {
+    if (isAppLocked && appLockConfig.enabled) return;
+    if (konfirmasiKeluar) {
+      setKonfirmasiKeluar(false);
+      return;
+    }
+    if (jalankanPenutupTeratas()) return;
+    if (modalPilihanTambahBuka) {
+      setModalPilihanTambahBuka(false);
+      return;
+    }
+    if (lihatKeluarga) {
+      setLihatKeluarga(null);
+      return;
+    }
+    const mundur = (tujuan: ViewTab) => {
+      sedangMundurRef.current = true;
+      if (currentView === "tambah") setEditTransaksi(null);
+      setCurrentView(tujuan);
+      if (tujuan !== "tambah") setLastActiveTab(tujuan);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    };
+    const riwayat = riwayatMenuRef.current;
+    while (riwayat.length > 0 && riwayat[riwayat.length - 1] === currentView) riwayat.pop();
+    const tujuan = riwayat.pop();
+    if (tujuan) {
+      mundur(tujuan);
+      return;
+    }
+    if (currentView !== "riwayat") {
+      mundur("riwayat");
+      return;
+    }
+    mainkanUmpanBalik("ketuk");
+    setKonfirmasiKeluar(true);
+  }, [isAppLocked, appLockConfig.enabled, konfirmasiKeluar, modalPilihanTambahBuka, lihatKeluarga, currentView]);
+
+  const tanganiRef = React.useRef(tanganiTombolKembali);
+  tanganiRef.current = tanganiTombolKembali;
+  const pwaKeluarRef = React.useRef(false);
+
+  useEffect(() => {
+    const diApk = diAplikasiApk();
+    const dariAndroid = () => tanganiRef.current();
+    window.addEventListener(PERISTIWA_KEMBALI_ANDROID, dariAndroid);
+    // PWA terpasang di Android: satu entri penjaga supaya tombol kembali tidak langsung menutup aplikasi.
+    const pakaiPenjaga = !diApk && apakahPwaLayarPenuh();
+    const onPopState = () => {
+      if (pwaKeluarRef.current) return;
+      tanganiRef.current();
+      window.history.pushState({ penjagaKembali: true }, "");
+    };
+    if (pakaiPenjaga) {
+      window.history.pushState({ penjagaKembali: true }, "");
+      window.addEventListener("popstate", onPopState);
+    }
+    return () => {
+      window.removeEventListener(PERISTIWA_KEMBALI_ANDROID, dariAndroid);
+      if (pakaiPenjaga) window.removeEventListener("popstate", onPopState);
+    };
+  }, []);
+
+  const keluarAplikasi = async () => {
+    setKonfirmasiKeluar(false);
+    if (diAplikasiApk()) {
+      try {
+        await NavigasiKeuangan.keluar();
+      } catch {
+        // APK lama tanpa plugin navigasi: biarkan pengguna menutup aplikasi sendiri
+      }
+      return;
+    }
+    // PWA: lepas entri penjaga lalu coba tutup jendela; bila peramban menolak, tekan kembali sekali lagi menutupnya.
+    pwaKeluarRef.current = true;
+    window.history.back();
+    window.setTimeout(() => window.close(), 150);
+  };
 
   return (
     <>
@@ -2443,6 +2531,7 @@ export default function App() {
                   }}
                   masukTitikTapakAktif={masukTitikTapakAktif()}
                   onKeluarTitikTapak={() => {
+                    lupakanTerbukaDiPerangkat();
                     keluarAkunTitikTapak();
                     setAkunTitikTapak(null);
                   }}
@@ -2705,13 +2794,33 @@ export default function App() {
         />
       )}
 
+      {/* Konfirmasi keluar dari tombol kembali (Tahap 9) */}
+      {konfirmasiKeluar && (
+        <div className="modal-backdrop konfirmasi-keluar-latar" role="dialog" aria-modal="true" aria-labelledby="judul-konfirmasi-keluar">
+          <div className="card konfirmasi-keluar">
+            <h2 id="judul-konfirmasi-keluar" className="konfirmasi-keluar__judul">Keluar dari aplikasi?</h2>
+            <div className="konfirmasi-keluar__tombol">
+              <button type="button" className="btn-secondary" autoFocus onClick={() => setKonfirmasiKeluar(false)}>
+                Tidak
+              </button>
+              <button type="button" className="btn-primary" onClick={() => void keluarAplikasi()}>
+                Ya
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Layar Kunci Aplikasi (PIN 4–6 digit & WebAuthn Biometrik) */}
       {isAppLocked && appLockConfig.enabled && (
         <AppLockModal
           config={appLockConfig}
           fotoProfil={fotoProfil || googleUser?.photoURL || null}
           namaPengguna={akunTitikTapak?.nama || googleUser?.displayName || profilPelapor?.nama || "Pengguna Lokal"}
-          onUnlock={() => setIsAppLocked(false)}
+          onUnlock={() => {
+            tandaiTerbukaDiPerangkat();
+            setIsAppLocked(false);
+          }}
         />
       )}
     </>

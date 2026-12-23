@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
@@ -39,6 +40,10 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
 }) => {
   const [buka, setBuka] = useState(false);
   const akarRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Daftar pilihan digambar di <body> dengan posisi tetap, supaya tidak terpotong kotak atau bagian lipat yang
+  // memakai overflow tersembunyi (Des 2026: Bahasa, Kurs, Profil suara, Intensitas getar tidak terlihat).
+  const [posisi, setPosisi] = useState<React.CSSProperties | null>(null);
   const listId = useId();
 
   const terpilih = options.find((o) => o.value === value);
@@ -46,7 +51,8 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
   useEffect(() => {
     if (!buka) return;
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
-      if (akarRef.current && !akarRef.current.contains(e.target as Node)) {
+      const sasaran = e.target as Node;
+      if (akarRef.current && !akarRef.current.contains(sasaran) && !(menuRef.current && menuRef.current.contains(sasaran))) {
         setBuka(false);
       }
     };
@@ -64,6 +70,41 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [buka]);
+
+  const hitungPosisi = useCallback(() => {
+    const tombol = akarRef.current?.querySelector(".pilihan-neo__btn") as HTMLElement | null;
+    if (!tombol) return;
+    const r = tombol.getBoundingClientRect();
+    const tinggiLayar = window.innerHeight;
+    const ruangBawah = tinggiLayar - r.bottom - 12;
+    const ruangAtas = r.top - 12;
+    const keAtas = ruangBawah < 180 && ruangAtas > ruangBawah;
+    const maks = Math.max(120, Math.min(240, keAtas ? ruangAtas - 5 : ruangBawah - 5));
+    setPosisi({
+      position: "fixed",
+      left: Math.max(8, r.left),
+      width: r.width,
+      maxHeight: maks,
+      zIndex: 100000,
+      ...(keAtas ? { bottom: tinggiLayar - r.top + 5, top: "auto" } : { top: r.bottom + 5, bottom: "auto" }),
+      right: "auto",
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!buka) {
+      setPosisi(null);
+      return;
+    }
+    hitungPosisi();
+    const ulang = () => hitungPosisi();
+    window.addEventListener("resize", ulang);
+    window.addEventListener("scroll", ulang, true);
+    return () => {
+      window.removeEventListener("resize", ulang);
+      window.removeEventListener("scroll", ulang, true);
+    };
+  }, [buka, hitungPosisi]);
 
   const pilihOpsi = (val: string) => {
     mainkanUmpanBalik("ketuk");
@@ -124,11 +165,13 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
         )}
       </button>
 
-      {buka && (
+      {buka && posisi && typeof document !== "undefined" && createPortal(
         <div
+          ref={menuRef}
           id={listId}
           role="listbox"
-          className="pilihan-neo__menu"
+          className="pilihan-neo__menu pilihan-neo__menu--lepas"
+          style={posisi}
           aria-label={ariaLabel || placeholder}
         >
           {options.map((opt) => {
@@ -148,7 +191,8 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
               </button>
             );
           })}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -13,7 +13,6 @@
   "dependencies": {
     "@capacitor/core": "^9.2.0",
     "@capacitor/splash-screen": "^9.0.2",
-    "@capgo/capacitor-native-biometric": "^9.0.2",
     "@google/genai": "^2.30.0",
     "cors": "^2.8.6",
     "docx": "^9.13.0",

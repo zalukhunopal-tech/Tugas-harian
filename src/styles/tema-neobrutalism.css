@@ -4308,6 +4308,14 @@ html[data-tema="neobrutalism"] .sinkron-akses-penuh {
   background: var(--surface) !important;
 }
 
+/* TAHAP 9 (Des 2026): konfirmasi keluar */
+html[data-tema="neobrutalism"] .konfirmasi-keluar {
+  border: 3px solid var(--nb-ink) !important;
+  box-shadow: 6px 6px 0 var(--nb-shadow-color) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+}
+
 /* TAHAP 10 (Des 2026): saran keuangan */
 html[data-tema="neobrutalism"] .saran-dialog {
   border: 3px solid var(--nb-ink) !important;
