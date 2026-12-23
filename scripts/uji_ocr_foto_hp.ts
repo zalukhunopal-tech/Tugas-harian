@@ -139,7 +139,12 @@ async function main() {
       if (x?.parsed?.tanggal) acuanTanggal.set(x.berkas, x.parsed.tanggal);
   } catch {}
 
-  const worker = await createWorker("ind+eng", 1, { langPath: akar, gzip: false, cachePath: "/tmp/tess-cache" } as any);
+  const BAHASA = process.env.OCR_BAHASA || "ind+eng";
+  const TINGGI = Number(process.env.OCR_TINGGI || 32);
+  const MAKS = Number(process.env.OCR_MAKS || 2200);
+  const LEWATI_LAMA = process.env.OCR_LEWATI_LAMA === "1";
+  const worker = await createWorker(BAHASA, 1, { langPath: akar, gzip: false, cachePath: "/tmp/tess-cache" } as any);
+  if (process.env.OCR_TANPA_INVERT === "1") await worker.setParameters({ tessedit_do_invert: "0" } as any);
   const baca = async (png: Buffer): Promise<BacaanOcr> => {
     const ret = await worker.recognize(png, {}, { text: true, blocks: true });
     const dataOcr = keDataOcr(ret);
@@ -149,6 +154,7 @@ async function main() {
   const hasil: any[] = [];
   const tally = { lama: 0, baru: 0, lamaTgl: 0, baruTgl: 0, nTgl: 0, bacaanKedua: 0 };
   const t0 = Date.now();
+  let waktuBaru = 0;
   for (const [i, item] of contoh.entries()) {
     const target = parseInt(item.nominalTeks.replace(/[^0-9]/g, ""), 10);
     const foto = bersih
@@ -157,9 +163,10 @@ async function main() {
     const cocok = (h: any) =>
       h?.jumlah === target || h?.rincianTransfer?.nilaiTransfer === target || h?.rincianTransfer?.totalDebit === target;
 
-    const lama = await baca(await praProsesLama(foto));
+    const lama = LEWATI_LAMA ? ({ hasil: { jumlah: null }, data: {} } as any) : await baca(await praProsesLama(foto));
     const rgba = await keRgba(foto);
-    const olah = olahCitraOcr(rgbaKeAbu(rgba.data, rgba.width, rgba.height));
+    const tBaru = Date.now();
+    const olah = olahCitraOcr(rgbaKeAbu(rgba.data, rgba.width, rgba.height), MAKS, TINGGI);
     const pertama = await baca(await citraKePng(olah.abu));
     let pilih = pertama;
     if (perluBacaanKedua(pertama)) {
@@ -167,6 +174,7 @@ async function main() {
       const kedua = await baca(await citraKePng(olah.biner()));
       pilih = pilihBacaanTerbaik([pertama, kedua]);
     }
+    waktuBaru += Date.now() - tBaru;
     const okLama = cocok(lama.hasil);
     const okBaru = cocok(pilih.hasil);
     if (okLama) tally.lama++;
@@ -204,6 +212,10 @@ async function main() {
     tanggalLama: persen(tally.lamaTgl, tally.nTgl),
     tanggalBaru: persen(tally.baruTgl, tally.nTgl),
     bacaanKedua: tally.bacaanKedua,
+    msPerFotoBaru: Math.round(waktuBaru / n),
+    bahasa: BAHASA,
+    tinggiHuruf: TINGGI,
+    maksDimensi: MAKS,
     detik: Math.round((Date.now() - t0) / 1000),
   };
   console.log(JSON.stringify(ringkas, null, 2));

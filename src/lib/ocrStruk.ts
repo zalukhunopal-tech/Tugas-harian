@@ -154,9 +154,10 @@ async function dapatkanWorkerOcr(
       labelStatus = `Membaca teks dari struk (${Math.round(p * 100)}%)...`;
     }
 
+    // Tahap 13: kemajuan memuat mesin dipetakan ke 0,3–0,55 supaya bilah di layar scan tidak melompat ke penuh.
     onProgress?.({
       status: labelStatus,
-      progres: p,
+      progres: 0.3 + Math.max(0, Math.min(1, p)) * 0.25,
     });
   };
 
@@ -183,6 +184,13 @@ async function dapatkanWorkerOcr(
       worker = await buatWorker(null);
     }
 
+    // Tahap 13: bukti transaksi selalu teks gelap di atas kertas terang (sudah dirapikan ocrCitra), jadi pemeriksaan
+    // teks terbalik (putih di atas hitam) dilewati supaya pembacaan lebih cepat.
+    try {
+      await worker.setParameters({ tessedit_do_invert: "0" });
+    } catch (e) {
+      console.warn("Parameter OCR tidak terpasang:", e);
+    }
     workerInstance = worker;
     bahasaTerpasang = bahasaTarget;
     return worker;
@@ -210,6 +218,28 @@ async function dapatkanWorkerOcr(
       `Gagal menginisialisasi mesin OCR lokal: ${err?.message || "Kesalahan memuat worker"}`
     );
   }
+}
+
+let pemanasanBerjalan: Promise<void> | null = null;
+
+/** Bahasa model OCR (Tahap 13: diukur dengan scripts/uji_ocr_foto_hp.ts). */
+export const BAHASA_OCR = "ind+eng";
+
+/**
+ * Tahap 13: siapkan mesin OCR (worker, inti WebAssembly, model bahasa) di latar belakang sebelum pengguna memotret,
+ * supaya scan pertama tidak menunggu pemuatan. Aman dipanggil berkali-kali; galat diabaikan (scan akan mencoba lagi).
+ */
+export function siapkanMesinOcr(): Promise<void> {
+  if (workerInstance || sedangMemproses) return Promise.resolve();
+  if (!pemanasanBerjalan) {
+    pemanasanBerjalan = dapatkanWorkerOcr(BAHASA_OCR)
+      .then(() => undefined)
+      .catch((e) => console.warn("Pemanasan mesin OCR gagal:", e))
+      .finally(() => {
+        pemanasanBerjalan = null;
+      });
+  }
+  return pemanasanBerjalan;
 }
 
 /**
@@ -282,7 +312,9 @@ export async function prosesStrukLokal(
     });
 
     // 3. Dapatkan worker OCR (lazy load)
-    const worker = await dapatkanWorkerOcr("ind+eng", opsi.onProgress);
+    // Bila mesin OCR sedang disiapkan di latar belakang, tunggu itu selesai daripada membuat mesin kedua.
+    if (pemanasanBerjalan) await pemanasanBerjalan;
+    const worker = await dapatkanWorkerOcr(BAHASA_OCR, opsi.onProgress);
 
     opsi.onProgress?.({
       status: "Membaca teks dari struk belanja...",
