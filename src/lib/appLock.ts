@@ -9,7 +9,7 @@ import { AppLockConfig } from "../types";
  */
 export const ID_BIOMETRIK_NATIVE = "native-biometric";
 
-function diAplikasiNative(): boolean {
+export function diAplikasiNative(): boolean {
   try {
     return Capacitor.isNativePlatform();
   } catch {
@@ -22,9 +22,34 @@ async function pluginBiometrik() {
   return modul.NativeBiometric;
 }
 
+/** Batas tunggu dialog biometrik; lewat dari ini dianggap gagal supaya layar kunci tidak tertahan. */
+export const BATAS_TUNGGU_BIOMETRIK_MS = 45_000;
+
+export function denganBatasWaktu<T>(janji: Promise<T>, ms: number, nilaiGagal: T): Promise<T> {
+  return new Promise<T>((selesai) => {
+    const t = setTimeout(() => selesai(nilaiGagal), ms);
+    janji.then(
+      (v) => {
+        clearTimeout(t);
+        selesai(v);
+      },
+      () => {
+        clearTimeout(t);
+        selesai(nilaiGagal);
+      }
+    );
+  });
+}
+
 async function verifikasiNative(judul: string): Promise<boolean> {
+  return denganBatasWaktu(verifikasiNativeTanpaBatas(judul), BATAS_TUNGGU_BIOMETRIK_MS, false);
+}
+
+async function verifikasiNativeTanpaBatas(judul: string): Promise<boolean> {
   try {
     const plugin = await pluginBiometrik();
+    const ada = await plugin.isAvailable();
+    if (!ada?.isAvailable) return false;
     await plugin.verifyIdentity({
       reason: "Buka Catatan Keuangan",
       title: judul,
@@ -193,7 +218,8 @@ export async function authenticateBiometric(credentialId?: string): Promise<bool
       }
     }
 
-    const assertion = await navigator.credentials.get(options);
+    // WebView tertentu menyediakan API ini tetapi tidak pernah menjawab; batasi waktunya.
+    const assertion = await denganBatasWaktu(navigator.credentials.get(options), BATAS_TUNGGU_BIOMETRIK_MS, null);
     return Boolean(assertion);
   } catch (err: any) {
     console.warn("Verifikasi Biometrik WebAuthn gagal atau dibatalkan:", err);
