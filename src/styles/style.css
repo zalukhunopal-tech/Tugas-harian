@@ -13875,3 +13875,8 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
 .umur-metrik > .umur-metrik__lebar {
   grid-column: 1 / -1;
 }
+
+/* TAHAP 19 (Des 2026): teks Sisa umur pakai di tengah kotak selebar kartu */
+.umur-metrik > .umur-metrik__lebar {
+  text-align: center;
+}

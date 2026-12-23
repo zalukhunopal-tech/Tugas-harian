@@ -7,6 +7,7 @@ import { TeksLayar } from "./TeksLayar";
 import { Simbol } from "./Simbol";
 import { BagianLipat } from "./BagianLipat";
 import { Target, Wallet } from "lucide-react";
+import { useResetKetukLuar } from "../lib/resetKetukLuar";
 
 interface GrafikViewProps {
   transaksi: Transaksi[];
@@ -31,6 +32,11 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
 
   // Tab pemilihan dana untuk anggaran kategori
   const [danaAnggaran, setDanaAnggaran] = useState<NamaDana>("Dana Pribadi");
+  // Tahap 19: ketuk di luar kotak dana = kembali ke Semua Dana (Default); tombol Reset dihapus.
+  useResetKetukLuar(filterDana !== "Semua", () => {
+    setFilterDana("Semua");
+    setDanaAnggaran("Dana Pribadi");
+  });
   const [kategoriEdit, setKategoriEdit] = useState<string | null>(null);
   const [inputBatasKat, setInputBatasKat] = useState<string>("");
 
@@ -143,19 +149,6 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                 <span className="dana-status-text">
                   {filterDana === "Semua" ? "Semua Dana (Default)" : filterDana}
                 </span>
-                {filterDana !== "Semua" && (
-                  <button
-                    type="button"
-                    className="dana-reset-link"
-                    onClick={() => {
-                      setFilterDana("Semua");
-                      setDanaAnggaran("Dana Pribadi");
-                    }}
-                    title="Kembali ke Semua Dana (Default)"
-                  >
-                    <Simbol e="✕" /> Reset
-                  </button>
-                )}
               </div>
               <div className="dana-filter-dua-pilihan" role="group" aria-label="Filter Kategori Dana">
                 <button
@@ -166,7 +159,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                     setFilterDana(next);
                     setDanaAnggaran(next === "Dana Kegiatan" ? "Dana Kegiatan" : "Dana Pribadi");
                   }}
-                  title={filterDana === "Dana Kegiatan" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Kegiatan"}
+                  title="Filter Dana Kegiatan"
                 >
                   <Simbol e="💼" /> Dana Kegiatan
                 </button>
@@ -178,7 +171,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                     setFilterDana(next);
                     setDanaAnggaran("Dana Pribadi");
                   }}
-                  title={filterDana === "Dana Pribadi" ? "Ketuk untuk kembali ke Semua Dana (Default)" : "Filter Dana Pribadi"}
+                  title="Filter Dana Pribadi"
                 >
                   <Simbol e="👤" /> Dana Pribadi
                 </button>
