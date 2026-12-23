@@ -127,6 +127,34 @@ export function bacaSalinan(data: unknown): { salinan: SalinanBerbagi; transaksi
   };
 }
 
+export interface RingkasDana {
+  dana: DanaBerbagi;
+  /** Null bila dana ini tidak diizinkan pemilik: tampil Rp *****. */
+  saldo: number | null;
+}
+
+/**
+ * Tahap 15: saldo per dana untuk satu bulan pada tampilan data keluarga. Dana yang tidak diizinkan tidak pernah punya
+ * nominal di salinan, jadi saldonya null (bukan 0) supaya tampil Rp ***** dan tidak terbaca seolah kosong.
+ * Kategori Pindah Dana tidak dihitung, sama seperti ringkasan bulan di atas.
+ */
+export function ringkasDanaDibagikan(transaksi: Transaksi[], izin: Record<DanaBerbagi, boolean>, bulan: string): RingkasDana[] {
+  return (["pribadi", "kegiatan"] as DanaBerbagi[]).map((dana) => {
+    if (!izin[dana]) return { dana, saldo: null };
+    let saldo = 0;
+    for (const t of transaksi) {
+      if (t.tersensor || danaKeBerbagi(t.dana) !== dana || !t.tanggal.startsWith(bulan) || t.kategori === "Pindah Dana") continue;
+      saldo += t.jenis === "pemasukan" ? t.jumlah : -t.jumlah;
+    }
+    return { dana, saldo };
+  });
+}
+
+/** Ringkasan bulan (Keluar/Masuk/Saldo) di atas perlu disensor bila ada dana yang tidak diizinkan. */
+export function adaDanaTersensor(izin: Record<DanaBerbagi, boolean>): boolean {
+  return !izin.pribadi || !izin.kegiatan;
+}
+
 /** Nama berkas salinan di Drive pemilik. */
 export function namaBerkasSalinan(untuk: string): string {
   return `Berbagi Keuangan - ${untuk.trim().toLowerCase()}.json`;

@@ -148,23 +148,32 @@ export interface SalinanUntukSaya {
   pemilikNama: string;
   pemilikEmail: string;
   diubah?: string;
+  /** Tahap 15: dana yang diizinkan pemilik (dari keterangan berkas). Kosong untuk salinan lama tanpa keterangan. */
+  izin?: Record<DanaBerbagi, boolean>;
 }
 
 /** Salinan yang dibagikan orang lain kepada saya. */
 export async function daftarSalinanUntukSaya(token: string): Promise<SalinanUntukSaya[]> {
   const q = encodeURIComponent("sharedWithMe = true and name contains 'Berbagi Keuangan' and mimeType = 'application/json' and trashed = false");
-  const res = await fetch(`${DRIVE}?q=${q}&fields=files(id,name,modifiedTime,owners(displayName,emailAddress))&pageSize=50`, {
+  const res = await fetch(`${DRIVE}?q=${q}&fields=files(id,name,modifiedTime,appProperties,owners(displayName,emailAddress))&pageSize=50`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   await pastikanOk(res, "Membaca salinan yang dibagikan kepada saya");
   const data = await res.json();
-  const files: Array<{ id: string; modifiedTime?: string; owners?: Array<{ displayName?: string; emailAddress?: string }> }> =
-    data.files || [];
+  const files: Array<{
+    id: string;
+    modifiedTime?: string;
+    appProperties?: Record<string, string>;
+    owners?: Array<{ displayName?: string; emailAddress?: string }>;
+  }> = data.files || [];
   return files.map((f) => ({
     id: f.id,
     pemilikEmail: (f.owners?.[0]?.emailAddress || "").toLowerCase(),
     pemilikNama: f.owners?.[0]?.displayName || (f.owners?.[0]?.emailAddress || "").split("@")[0] || "Tidak dikenal",
     diubah: f.modifiedTime,
+    ...(f.appProperties?.izinPribadi !== undefined || f.appProperties?.izinKegiatan !== undefined
+      ? { izin: { pribadi: f.appProperties?.izinPribadi === "1", kegiatan: f.appProperties?.izinKegiatan === "1" } }
+      : {}),
   }));
 }
 

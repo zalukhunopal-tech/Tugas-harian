@@ -23,6 +23,7 @@ import {
   TEMA_KEY,
   KARAKTER_KEY,
   hariIni,
+  formatRupiah,
 } from "./lib/constants";
 import {
   muatTransaksi,
@@ -147,6 +148,8 @@ import { AppLockModal } from "./components/AppLockModal";
 import { LayarMasukTitikTapak } from "./components/LayarMasukTitikTapak";
 import { perbaruiSemuaSalinan } from "./lib/berbagiSalinanDrive";
 import type { SalinanBerbagi } from "./lib/berbagiSalinan";
+import { adaDanaTersensor, ringkasDanaDibagikan } from "./lib/berbagiSalinan";
+import { LABEL_DANA } from "./lib/berbagi";
 import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
 
@@ -2323,6 +2326,7 @@ export default function App() {
                     driveTerhubung: Boolean(googleUser),
                   }
             }
+            sensorRingkasan={Boolean(lihatKeluarga && adaDanaTersensor(lihatKeluarga.salinan.izin))}
             onBukaSaran={lihatKeluarga ? undefined : bukaDialogSaran}
             jumlahSaranBaru={lihatKeluarga ? 0 : jumlahSaranBaru}
             onBukaAkun={() => {
@@ -2352,6 +2356,19 @@ export default function App() {
                 >
                   Keluar
                 </button>
+              </div>
+            )}
+            {lihatKeluarga && (
+              <div className="ringkas-dana-keluarga no-print" data-testid="ringkas-dana-keluarga">
+                {ringkasDanaDibagikan(lihatKeluarga.transaksi, lihatKeluarga.salinan.izin, bulanTerpilih).map((r) => (
+                  <div key={r.dana} className={`ringkas-dana-keluarga__ubin${r.saldo === null ? " ringkas-dana-keluarga__ubin--sensor" : ""}`}>
+                    <span>{LABEL_DANA[r.dana]}</span>
+                    <strong className={r.saldo !== null && r.saldo < 0 ? "negative" : undefined}>
+                      {r.saldo === null ? "Rp *****" : formatRupiah(r.saldo)}
+                    </strong>
+                    <small>{r.saldo === null ? "tidak dibagikan" : "saldo bulan ini"}</small>
+                  </div>
+                ))}
               </div>
             )}
             {(currentView === "riwayat" || (currentView === "tambah" && lastActiveTab === "riwayat")) && (

@@ -27,6 +27,8 @@ interface TopbarProps {
   onBukaSaran?: () => void;
   jumlahSaranBaru?: number;
   preferensi?: PreferensiAplikasi;
+  /** Tahap 15: data keluarga dengan dana yang disensor. Total bulan tidak lengkap, jadi tampil Rp *****. */
+  sensorRingkasan?: boolean;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -39,6 +41,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   onBukaSaran,
   jumlahSaranBaru = 0,
   preferensi,
+  sensorRingkasan = false,
 }) => {
   const pref = preferensi ?? muatPreferensiAplikasi();
   const [fotoGagal, setFotoGagal] = useState(false);
@@ -192,22 +195,22 @@ export const Topbar: React.FC<TopbarProps> = ({
           <div className="stat-bulan stat-bulan--keluar">
             <span className="stat-label">{teks("topbar_keluar", pref.bahasa)}</span>
             <span className="stat-value" id="keluar-bulan">
-              {formatRupiah(totalKeluar, { ringkas })}
+              {sensorRingkasan ? "Rp *****" : formatRupiah(totalKeluar, { ringkas })}
             </span>
           </div>
           <div className="stat-bulan stat-bulan--masuk">
             <span className="stat-label">{teks("topbar_masuk", pref.bahasa)}</span>
             <span className="stat-value" id="masuk-bulan">
-              {formatRupiah(totalMasuk, { ringkas })}
+              {sensorRingkasan ? "Rp *****" : formatRupiah(totalMasuk, { ringkas })}
             </span>
           </div>
           <div className="stat-bulan stat-bulan--saldo">
             <span className="stat-label">{teks("topbar_saldo", pref.bahasa)}</span>
             <span
-              className={`stat-value ${saldoBulan < 0 ? "negative" : ""}`}
+              className={`stat-value ${saldoBulan < 0 && !sensorRingkasan ? "negative" : ""}`}
               id="saldo-bulan"
             >
-              {formatRupiah(saldoBulan, { ringkas })}
+              {sensorRingkasan ? "Rp *****" : formatRupiah(saldoBulan, { ringkas })}
             </span>
           </div>
         </div>
