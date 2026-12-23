@@ -430,6 +430,84 @@ export function cobaRefreshSilentGIS(_emailHint?: string): Promise<string | null
 }
 
 /**
+ * TAHAP 23 (Des 2026): di APK, kunci akses Drive diminta langsung ke Google Play services di HP
+ * (AksesDriveAndroidPlugin). Setelah izin diberikan sekali, kunci baru (1 jam) didapat di latar belakang tanpa
+ * ketukan, selama akun tetap masuk di HP dan izinnya tidak dicabut. Kalau klien OAuth Android belum dibuat di
+ * Google Cloud (Google menjawab kode 10) atau plugin belum ada (APK lama), fungsi ini mengembalikan null dan
+ * aplikasi memakai cara lama (login lewat browser).
+ */
+interface AksesDriveAndroidBridge {
+  ambilToken(opsi: { email?: string; scopes: string[]; interaktif?: boolean }): Promise<{ accessToken: string; scopes?: string[] }>;
+}
+const AksesDriveAndroid = registerPlugin<AksesDriveAndroidBridge>("AksesDriveAndroid");
+let aksesNativeBelumDisiapkan = false;
+let tokenNativeBerjalan: Promise<string | null> | null = null;
+
+/** Kode jawaban Google yang berarti klien OAuth Android belum disiapkan untuk APK ini. */
+export function kodeBelumDisiapkan(kode: unknown): boolean {
+  return String(kode ?? "") === "10";
+}
+
+export async function ambilTokenNativeAndroid(interaktif: boolean = false): Promise<string | null> {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("AksesDriveAndroid")) return null;
+  if (aksesNativeBelumDisiapkan && !interaktif) return null;
+  if (tokenNativeBerjalan && !interaktif) return tokenNativeBerjalan;
+  const kerja = (async (): Promise<string | null> => {
+    const aktif = ambilAkunAktif();
+    const email = (aktif?.email || muatProfilPenggunaTersimpan()?.email || "").trim();
+    if (!email.includes("@")) return null;
+    const akses = aksesDriveUntuk(email || aktif?.uid || null);
+    let token: string;
+    try {
+      const res = await AksesDriveAndroid.ambilToken({ email, scopes: scopeUntukAkses(akses), interaktif });
+      token = res?.accessToken || "";
+    } catch (err) {
+      const kode = (err as { code?: unknown })?.code;
+      if (kodeBelumDisiapkan(kode)) aksesNativeBelumDisiapkan = true;
+      console.warn("Akses Drive native tidak tersedia:", (err as { message?: string })?.message ?? err);
+      return null;
+    }
+    if (!token) return null;
+    // Pastikan kunci ini milik akun yang sedang aktif, bukan akun Google lain di HP.
+    try {
+      const r = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!r.ok) return null;
+      const data = (await r.json()) as { user?: { emailAddress?: string } };
+      if ((data.user?.emailAddress || "").toLowerCase() !== email.toLowerCase()) return null;
+    } catch {
+      return null;
+    }
+    const sekarang = Date.now();
+    const akunUpdate: AkunGoogleTersimpan = {
+      uid: aktif?.uid || email,
+      email,
+      displayName: aktif?.displayName ?? null,
+      photoURL: aktif?.photoURL ?? null,
+      terakhirAktif: sekarang,
+      token,
+      tokenTime: sekarang,
+    };
+    tambahAtauPerbaruiAkun(akunUpdate);
+    cachedAccessToken = token;
+    cachedAccessTokenAkunId = buatIdAkun(email);
+    try {
+      localStorage.setItem(KEY_TOKEN, token);
+      localStorage.setItem(KEY_TOKEN_TIME, String(sekarang));
+      localStorage.setItem(KEY_USER_PROFILE, JSON.stringify(akunUpdate));
+    } catch {}
+    return token;
+  })();
+  if (!interaktif) tokenNativeBerjalan = kerja;
+  try {
+    return await kerja;
+  } finally {
+    if (tokenNativeBerjalan === kerja) tokenNativeBerjalan = null;
+  }
+}
+
+/**
  * Memperbarui token akses Google Drive.
  * Mendukung pembaharuan instan 1-ketukan tanpa harus logout atau menghapus data.
  */
@@ -447,6 +525,11 @@ export const perbaruiTokenDrive = async (options?: {
       let tokenBaru: string;
 
       const akses = aksesDriveUntuk(emailHint || aktif?.uid || null);
+      if (Capacitor.isNativePlatform() && emailHint) {
+        // Tahap 23: coba izin langsung dari Google di HP dulu; kalau belum disiapkan, lanjut lewat browser.
+        const tokenNative = await ambilTokenNativeAndroid(true);
+        if (tokenNative) return tokenNative;
+      }
       if (Capacitor.isNativePlatform()) {
         const resApk = await loginLewatPluginAndroid({
           loginHint: emailHint,
@@ -519,7 +602,8 @@ export const initAuth = (
       const status = cekStatusSesiGoogle();
 
       if (status.aktif) {
-        const tokenValid = pulihkanTokenAwal() || "";
+        // Tahap 23: kunci lama sudah habis? Di APK coba minta yang baru di latar belakang sebelum lapor.
+        const tokenValid = pulihkanTokenAwal() || (await ambilTokenNativeAndroid(false)) || "";
         cachedAccessToken = tokenValid || null;
         const userCocok =
           user && buatIdAkun(user.email || user.uid) === idAktif;
@@ -716,6 +800,12 @@ export const getAccessToken = async (options?: {
     } catch {
       return null;
     }
+  }
+
+  // Tahap 23: di APK, minta kunci baru ke Google di latar belakang tanpa ketukan.
+  if (expired && !options?.interactive) {
+    const tokenNative = await ambilTokenNativeAndroid(false);
+    if (tokenNative) return tokenNative;
   }
 
   // Jangan kembalikan token yang sudah kedaluwarsa pada mode non-interaktif
