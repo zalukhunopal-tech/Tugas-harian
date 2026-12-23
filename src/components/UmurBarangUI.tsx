@@ -136,11 +136,6 @@ export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({
         <strong>
           {!tanpaSimbol && <Simbol e="⚠️" />} {peringatan.length} barang mendekati batas umur pakai (≤ {AMBANG_PERINGATAN}%)
         </strong>
-        {onBuka && (
-          <button type="button" className="btn-small" onClick={onBuka}>
-            Buka Depresiasi
-          </button>
-        )}
       </div>
       <ul className="umur-banner__daftar">
         {peringatan.slice(0, maks).map(({ item, hasil }) => (
@@ -154,6 +149,12 @@ export const BannerUmurBarang: React.FC<BannerUmurBarangProps> = ({
         ))}
       </ul>
       {peringatan.length > maks && <p className="umur-banner__lain">+{peringatan.length - maks} barang lain</p>}
+      {/* Tombol di bawah indikator dan di atas catatan (permintaan pemilik, Des 2026) */}
+      {onBuka && (
+        <button type="button" className="btn-small umur-banner__buka" onClick={onBuka}>
+          Buka Depresiasi
+        </button>
+      )}
       <p className="umur-banner__catatan">Segera ganti atau servis sebelum umur pakainya habis. Peringatan menyala saat sisa nilai atau umur {AMBANG_PERINGATAN}% ke bawah.</p>
     </section>
   );

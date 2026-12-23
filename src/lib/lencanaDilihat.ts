@@ -40,7 +40,15 @@ export function tandaiDilihat(nama: string, kunci: string[]): void {
   const c = bacaCatatan();
   c[nama] = Array.from(new Set(kunci)).slice(0, 500);
   tulisCatatan(c);
+  // Beri tahu lencana lain yang memakai nama sama (mis. ubin Depresiasi dan kartu di Riwayat) supaya ikut hilang.
+  try {
+    window.dispatchEvent(new CustomEvent(PERISTIWA_LENCANA, { detail: nama }));
+  } catch {
+    // di luar browser (uji) tidak ada window
+  }
 }
+
+export const PERISTIWA_LENCANA = "keuangan-lencana-dilihat";
 
 /**
  * Angka lencana: 0 setelah tempatnya dibuka, lalu jumlah isi baru bila ada yang bertambah atau berubah keadaan.
@@ -49,6 +57,14 @@ export function tandaiDilihat(nama: string, kunci: string[]): void {
 export function useLencanaBaru(nama: string, kunci: string[], sedangDibuka: boolean): number {
   const tanda = useMemo(() => kunci.slice().sort().join("|"), [kunci]);
   const [versi, setVersi] = useState(0);
+
+  useEffect(() => {
+    const dengar = (e: Event) => {
+      if ((e as CustomEvent).detail === nama) setVersi((v) => v + 1);
+    };
+    window.addEventListener(PERISTIWA_LENCANA, dengar);
+    return () => window.removeEventListener(PERISTIWA_LENCANA, dengar);
+  }, [nama]);
 
   useEffect(() => {
     if (!sedangDibuka) return;
