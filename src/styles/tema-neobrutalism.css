@@ -4400,3 +4400,16 @@ html[data-tema="neobrutalism"] .ringkas-dana-keluarga__ubin--sensor {
 html[data-tema="neobrutalism"] .kel-kosong {
   border: 2px dashed var(--nb-ink);
 }
+
+/* TAHAP 20 (Des 2026): kartu daftar Transaksi Berulang */
+html[data-tema="neobrutalism"] .rutin-kartu {
+  border: 2px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-tema="neobrutalism"] .rutin-kartu__hapus {
+  border: 2px solid var(--nb-ink);
+  background: var(--nb-tint-red) !important;
+}
+html[data-tema="neobrutalism"] .rutin-kartu__chip {
+  border: 2px solid var(--nb-ink);
+}

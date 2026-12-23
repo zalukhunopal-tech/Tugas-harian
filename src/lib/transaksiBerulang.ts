@@ -178,3 +178,34 @@ export function buatTransaksiDariBerulang(
     catatan: item.catatan ? `${item.catatan} (Otomatis Rutin ${item.frekuensi})` : `Otomatis Rutin ${item.frekuensi}`,
   };
 }
+
+/**
+ * Tahap 20 (permintaan pemilik): jadwal baru yang dibuat setelah tanggal jatuh tempo periode berjalan dianggap sudah
+ * dibayar untuk periode itu, jadi tidak langsung muncul sebagai jatuh tempo dan pengingat pertama jatuh di periode
+ * berikutnya. Dibuat tepat di hari jatuh tempo tetap jatuh tempo hari itu. Jadwal harian tidak berubah.
+ */
+export function tandaiLewatJatuhTempoSaatDibuat(item: TransaksiBerulang, acuan: Date = new Date()): TransaksiBerulang {
+  if (item.terakhirDiterapkan) return item;
+  const hariIniStr = formatTanggalIso(acuan);
+  if (item.tanggalMulai && item.tanggalMulai > hariIniStr) return item;
+  if (item.frekuensi === "bulanan") {
+    const target = item.hariDalamBulan || new Date(item.tanggalMulai).getDate() || 1;
+    const akhirBulan = new Date(acuan.getFullYear(), acuan.getMonth() + 1, 0).getDate();
+    if (acuan.getDate() > Math.min(target, akhirBulan)) return { ...item, terakhirDiterapkan: hariIniStr };
+    return item;
+  }
+  if (item.frekuensi === "tahunan") {
+    const awal = new Date(item.tanggalMulai);
+    const jatuh = new Date(acuan.getFullYear(), awal.getMonth(), awal.getDate());
+    if (formatTanggalIso(jatuh) < hariIniStr) return { ...item, terakhirDiterapkan: hariIniStr };
+    return item;
+  }
+  if (item.frekuensi === "mingguan") {
+    const target = item.hariDalamMinggu ?? acuan.getDay();
+    const mundur = (acuan.getDay() - target + 7) % 7;
+    if (mundur === 0) return item;
+    const terakhir = new Date(acuan.getFullYear(), acuan.getMonth(), acuan.getDate() - mundur);
+    return { ...item, terakhirDiterapkan: formatTanggalIso(terakhir) };
+  }
+  return item;
+}

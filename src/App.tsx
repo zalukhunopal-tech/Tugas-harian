@@ -195,6 +195,8 @@ export default function App() {
     muatTransaksiBerulang()
   );
   const [modalBerulangBuka, setModalBerulangBuka] = useState(false);
+  // Tahap 20: jadwal yang sedang diubah di jendela; kosong = tambah jadwal baru.
+  const [berulangDiubah, setBerulangDiubah] = useState<TransaksiBerulang | null>(null);
   // Jadwal rutin yang transaksinya untuk periode ini belum ada: hanya inilah yang diingatkan di Riwayat.
   const rutinBelumDicatat = daftarBerulang.filter((d) => apakahJatuhTempo(d, transaksi));
   // Tahap 17: pengeluaran rutin yang jatuh tempo tapi belum dicatat jadi angka di ubin Rutin dan tab Saya.
@@ -2600,7 +2602,20 @@ export default function App() {
                   transaksi={transaksi}
                   aset={aset}
                   syncStatusPesan={syncPesan}
-                  onBukaTransaksiBerulang={() => setModalBerulangBuka(true)}
+                  onBukaTransaksiBerulang={() => {
+                    setBerulangDiubah(null);
+                    setModalBerulangBuka(true);
+                  }}
+                  onUbahTransaksiBerulang={(item) => {
+                    setBerulangDiubah(item);
+                    setModalBerulangBuka(true);
+                  }}
+                  daftarBerulang={daftarBerulang}
+                  onSimpanDaftarBerulang={(daftar) => {
+                    setDaftarBerulang(daftar);
+                    simpanTransaksiBerulang(daftar);
+                  }}
+                  onCatatTransaksiRutin={(t) => handleSimpanTransaksi(t)}
                   jumlahTransaksiBerulang={daftarBerulang.filter((d) => d.aktif).length}
                   jumlahRutinBelumDicatat={jumlahPengeluaranRutinBelumDicatat}
                   appLockConfig={appLockConfig}
@@ -2802,15 +2817,15 @@ export default function App() {
       )}
       <TransaksiBerulangModal
         isOpen={modalBerulangBuka}
-        onClose={() => setModalBerulangBuka(false)}
+        onClose={() => {
+          setModalBerulangBuka(false);
+          setBerulangDiubah(null);
+        }}
+        itemUbah={berulangDiubah}
         daftarBerulang={daftarBerulang}
-        daftarTransaksi={transaksi}
         onSimpanDaftar={(daftar) => {
           setDaftarBerulang(daftar);
           simpanTransaksiBerulang(daftar);
-        }}
-        onTambahTransaksi={(t) => {
-          handleSimpanTransaksi(t);
         }}
       />
 

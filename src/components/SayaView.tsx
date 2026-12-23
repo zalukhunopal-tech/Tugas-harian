@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { usePenutupKembali } from "../lib/tombolKembali";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
+import { DaftarTransaksiBerulang } from "./DaftarTransaksiBerulang";
 import { ArrowLeft, BarChart3, CalendarClock, Cloud, FileText, Fingerprint, IdCard, UserRound, LockOpen, Lock, KeyRound, Repeat, Settings, TrendingDown, Users, type LucideIcon } from "lucide-react";
 import { Simbol } from "./Simbol";
-import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan } from "../types";
+import { KarakterId, TemaId, Transaksi, AsetItem, AppLockConfig, ProfilPelapor, DataKegiatan, ItemPenyusutan, TransaksiBerulang } from "../types";
 import { PROFIL_PELAPOR_DEFAULT, formatRupiahIdr, hariIni } from "../lib/constants";
 import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { User } from "firebase/auth";
@@ -66,6 +67,11 @@ interface SayaViewProps {
   aset: AsetItem[];
   syncStatusPesan: string;
   onBukaTransaksiBerulang?: () => void;
+  /** Tahap 20: daftar jadwal berulang tampil langsung di menu Rutin. */
+  onUbahTransaksiBerulang?: (item: TransaksiBerulang) => void;
+  daftarBerulang?: TransaksiBerulang[];
+  onSimpanDaftarBerulang?: (daftar: TransaksiBerulang[]) => void;
+  onCatatTransaksiRutin?: (t: Transaksi | Transaksi[]) => void;
   jumlahTransaksiBerulang?: number;
   /** Tahap 17: pengeluaran rutin yang jatuh tempo tapi belum dicatat (angka merah di ubin Rutin). */
   jumlahRutinBelumDicatat?: number;
@@ -154,6 +160,10 @@ export const SayaView: React.FC<SayaViewProps> = ({
   aset,
   syncStatusPesan,
   onBukaTransaksiBerulang,
+  onUbahTransaksiBerulang,
+  daftarBerulang = [],
+  onSimpanDaftarBerulang,
+  onCatatTransaksiRutin,
   jumlahTransaksiBerulang = 0,
   jumlahRutinBelumDicatat = 0,
   appLockConfig = { enabled: false, pinHash: "", salt: "", webAuthnEnabled: false },
@@ -335,24 +345,24 @@ export const SayaView: React.FC<SayaViewProps> = ({
 
   const isiRutin = (
     <>
-          <p className="help">
-            Otomatisasi pencatatan keuangan rutin seperti gaji bulanan, uang sewa kos, tagihan listrik &amp; internet, cicilan, maupun langganan streaming bulanan.
-          </p>
-          {onBukaTransaksiBerulang && (
-            <div className="sync-buttons">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  mainkanUmpanBalik("ketuk");
-                  onBukaTransaksiBerulang();
-                }}
-                style={{ width: "100%", justifyContent: "center" }}
-              >
-                <Simbol ikon={Repeat} /> Buka &amp; Kelola Transaksi Berulang
-              </button>
-            </div>
-          )}
+      {onBukaTransaksiBerulang && onUbahTransaksiBerulang && onSimpanDaftarBerulang && onCatatTransaksiRutin ? (
+        <DaftarTransaksiBerulang
+          daftarBerulang={daftarBerulang}
+          daftarTransaksi={transaksi}
+          onSimpanDaftar={onSimpanDaftarBerulang}
+          onTambahTransaksi={onCatatTransaksiRutin}
+          onTambah={() => {
+            mainkanUmpanBalik("ketuk");
+            onBukaTransaksiBerulang();
+          }}
+          onUbah={(item) => {
+            mainkanUmpanBalik("ketuk");
+            onUbahTransaksiBerulang(item);
+          }}
+        />
+      ) : (
+        <p className="help">Transaksi berulang belum tersedia di tampilan ini.</p>
+      )}
     </>
   );
 
