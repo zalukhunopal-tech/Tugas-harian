@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PembaruanKeuanganPlugin.class);
         // Login Google Drive native APK (browser sistem + deep-link state) dan umpan balik getar native
         registerPlugin(GoogleAuthAndroidPlugin.class);
+        registerPlugin(AksesDriveAndroidPlugin.class);
         // Sidik jari / buka wajah bawaan Android untuk layar kunci, dan navigasi tombol kembali
         registerPlugin(BiometrikKeuanganPlugin.class);
         registerPlugin(NavigasiKeuanganPlugin.class);
