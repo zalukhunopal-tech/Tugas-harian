@@ -8,7 +8,7 @@ interface NavbarProps {
   currentView: ViewTab;
   onSelectView: (view: ViewTab) => void;
   onBukaMenuTambah?: () => void;
-  /** Jumlah barang yang sisa nilai atau umurnya ≤ 30% (Depresiasi Aset); tampil sebagai lencana di tab Saya. */
+  /** Lencana tab Saya: barang Depresiasi yang perlu perhatian ditambah pengeluaran rutin yang belum dicatat (tahap 17). */
   lencanaSaya?: number;
   preferensi?: PreferensiAplikasi;
 }
@@ -97,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <span className="nav-ikon" aria-hidden="true">
           <UserRound size={24} strokeWidth={2.5} strokeLinecap="square" strokeLinejoin="miter" />
           {lencanaSaya > 0 && (
-            <span className="nav-lencana" data-testid="lencana-saya" role="status" aria-label={`${lencanaSaya} barang perlu diganti`}>
+            <span className="nav-lencana" data-testid="lencana-saya" role="status" aria-label={`${lencanaSaya} hal perlu perhatian`}>
               {lencanaSaya}
             </span>
           )}

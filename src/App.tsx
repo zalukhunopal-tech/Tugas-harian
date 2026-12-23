@@ -149,6 +149,7 @@ import { LayarMasukTitikTapak } from "./components/LayarMasukTitikTapak";
 import { perbaruiSemuaSalinan } from "./lib/berbagiSalinanDrive";
 import type { SalinanBerbagi } from "./lib/berbagiSalinan";
 import { adaDanaTersensor, ringkasDanaDibagikan } from "./lib/berbagiSalinan";
+import { jadwalkanPengingatRutin, pengeluaranRutinBelumDicatat } from "./lib/pengingatRutin";
 import { LABEL_DANA } from "./lib/berbagi";
 import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
@@ -196,6 +197,24 @@ export default function App() {
   const [modalBerulangBuka, setModalBerulangBuka] = useState(false);
   // Jadwal rutin yang transaksinya untuk periode ini belum ada: hanya inilah yang diingatkan di Riwayat.
   const rutinBelumDicatat = daftarBerulang.filter((d) => apakahJatuhTempo(d, transaksi));
+  // Tahap 17: pengeluaran rutin yang jatuh tempo tapi belum dicatat jadi angka di ubin Rutin dan tab Saya.
+  const jumlahPengeluaranRutinBelumDicatat = pengeluaranRutinBelumDicatat(rutinBelumDicatat).length;
+  // Tahap 17: ketuk notifikasi pengingat saat aplikasi sudah terbuka -> pindah ke Riwayat (banner Catat sekarang).
+  useEffect(() => {
+    const keRiwayat = () => {
+      setLihatKeluarga(null);
+      setCurrentView("riwayat");
+      setLastActiveTab("riwayat");
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    };
+    window.addEventListener("bukaRiwayatDariPengingat", keRiwayat);
+    return () => window.removeEventListener("bukaRiwayatDariPengingat", keRiwayat);
+  }, []);
+  // Tahap 17: pasang ulang pengingat di bilah notifikasi HP (APK) setiap kali jadwal atau transaksi berubah.
+  useEffect(() => {
+    const t = window.setTimeout(() => void jadwalkanPengingatRutin(daftarBerulang, transaksi), 1500);
+    return () => window.clearTimeout(t);
+  }, [daftarBerulang, transaksi]);
   const kunciPerhatianDepresiasi = itemPerluPeringatan(pengaturan.penyusutan ?? [], hariIni()).map(({ item }) => item.id);
 
   const [tema, setTema] = useState<TemaId>("neobrutalism");
@@ -2292,7 +2311,7 @@ export default function App() {
               setCurrentView("tambah");
             }}
             karakter={karakter}
-            lencanaSaya={jumlahPerhatianDepresiasi}
+            lencanaSaya={jumlahPerhatianDepresiasi + jumlahPengeluaranRutinBelumDicatat}
             preferensi={preferensi}
           />
         </aside>
@@ -2583,6 +2602,7 @@ export default function App() {
                   syncStatusPesan={syncPesan}
                   onBukaTransaksiBerulang={() => setModalBerulangBuka(true)}
                   jumlahTransaksiBerulang={daftarBerulang.filter((d) => d.aktif).length}
+                  jumlahRutinBelumDicatat={jumlahPengeluaranRutinBelumDicatat}
                   appLockConfig={appLockConfig}
                   onSimpanAppLockConfig={handleSimpanAppLockConfig}
                   profilPelapor={profilPelapor}
@@ -2658,7 +2678,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
         }}
         onBukaMenuTambah={() => setModalPilihanTambahBuka(true)}
-        lencanaSaya={jumlahPerhatianDepresiasi}
+        lencanaSaya={jumlahPerhatianDepresiasi + jumlahPengeluaranRutinBelumDicatat}
         preferensi={preferensi}
       />
 

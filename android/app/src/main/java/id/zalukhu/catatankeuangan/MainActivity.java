@@ -17,6 +17,8 @@ public class MainActivity extends BridgeActivity {
         // Sidik jari / buka wajah bawaan Android untuk layar kunci, dan navigasi tombol kembali
         registerPlugin(BiometrikKeuanganPlugin.class);
         registerPlugin(NavigasiKeuanganPlugin.class);
+        // Pengingat transaksi rutin di bilah notifikasi HP (Tahap 17)
+        registerPlugin(PengingatKeuanganPlugin.class);
         PembaruanKeuanganPlugin.periksaSebelumMuat(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
@@ -42,6 +44,11 @@ public class MainActivity extends BridgeActivity {
         if (GoogleAuthAndroidPlugin.tanganiCallback(intent)) {
             // Hapus data intent segera agar token akses tidak tertinggal di riwayat intent Android
             setIntent(new Intent());
+            return;
+        }
+        // Tahap 17: ketuk notifikasi pengingat saat aplikasi sudah terbuka -> halaman pindah ke Riwayat
+        if (intent != null && "riwayat".equals(intent.getStringExtra("bukaTampilan")) && getBridge() != null) {
+            getBridge().triggerWindowJSEvent("bukaRiwayatDariPengingat");
         }
     }
 }

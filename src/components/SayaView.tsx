@@ -67,6 +67,8 @@ interface SayaViewProps {
   syncStatusPesan: string;
   onBukaTransaksiBerulang?: () => void;
   jumlahTransaksiBerulang?: number;
+  /** Tahap 17: pengeluaran rutin yang jatuh tempo tapi belum dicatat (angka merah di ubin Rutin). */
+  jumlahRutinBelumDicatat?: number;
 
   appLockConfig?: AppLockConfig;
   onSimpanAppLockConfig?: (config: AppLockConfig) => void;
@@ -153,6 +155,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
   syncStatusPesan,
   onBukaTransaksiBerulang,
   jumlahTransaksiBerulang = 0,
+  jumlahRutinBelumDicatat = 0,
   appLockConfig = { enabled: false, pinHash: "", salt: "", webAuthnEnabled: false },
   onSimpanAppLockConfig,
   profilPelapor,
@@ -486,10 +489,16 @@ export const SayaView: React.FC<SayaViewProps> = ({
     {
       id: "rutin",
       nama: "Rutin",
-      status: jumlahTransaksiBerulang > 0 ? `${jumlahTransaksiBerulang} jadwal` : "berulang",
+      status:
+        jumlahRutinBelumDicatat > 0
+          ? `${jumlahRutinBelumDicatat} belum dicatat`
+          : jumlahTransaksiBerulang > 0
+            ? `${jumlahTransaksiBerulang} jadwal`
+            : "berulang",
       ikon: CalendarClock,
       warna: ["#2CC990", "#2CC990"],
-      angka: jumlahTransaksiBerulang > 0 ? jumlahTransaksiBerulang : undefined,
+      titik: jumlahRutinBelumDicatat > 0 ? "perhatian" : undefined,
+      angka: jumlahRutinBelumDicatat > 0 ? jumlahRutinBelumDicatat : undefined,
     },
     {
       id: "kunci",
