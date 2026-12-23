@@ -13725,8 +13725,13 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   flex-shrink: 0;
 }
 .kel-menu__tombol {
+  box-sizing: border-box;
   width: 40px;
   height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  line-height: 0;
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -13783,7 +13788,12 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   justify-content: space-between;
   font-size: 1.05rem;
 }
+.kel-menu__tombol svg {
+  display: block;
+}
 .kel-lembar__tutup {
+  box-sizing: border-box;
+  padding: 0;
   width: 40px;
   height: 40px;
   display: grid;
