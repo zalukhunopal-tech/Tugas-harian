@@ -45,13 +45,28 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
     window.setTimeout(() => setPesan(""), 3500);
   };
 
-  const itemJatuhTempo = daftarBerulang.filter((x) => apakahJatuhTempo(x, daftarTransaksi));
+  const semuaJatuhTempo = daftarBerulang.filter((x) => apakahJatuhTempo(x, daftarTransaksi));
+  // Tahap 24: jadwal dengan jumlah berubah tidak bisa dicatat otomatis; jumlahnya diisi di kartunya.
+  const itemJatuhTempo = semuaJatuhTempo.filter((x) => !x.jumlahBervariasi);
+  const jumlahPerluDiisi = semuaJatuhTempo.length - itemJatuhTempo.length;
+  const [isianJumlah, setIsianJumlah] = useState<Record<string, string>>({});
 
-  const terapkanSatu = (item: TransaksiBerulang) => {
-    onTambahTransaksi(buatTransaksiDariBerulang(item));
+  const terapkanSatu = (item: TransaksiBerulang, jumlahKhusus?: number) => {
+    const nominal = jumlahKhusus ?? item.jumlah;
+    onTambahTransaksi(buatTransaksiDariBerulang({ ...item, jumlah: nominal }));
     const hari = formatTanggalIso(new Date());
     onSimpanDaftar(daftarBerulang.map((x) => (x.id === item.id ? { ...x, terakhirDiterapkan: hari } : x)));
-    tampilkan(`"${item.nama}" sebesar ${formatRupiah(item.jumlah)} dicatat ke Riwayat.`);
+    tampilkan(`"${item.nama}" sebesar ${formatRupiah(nominal)} dicatat ke Riwayat.`);
+  };
+
+  const catatBervariasi = (item: TransaksiBerulang) => {
+    const nominal = Number(isianJumlah[item.id]);
+    if (!nominal || nominal <= 0) {
+      tampilkan(`Isi jumlah "${item.nama}" dulu.`);
+      return;
+    }
+    terapkanSatu(item, nominal);
+    setIsianJumlah((p) => ({ ...p, [item.id]: "" }));
   };
 
   const terapkanSemua = () => {
@@ -76,12 +91,17 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
         </p>
       )}
 
-      {itemJatuhTempo.length > 0 && (
+      {semuaJatuhTempo.length > 0 && (
         <div className="rutin-daftar__tempo">
-          <strong>{itemJatuhTempo.length} transaksi rutin jatuh tempo</strong>
-          <button type="button" className="btn-primary" onClick={terapkanSemua}>
-            Catat semua ({itemJatuhTempo.length})
-          </button>
+          <strong>{semuaJatuhTempo.length} transaksi rutin jatuh tempo</strong>
+          {jumlahPerluDiisi > 0 && (
+            <span className="rutin-daftar__perlu-isi">{jumlahPerluDiisi} perlu diisi jumlahnya di kartunya</span>
+          )}
+          {itemJatuhTempo.length > 0 && (
+            <button type="button" className="btn-primary" onClick={terapkanSemua}>
+              Catat semua ({itemJatuhTempo.length})
+            </button>
+          )}
         </div>
       )}
 
@@ -109,10 +129,14 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
                   <button type="button" className="rutin-kartu__hapus" onClick={() => hapus(item)} aria-label={`Hapus ${item.nama}`}>
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
-                  <span className={`rutin-kartu__nominal ${item.jenis === "pemasukan" ? "is-masuk" : "is-keluar"}`}>
-                    {item.jenis === "pemasukan" ? "+" : "-"}
-                    {formatRupiah(item.jumlah)}
-                  </span>
+                  {item.jumlahBervariasi ? (
+                    <span className="rutin-kartu__nominal is-berubah">Jumlah berubah</span>
+                  ) : (
+                    <span className={`rutin-kartu__nominal ${item.jenis === "pemasukan" ? "is-masuk" : "is-keluar"}`}>
+                      {item.jenis === "pemasukan" ? "+" : "-"}
+                      {formatRupiah(item.jumlah)}
+                    </span>
+                  )}
                 </div>
                 <div className="rutin-kartu__info">
                   <span className="rutin-kartu__chip">{item.jenis === "pemasukan" ? "Pemasukan" : "Pengeluaran"}</span>
@@ -140,13 +164,36 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
                     <Simbol ikon={Pencil} /> Ubah
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className={`${jatuhTempo ? "btn-primary" : "btn-secondary"} rutin-kartu__terapkan`}
-                  onClick={() => terapkanSatu(item)}
-                >
-                  Terapkan sekarang
-                </button>
+                {item.jumlahBervariasi ? (
+                  <form
+                    className="rutin-kartu__isi-jumlah"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      catatBervariasi(item);
+                    }}
+                  >
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      placeholder={item.frekuensi === "bulanan" ? "Jumlah bulan ini (Rp)" : "Jumlah kali ini (Rp)"}
+                      aria-label={`Jumlah ${item.nama}`}
+                      value={isianJumlah[item.id] ?? ""}
+                      onChange={(e) => setIsianJumlah((p) => ({ ...p, [item.id]: e.target.value }))}
+                    />
+                    <button type="submit" className={jatuhTempo ? "btn-primary" : "btn-secondary"}>
+                      Catat
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${jatuhTempo ? "btn-primary" : "btn-secondary"} rutin-kartu__terapkan`}
+                    onClick={() => terapkanSatu(item)}
+                  >
+                    Terapkan sekarang
+                  </button>
+                )}
               </li>
             );
           })}

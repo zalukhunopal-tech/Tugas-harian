@@ -1833,7 +1833,8 @@ export default function App() {
   // Konfirmasi dari banner Riwayat: catat semua jadwal rutin yang transaksinya untuk periode ini belum ada,
   // dengan tanggal, jumlah, kategori, dan dana sesuai jadwalnya.
   const handleTerapkanRutin = () => {
-    const jatuhTempo = daftarBerulang.filter((d) => apakahJatuhTempo(d, transaksi));
+    // Tahap 24: jadwal dengan jumlah berubah dicatat sendiri di menu Rutin setelah jumlahnya diisi.
+    const jatuhTempo = daftarBerulang.filter((d) => !d.jumlahBervariasi && apakahJatuhTempo(d, transaksi));
     if (jatuhTempo.length === 0) return;
     handleSimpanTransaksi(jatuhTempo.map((d) => buatTransaksiDariBerulang(d, tanggalJadwalSaatIni(d))));
     const sekarangIso = formatTanggalIso(new Date());

@@ -31,6 +31,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
   const [jenis, setJenis] = useState<JenisTransaksi>("pengeluaran");
   const [dana, setDana] = useState<NamaDana>("Dana Pribadi");
   const [jumlah, setJumlah] = useState("");
+  const [jumlahBervariasi, setJumlahBervariasi] = useState(false);
   const [frekuensi, setFrekuensi] = useState<FrekuensiBerulang>("bulanan");
   const [hariDalamBulan, setHariDalamBulan] = useState(1);
   const [hariDalamMinggu, setHariDalamMinggu] = useState(1); // Senin
@@ -57,6 +58,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
     setJenis("pengeluaran");
     setDana("Dana Pribadi");
     setJumlah("");
+    setJumlahBervariasi(false);
     setFrekuensi("bulanan");
     setHariDalamBulan(new Date().getDate());
     setHariDalamMinggu(1);
@@ -79,7 +81,8 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
     setNama(item.nama);
     setJenis(item.jenis);
     setDana(item.dana);
-    setJumlah(String(item.jumlah));
+    setJumlah(item.jumlahBervariasi ? "" : String(item.jumlah));
+    setJumlahBervariasi(Boolean(item.jumlahBervariasi));
     setFrekuensi(item.frekuensi);
     setHariDalamBulan(item.hariDalamBulan || 1);
     setHariDalamMinggu(item.hariDalamMinggu ?? 1);
@@ -93,9 +96,9 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
 
   const handleSimpanForm = (e: React.FormEvent) => {
     e.preventDefault();
-    const nominal = Number(jumlah);
-    if (!nama.trim() || isNaN(nominal) || nominal <= 0) {
-      alert("Mohon masukkan nama dan jumlah yang valid.");
+    const nominal = jumlahBervariasi ? 0 : Number(jumlah);
+    if (!nama.trim() || (!jumlahBervariasi && (isNaN(nominal) || nominal <= 0))) {
+      alert(jumlahBervariasi ? "Mohon masukkan nama transaksi." : "Mohon masukkan nama dan jumlah yang valid.");
       return;
     }
 
@@ -109,6 +112,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
               jenis,
               dana,
               jumlah: nominal,
+              jumlahBervariasi,
               frekuensi,
               hariDalamBulan,
               hariDalamMinggu,
@@ -130,6 +134,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
         jenis,
         dana,
         jumlah: nominal,
+        jumlahBervariasi,
         frekuensi,
         hariDalamBulan,
         hariDalamMinggu,
@@ -334,19 +339,34 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
               />
             </div>
 
-            {/* Nominal */}
-            <div className="form-group" style={{ marginBottom: "12px" }}>
-              <label htmlFor="modal-jumlah">Nominal (Rp)</label>
+            {/* Tahap 24: jumlah yang berubah tiap bulan diisi saat dicatat */}
+            <label className="rutin-saklar" htmlFor="modal-jumlah-bervariasi">
               <input
-                type="number"
-                id="modal-jumlah"
-                placeholder="0"
-                min="1"
-                required
-                value={jumlah}
-                onChange={(e) => setJumlah(e.target.value)}
+                type="checkbox"
+                role="switch"
+                id="modal-jumlah-bervariasi"
+                checked={jumlahBervariasi}
+                onChange={(e) => setJumlahBervariasi(e.target.checked)}
               />
-            </div>
+              <span className="rutin-saklar__geser" aria-hidden="true" />
+              <span>Jumlah berubah tiap bulan</span>
+            </label>
+
+            {/* Nominal */}
+            {!jumlahBervariasi && (
+              <div className="form-group" style={{ marginBottom: "12px" }}>
+                <label htmlFor="modal-jumlah">Nominal (Rp)</label>
+                <input
+                  type="number"
+                  id="modal-jumlah"
+                  placeholder="0"
+                  min="1"
+                  required
+                  value={jumlah}
+                  onChange={(e) => setJumlah(e.target.value)}
+                />
+              </div>
+            )}
 
             {/* Frekuensi Pengulangan */}
             <div className="form-group" style={{ marginBottom: "12px" }}>

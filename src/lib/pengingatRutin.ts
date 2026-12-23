@@ -103,7 +103,9 @@ export function rencanaPengingat(
       hasil.push({
         id: hashId(`${item.id}|${iso}`),
         judul: JUDUL_PENGINGAT,
-        isi: `${item.nama} · ${formatRupiah(Number(item.jumlah) || 0, { paksaIdr: true })} jatuh tempo hari ini`,
+        isi: item.jumlahBervariasi
+          ? `${item.nama} jatuh tempo hari ini, isi jumlahnya saat mencatat`
+          : `${item.nama} · ${formatRupiah(Number(item.jumlah) || 0, { paksaIdr: true })} jatuh tempo hari ini`,
         waktu,
       });
     }

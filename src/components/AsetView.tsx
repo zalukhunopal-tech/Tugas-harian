@@ -11,6 +11,7 @@ import {
   KOIN_DEFAULT,
   hitungAlokasiAset,
   ringkasJmo,
+  jumlahDimiliki,
 } from "../lib/aset";
 import { ambilIhsg, muatIhsgTersimpan, perubahanIhsgPersen, type DataIhsg } from "../lib/ihsg";
 import {
@@ -25,6 +26,7 @@ import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
 import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";
+import { IkonAset } from "./IkonAset";
 
 interface AsetViewProps {
   aset: AsetItem[];
@@ -48,12 +50,6 @@ interface AsetViewProps {
   onUbahPreferensi?: (sebagian: Partial<PreferensiAplikasi>) => void;
 }
 
-const IKON_ASET: Record<JenisAset, string> = {
-  emas: "Au",
-  crypto: "₿",
-  jmo: "JHT",
-  investasi: "%",
-};
 
 const NAMA_JENIS_ASET: Record<JenisAset, string> = {
   emas: "Emas",
@@ -714,27 +710,27 @@ export const AsetView: React.FC<AsetViewProps> = ({
               </div>
               <ul className="expense-list">
                 {list.map((x) => (
-                  <li key={x.aset.id} className="expense-item">
-                    <span className={`ikon-kategori aset-${jns}`}>
-                      {IKON_ASET[jns]}
+                  <li key={x.aset.id} className="expense-item aset-baris">
+                    {/* Tahap 24: ikon neo-brutalism; label hanya nama aset dan jumlah yang dimiliki, sejajar ikon */}
+                    <span className="aset-baris__ikon">
+                      <IkonAset jenis={jns} />
                     </span>
-                    <div className="expense-info">
+                    <div className="expense-info aset-baris__info">
                       <div className="expense-desc">{x.aset.nama}</div>
-                      <div className="expense-meta">{x.keterangan}</div>
-                      {x.aset.catatan && (
-                        <div className="expense-note">{x.aset.catatan}</div>
-                      )}
-                      {x.untung !== null && (
-                        <div className={`aset-untung ${x.untung >= 0 ? "untung" : "rugi"}`}>
-                          {x.untung >= 0 ? "+" : "−"}
-                          {formatRupiah(Math.abs(x.untung))} ({formatPersen(x.persen || 0)})
-                        </div>
-                      )}
+                      <div className="expense-meta" data-testid="aset-jumlah-dimiliki">
+                        {jumlahDimiliki(x.aset)}
+                      </div>
                     </div>
                     <div className="expense-kanan">
                       <span className="expense-amount">
                         {x.tersedia ? formatRupiah(x.nilai) : "—"}
                       </span>
+                      {x.untung !== null && (
+                        <span className={`aset-untung ${x.untung >= 0 ? "untung" : "rugi"}`}>
+                          {x.untung >= 0 ? "+" : "−"}
+                          {formatRupiah(Math.abs(x.untung))} ({formatPersen(x.persen || 0)})
+                        </span>
+                      )}
                       <div className="expense-buttons">
                         <button
                           type="button"
