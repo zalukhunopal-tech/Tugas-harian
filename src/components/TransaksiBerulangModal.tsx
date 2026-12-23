@@ -1,20 +1,19 @@
-import React, { useState } from "react";
-import { TransaksiBerulang, FrekuensiBerulang, JenisTransaksi, NamaDana, Transaksi } from "../types";
-import { KATEGORI, METODE_BAYAR, formatRupiah, hariIni, labelKategori } from "../lib/constants";
+import React, { useEffect, useState } from "react";
+import { TransaksiBerulang, FrekuensiBerulang, JenisTransaksi, NamaDana } from "../types";
+import { KATEGORI, METODE_BAYAR, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
-import { apakahJatuhTempo, buatTransaksiDariBerulang, hitungTanggalBerikutnya, formatTanggalIso, tanggalJadwalSaatIni } from "../lib/transaksiBerulang";
+import { tandaiLewatJatuhTempoSaatDibuat } from "../lib/transaksiBerulang";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
-import { Repeat, Pause, Pencil, Trash2, Banknote, House, Wifi, Clapperboard } from "lucide-react";
+import { Repeat, Banknote, House, Wifi, Clapperboard } from "lucide-react";
 
 interface TransaksiBerulangModalProps {
   isOpen: boolean;
   onClose: () => void;
   daftarBerulang: TransaksiBerulang[];
   onSimpanDaftar: (daftar: TransaksiBerulang[]) => void;
-  onTambahTransaksi: (t: Transaksi | Transaksi[]) => void;
-  /** Transaksi yang sudah tercatat: jadwal yang transaksinya untuk periode ini sudah ada tidak dianggap jatuh tempo. */
-  daftarTransaksi?: Transaksi[];
+  /** Tahap 20: jadwal yang diubah; kosong = tambah jadwal baru. Daftar jadwal kini tampil di menu Rutin. */
+  itemUbah?: TransaksiBerulang | null;
 }
 
 export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
@@ -22,10 +21,9 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
   onClose,
   daftarBerulang,
   onSimpanDaftar,
-  onTambahTransaksi,
-  daftarTransaksi,
+  itemUbah = null,
 }) => {
-  const [modeForm, setModeForm] = useState<"daftar" | "tambah" | "edit">("daftar");
+  const [modeForm, setModeForm] = useState<"daftar" | "tambah" | "edit">("tambah");
   const [editId, setEditId] = useState<string | null>(null);
 
   // Form State
@@ -43,6 +41,14 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
   const [catatan, setCatatan] = useState("");
 
   const [pesanSukses, setPesanSukses] = useState("");
+
+  // Tahap 20: jendela langsung membuka formulir tambah (atau ubah bila itemUbah diisi).
+  useEffect(() => {
+    if (!isOpen) return;
+    if (itemUbah) handleMulaiEdit(itemUbah);
+    else handleMulaiTambah();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, itemUbah?.id]);
 
   if (!isOpen) return null;
 
@@ -134,57 +140,14 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
         catatan: catatan.trim(),
         aktif: true,
       };
-      onSimpanDaftar([baruItem, ...daftarBerulang]);
+      // Tahap 20: jadwal yang dibuat setelah tanggal jatuh tempo periode ini dianggap sudah dibayar untuk periode ini.
+      onSimpanDaftar([tandaiLewatJatuhTempoSaatDibuat(baruItem), ...daftarBerulang]);
       setPesanSukses("Jadwal transaksi berulang baru berhasil disimpan!");
     }
 
     setTimeout(() => setPesanSukses(""), 3000);
     resetForm();
-  };
-
-  const handleHapus = (id: string) => {
-    if (confirm("Hapus jadwal transaksi berulang ini?")) {
-      const baru = daftarBerulang.filter((x) => x.id !== id);
-      onSimpanDaftar(baru);
-    }
-  };
-
-  const handleToggleAktif = (id: string) => {
-    const baru = daftarBerulang.map((x) => (x.id === id ? { ...x, aktif: !x.aktif } : x));
-    onSimpanDaftar(baru);
-  };
-
-  const handleTerapkanSatu = (item: TransaksiBerulang) => {
-    const transaksiBaru = buatTransaksiDariBerulang(item);
-    onTambahTransaksi(transaksiBaru);
-
-    // Update tanggal terakhir diterapkan
-    const sekarangIso = formatTanggalIso(new Date());
-    const baru = daftarBerulang.map((x) =>
-      x.id === item.id ? { ...x, terakhirDiterapkan: sekarangIso } : x
-    );
-    onSimpanDaftar(baru);
-
-    setPesanSukses(`Transaksi "${item.nama}" sebesar ${formatRupiah(item.jumlah)} berhasil dicatat ke riwayat!`);
-    setTimeout(() => setPesanSukses(""), 3500);
-  };
-
-  const itemJatuhTempo = daftarBerulang.filter((x) => apakahJatuhTempo(x, daftarTransaksi));
-
-  const handleTerapkanSemuaJatuhTempo = () => {
-    if (itemJatuhTempo.length === 0) return;
-    const sekarangIso = formatTanggalIso(new Date());
-
-    // Satu panggilan untuk semuanya: panggilan berturut-turut dalam satu giliran saling menimpa karena memakai daftar yang sama.
-    onTambahTransaksi(itemJatuhTempo.map((item) => buatTransaksiDariBerulang(item, tanggalJadwalSaatIni(item))));
-
-    const baru = daftarBerulang.map((x) =>
-      itemJatuhTempo.some((j) => j.id === x.id) ? { ...x, terakhirDiterapkan: sekarangIso } : x
-    );
-    onSimpanDaftar(baru);
-
-    setPesanSukses(`${itemJatuhTempo.length} transaksi berulang berhasil diterapkan ke riwayat!`);
-    setTimeout(() => setPesanSukses(""), 3500);
+    onClose();
   };
 
   // Preset Template Cepat
@@ -279,249 +242,16 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
           </div>
         )}
 
-        {/* TAMPILAN DAFTAR TRANSAKSI BERULANG */}
-        {modeForm === "daftar" && (
-          <div>
-            {/* Banner jika ada yang jatuh tempo */}
-            {itemJatuhTempo.length > 0 && (
-              <div
-                style={{
-                  padding: "12px 14px",
-                  borderRadius: "10px",
-                  background: "color-mix(in srgb, var(--accent) 15%, var(--surface))",
-                  border: "1.5px solid var(--accent)",
-                  marginBottom: "14px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "10px",
-                  flexWrap: "wrap",
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--accent-hover)" }}>
-                    <Simbol e="🔔" /> {itemJatuhTempo.length} Transaksi Jatuh Tempo Hari Ini!
-                  </div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                    Siap dicatat ke pembukuan riwayat keuangan Anda.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ padding: "6px 12px", fontSize: "0.82rem" }}
-                  onClick={handleTerapkanSemuaJatuhTempo}
-                >
-                  <Simbol e="⚡" /> Catat Semua ({itemJatuhTempo.length})
-                </button>
-              </div>
-            )}
-
-            {/* Tombol Tambah Baru */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <span style={{ fontSize: "0.88rem", fontWeight: 600 }}>
-                Daftar Jadwal ({daftarBerulang.length})
-              </span>
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ padding: "6px 14px", fontSize: "0.82rem" }}
-                onClick={handleMulaiTambah}
-              >
-                + Tambah Jadwal Baru
-              </button>
-            </div>
-
-            {/* List Items */}
-            {daftarBerulang.length === 0 ? (
-              <div
-                style={{
-                  padding: "32px 16px",
-                  textAlign: "center",
-                  color: "var(--muted)",
-                  background: "rgba(0, 0, 0, 0.2)",
-                  borderRadius: "12px",
-                  border: "1px dashed var(--border)",
-                }}
-              >
-                <div style={{ fontSize: "2rem", marginBottom: "8px" }}><Simbol e="📅" /></div>
-                <div style={{ fontWeight: 600, marginBottom: "4px" }}>Belum ada transaksi berulang</div>
-                <p style={{ fontSize: "0.82rem", margin: "0 0 14px", maxWidth: "340px", display: "inline-block" }}>
-                  Catat tagihan kos, cicilan, langganan Spotify/Netflix, atau gaji bulanan secara otomatis tanpa lupa.
-                </p>
-                <div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={handleMulaiTambah}
-                    style={{ fontSize: "0.84rem" }}
-                  >
-                    + Buat Transaksi Berulang Pertama
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                {daftarBerulang.map((item) => {
-                  const jatuhTempo = apakahJatuhTempo(item, daftarTransaksi);
-                  const tglBerikut = hitungTanggalBerikutnya(item);
-
-                  return (
-                    <div
-                      key={item.id}
-                      style={{
-                        padding: "12px 14px",
-                        borderRadius: "12px",
-                        background: jatuhTempo
-                          ? "color-mix(in srgb, var(--accent) 8%, var(--surface))"
-                          : "rgba(255, 255, 255, 0.03)",
-                        border: `1px solid ${jatuhTempo ? "var(--accent)" : "var(--border)"}`,
-                        opacity: item.aktif ? 1 : 0.6,
-                        transition: "all 0.2s",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                              {item.nama}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: "0.72rem",
-                                padding: "2px 6px",
-                                borderRadius: "6px",
-                                background: item.jenis === "pemasukan" ? "rgba(56, 189, 248, 0.15)" : "rgba(244, 63, 94, 0.15)",
-                                color: item.jenis === "pemasukan" ? "var(--masuk)" : "var(--keluar)",
-                                fontWeight: 600,
-                              }}
-                            >
-                              {item.jenis === "pemasukan" ? "Pemasukan" : "Pengeluaran"}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: "0.72rem",
-                                padding: "2px 6px",
-                                borderRadius: "6px",
-                                background: "rgba(255, 255, 255, 0.08)",
-                                color: "var(--muted)",
-                              }}
-                            >
-                              {item.frekuensi === "bulanan"
-                                ? `Tiap tgl ${item.hariDalamBulan || 1}`
-                                : item.frekuensi === "mingguan"
-                                ? "Tiap minggu"
-                                : item.frekuensi === "harian"
-                                ? "Tiap hari"
-                                : "Tiap tahun"}
-                            </span>
-                          </div>
-
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "4px" }}>
-                            <span>Kategori: {labelKategori(item.kategori)}</span>
-                            <span style={{ margin: "0 6px" }}>•</span>
-                            <span>{item.dana}</span>
-                          </div>
-
-                          <div style={{ fontSize: "0.76rem", color: jatuhTempo ? "var(--accent-hover)" : "var(--muted)", marginTop: "3px" }}>
-                            {jatuhTempo ? (
-                              <strong style={{ color: "#eab308" }}><Simbol e="⚠" /> Sudah jatuh tempo untuk dicatat!</strong>
-                            ) : (
-                              <span>Jadwal berikutnya: {tglBerikut}</span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Nominal */}
-                        <div style={{ textAlign: "right" }}>
-                          <span
-                            style={{
-                              fontSize: "1rem",
-                              fontWeight: 800,
-                              color: item.jenis === "pemasukan" ? "var(--masuk)" : "var(--keluar)",
-                            }}
-                          >
-                            {item.jenis === "pemasukan" ? "+" : "-"}
-                            {formatRupiah(item.jumlah)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Tombol Aksi */}
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginTop: "10px",
-                          paddingTop: "8px",
-                          borderTop: "1px solid rgba(255, 255, 255, 0.06)",
-                          flexWrap: "wrap",
-                          gap: "6px",
-                        }}
-                      >
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                          <button
-                            type="button"
-                            className="btn-small"
-                            style={{ fontSize: "0.76rem", padding: "3px 8px" }}
-                            onClick={() => handleToggleAktif(item.id)}
-                            title={item.aktif ? "Nonaktifkan jadwal ini" : "Aktifkan jadwal ini"}
-                          >
-                            {item.aktif ? <><Simbol e="✓" /> Aktif</> : <><Simbol ikon={Pause} /> Jeda</>}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-small"
-                            style={{ fontSize: "0.76rem", padding: "3px 8px" }}
-                            onClick={() => handleMulaiEdit(item)}
-                          >
-                            <Simbol ikon={Pencil} /> Ubah
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-small btn-delete"
-                            style={{ fontSize: "0.76rem", padding: "3px 8px" }}
-                            onClick={() => handleHapus(item.id)}
-                            aria-label="Hapus"
-                          >
-                            <Simbol ikon={Trash2} />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          className={jatuhTempo ? "btn-primary" : "btn-secondary"}
-                          style={{ fontSize: "0.76rem", padding: "4px 10px", fontWeight: 700 }}
-                          onClick={() => handleTerapkanSatu(item)}
-                          title="Catat langsung transaksi ini ke pembukuan sekarang"
-                        >
-                          {jatuhTempo ? <><Simbol e="⚡" /> Terapkan Sekarang</> : <><Simbol e="➕" /> Terapkan Transaksi</>}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* FORM TAMBAH / UBAH TRANSAKSI BERULANG */}
         {(modeForm === "tambah" || modeForm === "edit") && (
           <form onSubmit={handleSimpanForm}>
-            {/* Tahap 18: label "Buat Jadwal Berulang Baru" dihapus; judul tetap tampil saat mengubah jadwal. */}
-            <div style={{ display: "flex", justifyContent: modeForm === "edit" ? "space-between" : "flex-end", alignItems: "center", marginBottom: "14px" }}>
-              {modeForm === "edit" && (
-                <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                  <Simbol ikon={Pencil} /> Ubah Jadwal Berulang
-                </span>
-              )}
+            {/* Tahap 20: tanpa judul tambah/ubah; Kembali ke Daftar menutup jendela (daftar ada di menu Rutin). */}
+            <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginBottom: "14px" }}>
               <button
                 type="button"
                 className="btn-secondary"
                 style={{ fontSize: "0.78rem", padding: "4px 10px" }}
-                onClick={() => setModeForm("daftar")}
+                onClick={onClose}
               >
                 <Simbol e="←" /> Kembali ke Daftar
               </button>
@@ -714,7 +444,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setModeForm("daftar")}
+                onClick={onClose}
               >
                 Batal
               </button>

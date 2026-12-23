@@ -2,7 +2,7 @@
  * Uji pengingat transaksi berulang yang "pintar": jadwal yang transaksinya untuk periode berjalan sudah ada tidak dianggap
  * jatuh tempo, dan tanggal catat mengikuti jadwal. Jalankan: npx tsx scripts/uji_transaksi_berulang.ts
  */
-import { apakahJatuhTempo, sudahAdaTransaksiPeriode, tanggalJadwalSaatIni } from "../src/lib/transaksiBerulang";
+import { apakahJatuhTempo, sudahAdaTransaksiPeriode, tanggalJadwalSaatIni, tandaiLewatJatuhTempoSaatDibuat } from "../src/lib/transaksiBerulang";
 import type { Transaksi, TransaksiBerulang } from "../src/types";
 
 let gagal = 0;
@@ -65,6 +65,23 @@ console.log("Tanggal catat menurut jadwal");
   cek("tanggal 31 di bulan 30 hari dipotong ke akhir bulan", tanggalJadwalSaatIni(jadwal({ hariDalamBulan: 31 }), new Date(2026, 8, 30)) === "2026-09-30");
   cek("harian dan mingguan → hari ini", tanggalJadwalSaatIni(jadwal({ frekuensi: "harian" }), acuan) === "2026-10-27" && tanggalJadwalSaatIni(jadwal({ frekuensi: "mingguan" }), acuan) === "2026-10-27");
   cek("tahunan → ulang tahun jadwal di tahun ini (tidak melewati hari ini)", tanggalJadwalSaatIni(jadwal({ frekuensi: "tahunan", tanggalMulai: "2025-03-15" }), acuan) === "2026-03-15");
+}
+
+console.log("Jadwal baru setelah jatuh tempo (tahap 20)");
+{
+  const d = new Date(2026, 11, 23); // 23 Des 2026, Rabu
+  const b10 = tandaiLewatJatuhTempoSaatDibuat(jadwal({ hariDalamBulan: 10, tanggalMulai: "2026-12-23" }), d);
+  cek("bulanan tgl 10 dibuat 23 Des -> dianggap sudah bulan ini", b10.terakhirDiterapkan === "2026-12-23");
+  const b23 = tandaiLewatJatuhTempoSaatDibuat(jadwal({ hariDalamBulan: 23, tanggalMulai: "2026-12-23" }), d);
+  cek("bulanan tgl 23 dibuat 23 Des -> tetap jatuh tempo hari ini", !b23.terakhirDiterapkan);
+  const b25 = tandaiLewatJatuhTempoSaatDibuat(jadwal({ hariDalamBulan: 25, tanggalMulai: "2026-12-23" }), d);
+  cek("bulanan tgl 25 dibuat 23 Des -> belum lewat", !b25.terakhirDiterapkan);
+  const h = tandaiLewatJatuhTempoSaatDibuat(jadwal({ frekuensi: "harian", tanggalMulai: "2026-12-23" }), d);
+  cek("harian tidak berubah", !h.terakhirDiterapkan);
+  const m = tandaiLewatJatuhTempoSaatDibuat(jadwal({ frekuensi: "mingguan", hariDalamMinggu: 1, tanggalMulai: "2026-12-23" }), d);
+  cek("mingguan Senin dibuat Rabu -> terakhir Senin 21 Des", m.terakhirDiterapkan === "2026-12-21");
+  const t = tandaiLewatJatuhTempoSaatDibuat(jadwal({ frekuensi: "tahunan", tanggalMulai: "2026-03-15" }), d);
+  cek("tahunan 15 Mar dibuat Des -> sudah tahun ini", t.terakhirDiterapkan === "2026-12-23");
 }
 
 if (gagal) {

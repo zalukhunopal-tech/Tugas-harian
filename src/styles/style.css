@@ -13880,3 +13880,150 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
 .umur-metrik > .umur-metrik__lebar {
   text-align: center;
 }
+
+/* TAHAP 20 (Des 2026): daftar Transaksi Berulang langsung di menu Rutin */
+.rutin-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rutin-daftar__pesan {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--masuk);
+  color: var(--masuk);
+  background: color-mix(in srgb, var(--masuk) 10%, var(--surface));
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.rutin-daftar__tempo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  font-size: 0.88rem;
+}
+.rutin-daftar__kepala {
+  font-size: 0.95rem;
+}
+.rutin-daftar__tambah {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  font-weight: 800;
+}
+.rutin-daftar__kosong {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+.rutin-daftar__isi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rutin-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.rutin-kartu--tempo {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.rutin-kartu--jeda {
+  opacity: 0.65;
+}
+.rutin-kartu__kepala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rutin-kartu__nama {
+  font-weight: 800;
+  font-size: 0.98rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rutin-kartu__hapus {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1.5px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  color: var(--danger);
+  cursor: pointer;
+}
+.rutin-kartu__hapus svg {
+  display: block;
+}
+.rutin-kartu__nominal {
+  margin-left: auto;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.rutin-kartu__nominal.is-masuk {
+  color: var(--masuk);
+}
+.rutin-kartu__nominal.is-keluar {
+  color: var(--keluar);
+}
+.rutin-kartu__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.rutin-kartu__chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+.rutin-kartu__status {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.rutin-kartu__status.is-tempo {
+  color: #b45309;
+  font-weight: 700;
+}
+.rutin-kartu__aksi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.rutin-kartu__aksi > button,
+.rutin-kartu__terapkan {
+  width: 100%;
+  min-height: 42px;
+  justify-content: center;
+  font-weight: 700;
+}
