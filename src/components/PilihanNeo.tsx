@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
+import { batasBawahTerlihat } from "../lib/areaAman";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 export interface OpsiPilihanNeo {
@@ -76,7 +77,8 @@ export const PilihanNeo: React.FC<PilihanNeoProps> = ({
     if (!tombol) return;
     const r = tombol.getBoundingClientRect();
     const tinggiLayar = window.innerHeight;
-    const ruangBawah = tinggiLayar - r.bottom - 12;
+    // Daftar berhenti di atas bilah navigasi HP; tanpa ini pilihan terakhir ("Lain-lain") tertutup tombolnya.
+    const ruangBawah = batasBawahTerlihat() - r.bottom - 12;
     const ruangAtas = r.top - 12;
     const keAtas = ruangBawah < 180 && ruangAtas > ruangBawah;
     const maks = Math.max(120, Math.min(240, keAtas ? ruangAtas - 5 : ruangBawah - 5));

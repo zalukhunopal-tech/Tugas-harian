@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { IsianTanggal } from "./IsianTanggal";
 import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
@@ -439,11 +440,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-jatuh-tempo">Tanggal Jatuh Tempo</label>
-                <input
+                <IsianTanggal
                   id="input-jatuh-tempo"
-                  type="date"
                   value={formJatuhTempo}
-                  onChange={(e) => setFormJatuhTempo(e.target.value)}
+                  onChange={setFormJatuhTempo}
                   required
                 />
               </div>
@@ -500,11 +500,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
               </div>
               <div className="form-group">
                 <label htmlFor="input-cicilan-tanggal">Tanggal Bayar</label>
-                <input
+                <IsianTanggal
                   id="input-cicilan-tanggal"
-                  type="date"
                   value={inputCicilanTanggal}
-                  onChange={(e) => setInputCicilanTanggal(e.target.value)}
+                  onChange={setInputCicilanTanggal}
                   required
                 />
               </div>

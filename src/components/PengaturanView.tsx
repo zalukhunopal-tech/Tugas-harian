@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IsianDesimal } from "./IsianAngka";
 import {
   DAFTAR_MATA_UANG,
   perbaruiKursOtomatis,
@@ -86,7 +87,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
   const simpanKursManual = (e: React.FormEvent) => {
     e.preventDefault();
-    const idrPer1 = Number(kursManualInput.replace(/\D/g, "")) || 0;
+    const idrPer1 = Number(kursManualInput) || 0;
     if (idrPer1 <= 0 || preferensi.mataUang === "IDR") return;
     onUbahPreferensi({
       kursPerIdr: {
@@ -375,12 +376,11 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
           </div>
           {preferensi.mataUang !== "IDR" && (
             <form className="pengaturan-kurs-manual" onSubmit={simpanKursManual}>
-              <input
-                type="number"
-                min="1"
-                step="1"
+              <IsianDesimal
+                uang
+                min={1}
                 value={kursManualInput}
-                onChange={(e) => setKursManualInput(e.target.value)}
+                onChange={setKursManualInput}
                 placeholder={`Kurs manual (Rp per 1 ${preferensi.mataUang})`}
               />
               <button type="submit" className="btn-secondary">
