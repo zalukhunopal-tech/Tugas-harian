@@ -11032,6 +11032,16 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Struk yang belum masuk ke total */
+.tf-struk__baris--lepas .tf-struk__nama,
+.tf-struk__baris--lepas .tf-struk__jumlah {
+  color: var(--muted);
+}
+
+.tf-struk__baris--lepas input:enabled ~ .tf-struk__jumlah {
+  text-decoration: line-through;
+}
+
 .tf-struk__ket {
   margin: 0 0 6px 30px;
   font-size: 0.78rem;

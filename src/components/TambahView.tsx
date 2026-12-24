@@ -1371,35 +1371,27 @@ export const TambahView: React.FC<TambahViewProps> = ({
         {!editTransaksi && modeTransaksi === "pengeluaran" && struk.length > 1 && (
           <fieldset className="tf-struk" data-testid="daftar-struk">
             <legend className="tf-struk__judul">{struk.filter((x) => x.dihitung).length} dari {struk.length} foto struk dihitung</legend>
-            {struk.map((x, i) => {
-              const mirip = struk.findIndex((y) => y.id === x.miripDengan);
-              return (
-                <div key={x.id} className="tf-struk__baris">
-                  <label className="tf-struk__label">
-                    <input
-                      type="checkbox"
-                      checked={x.dihitung}
-                      disabled={x.jumlah <= 0}
-                      onChange={(e) =>
-                        terapkanStruk(aturDihitung(struk, isianStrukRef.current.isian, x.id, e.target.checked))
-                      }
-                    />
-                    <span className="tf-struk__nama">
-                      {i + 1}. {x.toko || x.tempat || "Foto struk"}
-                    </span>
-                    <span className="tf-struk__jumlah">{x.jumlah > 0 ? formatRupiah(x.jumlah) : "Tidak terbaca"}</span>
-                  </label>
-                  {!x.dihitung && x.jumlah <= 0 && (
-                    <p className="tf-struk__ket">Foto tetap dilampirkan. Tambahkan sendiri totalnya ke nominal di atas.</p>
-                  )}
-                  {!x.dihitung && x.jumlah > 0 && mirip >= 0 && (
-                    <p className="tf-struk__ket">
-                      Jumlahnya sama dengan foto {mirip + 1}, jadi belum dihitung. Centang bila ini struk lain.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+            {struk.map((x, i) => (
+              <div key={x.id} className={`tf-struk__baris${x.dihitung ? "" : " tf-struk__baris--lepas"}`}>
+                <label className="tf-struk__label">
+                  <input
+                    type="checkbox"
+                    checked={x.dihitung}
+                    disabled={x.jumlah <= 0}
+                    onChange={(e) =>
+                      terapkanStruk(aturDihitung(struk, isianStrukRef.current.isian, x.id, e.target.checked))
+                    }
+                  />
+                  <span className="tf-struk__nama">
+                    {i + 1}. {x.toko || x.tempat || "Foto struk"}
+                  </span>
+                  <span className="tf-struk__jumlah">{x.jumlah > 0 ? formatRupiah(x.jumlah) : "Tidak terbaca"}</span>
+                </label>
+                {!x.dihitung && x.jumlah <= 0 && (
+                  <p className="tf-struk__ket">Foto tetap dilampirkan. Tambahkan sendiri totalnya ke nominal di atas.</p>
+                )}
+              </div>
+            ))}
           </fieldset>
         )}
       </div>
