@@ -2,7 +2,7 @@
 import {
   aturDihitung,
   gabungNama,
-  hapusStruk,
+  lepasFoto,
   RINCIAN_KOSONG,
   tambahStruk,
   uraianTanpaTempat,
@@ -36,7 +36,8 @@ const pindai = (h: HasilGabung, id: string, jumlahOcr: number, tempat: string, l
     tanggal: lain.tanggal,
   });
 const ubah = (h: HasilGabung, isian: Partial<IsianStruk>): HasilGabung => ({ ...h, isian: { ...h.isian, ...isian } });
-const hapus = (h: HasilGabung, id: string) => hapusStruk(h.struk, h.isian, `b-${id}`);
+const hapus = (h: HasilGabung, id: string): HasilGabung => ({ ...h, struk: lepasFoto(h.struk, h.isian, `b-${id}`) });
+const batal = (h: HasilGabung, id: string) => aturDihitung(h.struk, h.isian, id, false);
 const inti = (h: HasilGabung) => [h.isian.jumlah, h.isian.tempat];
 
 sama("dua tempat memakai dan", gabungNama(["A", "B"]), "A dan B");
@@ -53,9 +54,8 @@ sama("foto pertama", inti(satu), ["50000", "Toko A"]);
 sama("foto kedua dijumlah", inti(dua), ["70000", "Toko A dan Toko B"]);
 sama("uraian berbeda digabung", dua.isian.uraian, "Belanja dan Bensin");
 sama("foto ketiga dijumlah", inti(tiga), ["75000", "Toko A, Toko B, Toko C"]);
-sama("hapus foto kedua", inti(hapus(tiga, "2")), ["55000", "Toko A dan Toko C"]);
-sama("hapus semua mengosongkan", inti(hapus(hapus(dua, "1"), "2")), ["", ""]);
-sama("hapus lampiran bukan struk", inti(hapus(dua, "x")), ["70000", "Toko A dan Toko B"]);
+sama("batal hitung struk kedua", inti(batal(tiga, "2")), ["55000", "Toko A dan Toko C"]);
+sama("batal semua mengosongkan", inti(batal(batal(dua, "1"), "2")), ["", ""]);
 
 const isi = (h: HasilGabung) => [h.isian.uraian, h.isian.catatan, h.isian.tempat];
 const gacoan = { toko: "Mie Gacoan", item: ["Mie Iblis", "Es Teh"] };
@@ -68,11 +68,11 @@ sama("lebih dari dua item pindah ke Catatan", isi(tigaItem), [
   "Mie Gacoan: Mie Iblis, Es Teh; Alfamart: Roti Tawar",
   "Mie Gacoan Tanjung Selor dan Alfamart Jalan Nangka",
 ]);
-sama("hapus foto mengembalikan item ke Uraian", isi(hapus(tigaItem, "2")), isi(duaItem));
+sama("batal hitung mengembalikan item ke Uraian", isi(batal(tigaItem, "2")), isi(duaItem));
 sama("tiga item satu tempat", isi(pindai(kosong, "1", 1, "Toko A", { item: ["X1", "Y1", "Z1"] })), ["Toko A", "X1, Y1, Z1", "Toko A"]);
 const bercatatan = pindai(ubah(duaItem, { catatan: "bersama tim" }), "2", 16000, "Alfamart Jalan Nangka", alfa);
 sama("catatan pengguna dipertahankan", bercatatan.isian.catatan, "bersama tim; Mie Gacoan: Mie Iblis, Es Teh; Alfamart: Roti Tawar");
-sama("hapus foto menyisakan catatan pengguna", hapus(bercatatan, "2").isian.catatan, "bersama tim");
+sama("batal hitung menyisakan catatan pengguna", batal(bercatatan, "2").isian.catatan, "bersama tim");
 sama("uraian yang diubah tidak ditimpa", pindai(ubah(duaItem, { uraian: "Makan tim" }), "2", 1, "B", alfa).isian.uraian, "Makan tim");
 
 const ulang = pindai(dua, "3", 20000, "Toko B");
@@ -80,13 +80,17 @@ sama("struk yang sama tidak dihitung dua kali", inti(ulang), ["70000", "Toko A d
 sama("struk yang sama ditandai", ulang.struk[2].miripDengan, "2");
 sama("dicentang lalu dihitung", inti(aturDihitung(ulang.struk, ulang.isian, "3", true)), ["90000", "Toko A dan Toko B"]);
 sama("menghapus struk ganda tidak mengubah total", inti(hapus(ulang, "3")), ["70000", "Toko A dan Toko B"]);
-sama("foto kembar menggantikan foto yang dihapus", inti(hapus(ulang, "2")), ["70000", "Toko A dan Toko B"]);
+sama("hapus foto mempertahankan semua isian", hapus(hapus(tigaItem, "1"), "2").isian, tigaItem.isian);
+sama("scan setelah foto dihapus dijumlahkan", inti(pindai(hapus(satu, "1"), "2", 20000, "Toko B")), ["70000", "Toko A dan Toko B"]);
+const fotoUlang = pindai(hapus(satu, "1"), "2", 50000, "Toko A");
+sama("struk yang difoto ulang tidak dihitung dua kali", [fotoUlang.isian.jumlah, fotoUlang.struk.map((x) => x.dihitung)], ["50000", [true, false]]);
+sama("foto gagal yang dihapus tidak berbekas", hapus(pindai(kosong, "1", 0, "", { uraian: "" }), "1").struk, []);
 const bedaHari = pindai(pindai(kosong, "1", 20000, "Toko B", { tanggal: "2026-12-01" }), "2", 20000, "Toko B", { tanggal: "2026-12-02" });
 sama("jumlah sama beda tanggal dihitung", bedaHari.isian.jumlah, "40000");
 
 const koreksi = pindai(ubah(satu, { jumlah: "45000", tempat: "Warung A" }), "2", 20000, "Toko B");
 sama("koreksi struk pertama dipertahankan", inti(koreksi), ["65000", "Warung A dan Toko B"]);
-sama("koreksi ikut terhapus bersama struknya", inti(hapus(koreksi, "1")), ["20000", "Toko B"]);
+sama("koreksi ikut lepas bersama struknya", inti(batal(koreksi, "1")), ["20000", "Toko B"]);
 const koreksiTotal = pindai(ubah(dua, { jumlah: "71000", tempat: "Pasar" }), "3", 5000, "Toko C");
 sama("total yang diubah manual ditambah, bukan ditimpa", inti(koreksiTotal), ["76000", "Pasar, Toko C"]);
 
