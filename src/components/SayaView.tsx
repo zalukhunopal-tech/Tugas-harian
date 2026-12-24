@@ -251,8 +251,8 @@ export const SayaView: React.FC<SayaViewProps> = ({
   const isiProfil = (
     <>
           <p className="help">
-            Profil pelapor digunakan sebagai identitas resmi penyusun Laporan Pertanggungjawaban (SPJ) Dana Kegiatan.
-            Data ini tersimpan aman di berkas <code>Laporan Kegiatan.json</code> di folder Keuangan dan tersinkronisasi otomatis.
+            Profil ini menjadi identitas resmi penyusun laporan SPJ Dana Kegiatan. Datanya tersimpan di folder Keuangan dan
+            ikut tersinkron otomatis.
           </p>
 
           <form
@@ -370,8 +370,8 @@ export const SayaView: React.FC<SayaViewProps> = ({
     <>
       <BagianLipat ikon={Lock} judul="Kunci aplikasi (PIN dan sidik jari)" ringkas={appLockConfig.enabled ? "aktif" : "nonaktif"}>
           <p className="help">
-            Amankan privasi data keuangan Anda dengan PIN 4–6 digit angka dan autentikasi biometrik
-            (Sidik Jari / Face ID melalui WebAuthn). Aplikasi otomatis terkunci setelah ditinggal di latar belakang selama 1 menit.
+            Lindungi data keuangan Anda dengan PIN 4–6 angka dan sidik jari atau wajah. PIN cukup dimasukkan sekali di tiap
+            perangkat, sampai Anda keluar dari akun.
           </p>
 
           <div className={`saya-status-box${appLockConfig.enabled ? " is-aktif" : ""}`}>
@@ -613,6 +613,8 @@ export const SayaView: React.FC<SayaViewProps> = ({
                   jumlahAset={aset.length}
                   onKeluarAkun={() => onKeluarTitikTapak?.()}
                   onResetData={onResetData ?? (async () => {})}
+                  appLockConfig={appLockConfig}
+                  onBuatPin={() => setModalAppLockBuka(true)}
                 >
                   {isiProfil}
                 </AkunView>

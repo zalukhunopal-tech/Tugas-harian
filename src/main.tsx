@@ -6,6 +6,7 @@ import App from "./App";
 import { LayarAuthApk, apakahModeAuthApk } from "./components/LayarAuthApk";
 import { mulaiPembaruanOtomatis } from "./lib/pembaruanAplikasi";
 import { muatPreferensiAplikasi, terapkanPreferensiKeDokumen } from "./lib/preferensiAplikasi";
+import { pasangRataKalimat } from "./lib/rataKalimat";
 import "./styles/font.css";
 import "./styles/style.css";
 import "./styles/tema-jujutsu.css";
@@ -35,6 +36,8 @@ document.addEventListener(
   },
   { passive: false }
 );
+
+pasangRataKalimat();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>{modeJembatanApk ? <LayarAuthApk /> : <App />}</StrictMode>

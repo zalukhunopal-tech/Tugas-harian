@@ -73,7 +73,7 @@ export const InstalAplikasiView: React.FC = () => {
         </p>
       ) : (
         <ol className="instal-langkah">
-          <li>Unduh APK, lalu buka berkasnya dari notifikasi atau folder Unduhan.</li>
+          <li>Unduh APK, lalu buka dari notifikasi atau folder Unduhan.</li>
           <li>Bila ponsel bertanya, izinkan pemasangan dari sumber ini.</li>
           <li>Ketuk <b>Instal</b>.</li>
         </ol>
