@@ -10978,6 +10978,67 @@ button {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* Daftar struk yang membentuk nominal (tampil bila ada dua foto atau lebih) */
+.tf-struk {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1.5px dashed var(--border);
+  min-width: 0;
+}
+
+.tf-struk__judul {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tf-struk__baris {
+  clear: both;
+}
+
+.tf-struk .tf-struk__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tf-struk__label input {
+  flex: none;
+  width: 20px !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  margin: 0;
+}
+
+.tf-struk__nama {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tf-struk__jumlah {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tf-struk__ket {
+  margin: 0 0 6px 30px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .tf-hero-amount__head {
   display: flex;
   align-items: center;
@@ -11094,7 +11155,7 @@ button {
   }
 }
 
-/* Collapsible Opsi Tambahan Minimalis */
+/* Collapsible Opsi lain Minimalis */
 .tf-more {
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -11132,7 +11193,14 @@ button {
   transform: rotate(180deg);
 }
 
+/* Judul, ringkasan, dan panah selalu satu baris; ringkasan yang terpotong lebih dulu. */
+.tf-more__summary > span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .tf-more__meta {
+  min-width: 0;
   font-size: 0.76rem;
   font-weight: 500;
   color: var(--muted);
