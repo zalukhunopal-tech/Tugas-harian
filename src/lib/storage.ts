@@ -1,3 +1,4 @@
+import { gabungRekamTerhapus, stempelPerubahan, type JenisItemSinkron, type RekamTerhapus } from "./sinkronItem";
 import {
   Transaksi,
   AsetItem,
@@ -86,6 +87,27 @@ export function tambahIdTerhapus(id: string): void {
   const set = muatIdTerhapus();
   set.add(id);
   simpanIdTerhapus(set);
+}
+
+// Tahap 25: catatan hapus untuk aset, utang piutang, target tabungan, depresiasi dan jadwal Rutin (hanya bertambah).
+export const ITEM_TERHAPUS_KEY = "keuangan_item_terhapus";
+
+export function muatItemTerhapus(): RekamTerhapus {
+  const data = bacaJsonStorage<RekamTerhapus>(ITEM_TERHAPUS_KEY, {});
+  return data && typeof data === "object" ? gabungRekamTerhapus(data) : {};
+}
+
+export function tambahItemTerhapus(jenis: JenisItemSinkron, ids: string[]): void {
+  const bersih = ids.filter(Boolean);
+  if (bersih.length === 0) return;
+  tulisStorage(ITEM_TERHAPUS_KEY, JSON.stringify(gabungRekamTerhapus(muatItemTerhapus(), { [jenis]: bersih })));
+}
+
+/** Menyatukan catatan hapus dari Drive ke catatan di perangkat ini, lalu mengembalikan gabungannya. */
+export function satukanItemTerhapus(dariDrive?: RekamTerhapus | null): RekamTerhapus {
+  const hasil = gabungRekamTerhapus(muatItemTerhapus(), dariDrive);
+  tulisStorage(ITEM_TERHAPUS_KEY, JSON.stringify(hasil));
+  return hasil;
 }
 
 export function buatId(): string {
@@ -248,8 +270,9 @@ export function muatAset(): AsetItem[] {
   return [];
 }
 
-export function simpanAset(data: AsetItem[]): void {
+export function simpanAset(dataMasuk: AsetItem[]): void {
   const akunAktif = ambilAkunAktif();
+  const data = stempelPerubahan(bacaJsonStorage<AsetItem[]>(ASET_KEY, []), dataMasuk);
   const serial = JSON.stringify(data);
 
   // 1. Simpan ke partisi aktif
@@ -290,7 +313,7 @@ export function muatTransaksiBerulang(): import("../types").TransaksiBerulang[] 
 export function simpanTransaksiBerulang(
   data: import("../types").TransaksiBerulang[]
 ): void {
-  tulisStorage("keuangan-transaksi-berulang", JSON.stringify(data));
+  tulisStorage("keuangan-transaksi-berulang", JSON.stringify(stempelPerubahan(muatTransaksiBerulang(), data)));
 }
 
 export const PENGATURAN_KEY = "keuangan-pengaturan";
@@ -314,7 +337,7 @@ export function muatUtangPiutang(): import("../types").ItemHutangPiutang[] {
 }
 
 export function simpanUtangPiutang(data: import("../types").ItemHutangPiutang[]): void {
-  tulisStorage(UTANG_PIUTANG_KEY, JSON.stringify(data));
+  tulisStorage(UTANG_PIUTANG_KEY, JSON.stringify(stempelPerubahan(muatUtangPiutang(), data)));
 }
 
 export function muatTargetTabungan(): import("../types").TargetTabunganItem[] {
@@ -323,7 +346,7 @@ export function muatTargetTabungan(): import("../types").TargetTabunganItem[] {
 }
 
 export function simpanTargetTabungan(data: import("../types").TargetTabunganItem[]): void {
-  tulisStorage(TARGET_TABUNGAN_KEY, JSON.stringify(data));
+  tulisStorage(TARGET_TABUNGAN_KEY, JSON.stringify(stempelPerubahan(muatTargetTabungan(), data)));
 }
 
 export function muatAppLock(): import("../types").AppLockConfig {
@@ -379,7 +402,11 @@ export function muatPengaturan(): import("../types").PengaturanKeuangan {
   };
 }
 
-export function simpanPengaturan(data: import("../types").PengaturanKeuangan): void {
+export function simpanPengaturan(dataMasuk: import("../types").PengaturanKeuangan): void {
+  const lama = bacaJsonStorage<import("../types").PengaturanKeuangan | null>(PENGATURAN_KEY, null);
+  const data = Array.isArray(dataMasuk.penyusutan)
+    ? { ...dataMasuk, penyusutan: stempelPerubahan(lama?.penyusutan, dataMasuk.penyusutan) }
+    : dataMasuk;
   tulisStorage(PENGATURAN_KEY, JSON.stringify(data));
   if (typeof data.anggaranHarian === "number") {
     tulisStorage(BUDGET_KEY, String(data.anggaranHarian));

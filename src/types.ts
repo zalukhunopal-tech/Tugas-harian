@@ -125,6 +125,8 @@ export interface PengaturanKeuangan {
   utangPiutang?: ItemHutangPiutang[];
   targetTabungan?: TargetTabunganItem[];
   penyusutan?: ItemPenyusutan[];
+  /** Tahap 25: jadwal Rutin ikut tersimpan di Pengaturan.json supaya tersinkron ke Drive. */
+  transaksiBerulang?: TransaksiBerulang[];
   appLock?: AppLockConfig;
   /** Foto profil kustom per akun (dataUrl JPEG ringkas) yang ikut tersinkron ke Drive. */
   fotoProfil?: string;
@@ -137,6 +139,8 @@ export type SkemaInvestasi = "majemuk-bulanan" | "majemuk-tahunan" | "sederhana"
 
 export interface AsetItem {
   id: string;
+  /** Tahap 25: waktu terakhir diubah (ISO), dipakai saat menyatukan data HP dan Drive. */
+  diubah?: string;
   jenis: JenisAset;
   nama: string;
   catatan?: string;
@@ -241,6 +245,8 @@ export type FrekuensiBerulang = "harian" | "mingguan" | "bulanan" | "tahunan";
 
 export interface TransaksiBerulang {
   id: string;
+  /** Tahap 25: waktu terakhir diubah (ISO), dipakai saat menyatukan data HP dan Drive. */
+  diubah?: string;
   nama: string;
   jenis: JenisTransaksi;
   dana: NamaDana;
