@@ -14199,3 +14199,32 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   padding-left: 18px;
   padding-right: 18px;
 }
+
+/* Tahap 26: tombol kembali ke aplikasi di halaman masuk APK tanpa ikon, tulisan satu baris. */
+.apk-auth-btn--satu-baris {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.82rem, 4.2vw, 1rem);
+}
+
+/* Tahap 26: dialog reset memuat rincian isi Drive; bisa digulir di layar pendek. */
+.akun-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.akun-dialog p.akun-dialog__judul-kecil {
+  margin: 0;
+  font-weight: 700;
+}
+.akun-dialog__daftar {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.akun-dialog p.akun-dialog__cadangan {
+  padding: 8px 10px;
+  border: 1.5px dashed var(--border);
+  border-radius: 10px;
+}

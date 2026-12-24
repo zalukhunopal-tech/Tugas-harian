@@ -5,6 +5,7 @@ import { gabungDaftarItem, gabungRekamTerhapus, saringTerhapus, type RekamTerhap
 import { ambilIdAkunAktif } from "./multiAkun";
 import { lindungiProfil, profilKosong } from "./profilPelapor";
 import { gabungDaftarKegiatan } from "./kegiatanSama";
+import { muatResetTerlihat, simpanResetTerlihat, perluTerapkanReset, saringSetelahReset, namaFileCadanganReset } from "./resetDrive";
 
 export interface GDriveFolder {
   id: string;
@@ -26,6 +27,8 @@ export interface SinkronMeta {
   terhapusItem?: RekamTerhapus;
   diubah?: Record<string, string>; // map: id -> ISO timestamp
   terakhirSinkron?: string;
+  /** Tahap 26: waktu (ISO) isi folder Keuangan direset. Perangkat yang belum melihatnya membuang data lama saat tarik. */
+  resetPada?: string;
 }
 
 export interface KeuanganDriveContents {
@@ -352,7 +355,9 @@ export function gabungSinkronMeta(daftar: SinkronMeta[]): SinkronMeta {
   const terhapus = new Set<string>();
   const diubah: Record<string, string> = {};
   let terakhirSinkron: string | undefined;
+  let resetPada: string | undefined;
   for (const m of daftar) {
+    if (typeof m?.resetPada === "string" && m.resetPada && (!resetPada || m.resetPada > resetPada)) resetPada = m.resetPada;
     for (const id of Array.isArray(m?.terhapus) ? m.terhapus : []) if (typeof id === "string" && id) terhapus.add(id);
     for (const [id, waktu] of Object.entries(m?.diubah ?? {})) {
       if (!diubah[id] || String(waktu) > diubah[id]) diubah[id] = String(waktu);
@@ -360,7 +365,9 @@ export function gabungSinkronMeta(daftar: SinkronMeta[]): SinkronMeta {
     if (m?.terakhirSinkron && (!terakhirSinkron || m.terakhirSinkron > terakhirSinkron)) terakhirSinkron = m.terakhirSinkron;
   }
   const terhapusItem = gabungRekamTerhapus(...daftar.map((m) => m?.terhapusItem));
-  return { terhapus: Array.from(terhapus), terhapusItem, diubah, terakhirSinkron };
+  const hasil: SinkronMeta = { terhapus: Array.from(terhapus), terhapusItem, diubah, terakhirSinkron };
+  if (resetPada) hasil.resetPada = resetPada;
+  return hasil;
 }
 
 /** Banyak salinan Sinkron.json yang dibaca sekaligus; salinan yang lebih lama dari ini hanya menambah beban baca. */
@@ -544,7 +551,7 @@ export async function kosongkanRentangData(
   token: string,
   spreadsheetId: string,
   sheetTitle: string
-): Promise<void> {
+): Promise<boolean> {
   const range = `'${sheetTitle}'!B7:L`;
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(
     range
@@ -563,7 +570,9 @@ export async function kosongkanRentangData(
   if (!res.ok) {
     const err = await res.text();
     console.warn(`Gagal mengosongkan rentang data (${sheetTitle}, ${res.status}):`, err);
+    return false;
   }
+  return true;
 }
 
 /**
@@ -1540,6 +1549,7 @@ export async function kirimSemuaKeDrive(
 
   // 2. Sinkronkan daftar ID terhapus dengan Sinkron.json
   const idTerhapusLokal = muatIdTerhapus();
+  let resetDrive: string | undefined;
   if (contents.fileSinkron) {
     const { meta: metaDrive, terbacaTerbaru } = await bacaSinkronGabungan(token, contents);
     // Sinkron.json ada tetapi tak terbaca: menulisnya ulang dari data lokal saja membuang catatan penghapusan yang hanya ada
@@ -1548,6 +1558,12 @@ export async function kirimSemuaKeDrive(
       throw new Error("Catatan penghapusan di Drive (Sinkron.json) belum bisa dibaca, jadi kirim ditahan supaya data yang sudah Anda hapus tidak muncul lagi. Coba lagi sebentar lagi.");
     }
     if (metaDrive) {
+      // Tahap 26: Drive direset dari perangkat lain sesudah tarik terakhir di sini. Kirim sekarang menulis balik data lama.
+      if (perluTerapkanReset(metaDrive.resetPada, muatResetTerlihat(folder.id))) {
+        tarikLengkapSesi = false;
+        throw new GalatBelumTarik();
+      }
+      resetDrive = metaDrive.resetPada;
       for (const id of metaDrive.terhapus) {
         idTerhapusLokal.add(id);
       }
@@ -1712,6 +1728,7 @@ export async function kirimSemuaKeDrive(
     diubah: mapDiubah,
     terakhirSinkron: new Date().toISOString(),
   };
+  if (resetDrive) metaSinkron.resetPada = resetDrive;
 
   await simpanSinkronMeta(
     token,
@@ -1766,6 +1783,8 @@ export async function tarikSemuaDariDrive(
   asetLokal: AsetItem[],
   hargaLokal: DataHarga
 ): Promise<{
+  /** Tahap 26: Drive direset dari perangkat lain; data lama perangkat ini dibuang pada tarik ini. */
+  resetDariDrive?: string;
   transaksi: Transaksi[];
   aset: AsetItem[];
   harga: DataHarga;
@@ -1793,6 +1812,7 @@ export async function tarikSemuaDariDrive(
   const idTerhapusLokal = muatIdTerhapus();
   let mapDiubahDrive: Record<string, string> | undefined;
   let terhapusItemDrive: RekamTerhapus | undefined;
+  let resetDrive: string | undefined;
 
   if (contents.fileSinkron) {
     const { meta: metaDrive, terbacaTerbaru } = await bacaSinkronGabungan(token, contents);
@@ -1804,9 +1824,18 @@ export async function tarikSemuaDariDrive(
       simpanIdTerhapus(idTerhapusLokal);
       mapDiubahDrive = metaDrive.diubah;
       terhapusItemDrive = metaDrive.terhapusItem;
+      resetDrive = metaDrive.resetPada;
     }
   }
   const itemTerhapus = satukanItemTerhapus(terhapusItemDrive);
+
+  // Tahap 26: isi Drive direset dari perangkat lain. Yang terakhir diubah di sini sebelum reset ikut dibuang, supaya tidak
+  // ditulis balik ke Drive; yang dibuat sesudah reset tetap.
+  const resetBaru = perluTerapkanReset(resetDrive, muatResetTerlihat(folder.id)) ? resetDrive : undefined;
+  if (resetBaru) {
+    transaksiLokal = saringSetelahReset(transaksiLokal, resetBaru);
+    asetLokal = saringSetelahReset(asetLokal, resetBaru);
+  }
 
   // 2. Baca seluruh transaksi dari semua file spreadsheet di folder
   const { transaksi: remoteTrx, jumlahGalat } = await bacaSemuaTransaksiDariFolder(
@@ -1856,17 +1885,20 @@ export async function tarikSemuaDariDrive(
       const pDrive = await bacaPengaturanDariDrive(token, contents.filePengaturan.id);
       if (pDrive) {
         // Tahap 25: disatukan per item, bukan menimpa isi perangkat ini.
-        pengaturanBaru = gabungPengaturan(
-          muatPengaturan(),
-          pDrive,
-          {
-            utangPiutang: muatUtangPiutang(),
-            targetTabungan: muatTargetTabungan(),
-            penyusutan: muatPengaturan().penyusutan ?? [],
-            transaksiBerulang: muatTransaksiBerulang(),
-          },
-          itemTerhapus
-        );
+        const daftarLokal = {
+          utangPiutang: muatUtangPiutang(),
+          targetTabungan: muatTargetTabungan(),
+          penyusutan: muatPengaturan().penyusutan ?? [],
+          transaksiBerulang: muatTransaksiBerulang(),
+        };
+        pengaturanBaru = resetBaru
+          ? gabungPengaturan(pDrive, pDrive, {
+              utangPiutang: saringSetelahReset(daftarLokal.utangPiutang, resetBaru),
+              targetTabungan: saringSetelahReset(daftarLokal.targetTabungan, resetBaru),
+              penyusutan: saringSetelahReset(daftarLokal.penyusutan, resetBaru),
+              transaksiBerulang: saringSetelahReset(daftarLokal.transaksiBerulang, resetBaru),
+            }, itemTerhapus)
+          : gabungPengaturan(muatPengaturan(), pDrive, daftarLokal, itemTerhapus);
       }
     } catch (e: any) {
       console.warn("Gagal membaca Pengaturan.json dari Drive:", e.message);
@@ -1881,11 +1913,13 @@ export async function tarikSemuaDariDrive(
       const lDrive = await bacaLaporanKegiatanDariDrive(token, contents.fileLaporanKegiatan.id);
       if (lDrive) {
         // Profil kosong di Drive tidak boleh menghapus profil yang sudah terisi di perangkat ini; pengiriman berikutnya memulihkan Drive.
-        const profil = lindungiProfil(lDrive.profilPelapor, muatProfilPelapor());
+        // Sesudah reset dari perangkat lain profil di HP ini ikut dibuang, jadi tidak dilindungi.
+        const profil = resetBaru ? null : lindungiProfil(lDrive.profilPelapor, muatProfilPelapor());
         if (profil) lDrive.profilPelapor = profil;
         // Daftar kegiatan Drive digabung dengan yang ada di perangkat ini, bukan menimpanya: kegiatan yang baru dibuat di
         // perangkat ini dan belum terkirim tidak boleh hilang. Kembaran disatukan oleh aplikasi sesudahnya.
-        lDrive.daftarKegiatan = gabungDaftarKegiatan(Array.isArray(lDrive.daftarKegiatan) ? lDrive.daftarKegiatan : [], muatDaftarKegiatan());
+        const kegiatanLokal = resetBaru ? saringSetelahReset(muatDaftarKegiatan(), resetBaru) : muatDaftarKegiatan();
+        lDrive.daftarKegiatan = gabungDaftarKegiatan(Array.isArray(lDrive.daftarKegiatan) ? lDrive.daftarKegiatan : [], kegiatanLokal);
         laporanKegiatanBaru = lDrive;
         simpanLaporanKegiatanFile(lDrive);
       }
@@ -1896,9 +1930,13 @@ export async function tarikSemuaDariDrive(
   }
 
   // Tarik lengkap tanpa galat baca: sekarang data lokal memuat isi Drive, jadi kirim aman dibuka untuk sesi ini.
-  if (galatBaca === 0) tarikLengkapSesi = true;
+  if (galatBaca === 0) {
+    tarikLengkapSesi = true;
+    if (resetDrive) simpanResetTerlihat(folder.id, resetDrive);
+  }
 
   return {
+    resetDariDrive: resetBaru,
     transaksi: hasilGabungTrx,
     aset: asetBaru,
     harga: hargaBaru,
@@ -2007,3 +2045,168 @@ export async function simpanDocxLaporanKeDrive(
   }
 }
 
+
+/** Hasil reset isi folder Keuangan di Google Drive (tahap 26). */
+export interface HasilResetDrive {
+  /** null bila akun ini belum punya folder Keuangan, jadi tidak ada yang dikosongkan. */
+  folderId: string | null;
+  resetPada: string;
+  namaCadangan?: string;
+  jumlahSheet: number;
+}
+
+async function bacaTeksBerkasDrive(token: string, fileId: string, nama: string): Promise<string> {
+  const { res } = await panggilApiGoogle(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {}, token);
+  if (!res.ok) throw new Error(`${nama} di Drive belum bisa dibaca untuk cadangan (${res.status}).`);
+  return await res.text();
+}
+
+function uraiJson(teks: string | undefined): unknown {
+  if (teks === undefined) return undefined;
+  try {
+    return JSON.parse(teks);
+  } catch {
+    return teks;
+  }
+}
+
+async function timpaBerkasJsonDrive(token: string, fileId: string, isi: unknown, nama: string): Promise<void> {
+  const { res } = await panggilApiGoogle(
+    `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+    { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(isi, null, 2) },
+    token
+  );
+  if (!res.ok) throw new Error(`Gagal mengosongkan ${nama} di Drive (${res.status}).`);
+}
+
+async function buatBerkasJsonDrive(token: string, folderId: string, nama: string, isi: unknown): Promise<void> {
+  const form = new FormData();
+  form.append(
+    "metadata",
+    new Blob([JSON.stringify({ name: nama, parents: [folderId], mimeType: "application/json" })], { type: "application/json" })
+  );
+  form.append("file", new Blob([JSON.stringify(isi, null, 2)], { type: "application/json" }));
+  const { res } = await panggilApiGoogle(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+    { method: "POST", body: form },
+    token
+  );
+  if (!res.ok) throw new Error(`Cadangan sebelum reset gagal disimpan di Drive (${res.status}), jadi tidak ada yang dihapus.`);
+}
+
+/**
+ * Tahap 26: mengosongkan isi folder Keuangan supaya reset di aplikasi tidak ditarik kembali saat sinkron.
+ *
+ * Urutannya: (1) baca semua yang akan dikosongkan, (2) simpan cadangannya sebagai satu file JSON di folder Keuangan (gagal
+ * berarti berhenti tanpa menghapus apa pun), (3) tulis waktu reset ke Sinkron.json supaya perangkat lain berhenti mengirim
+ * data lama, (4) kosongkan baris B7:L setiap sheet keuangan, Aset.json, daftar di Pengaturan.json dan Laporan Kegiatan.json.
+ * File timesheet, Harga Pasar.json, foto bukti dan file laporan .docx tidak disentuh.
+ */
+export async function resetIsiDrive(token: string, sekarang: Date = new Date()): Promise<HasilResetDrive> {
+  const resetPada = sekarang.toISOString();
+  const folder = await cariFolderKeuangan(token);
+  if (!folder) {
+    const ada = await periksaKeberadaanFolder(token);
+    if (ada.status === "galat") throw new Error(`Folder Keuangan di Drive belum bisa diperiksa: ${ada.pesan}`);
+    return { folderId: null, resetPada, jumlahSheet: 0 };
+  }
+  const contents = await ambilIsiFolderKeuangan(token, folder.id);
+
+  // 1. Sheet keuangan: hanya yang judul kolom baris 6-nya dikenali, sama seperti saat tarik.
+  const sheetKeuangan: Array<{ berkas: string; id: string; tab: string; baris: unknown[][] }> = [];
+  for (const f of contents.spreadsheets) {
+    if (f.mimeType !== "application/vnd.google-apps.spreadsheet") continue;
+    const n = f.name.toLowerCase();
+    const calon: NamaDana[] = n.includes("pribadi")
+      ? ["Dana Pribadi"]
+      : n.includes("kegiatan")
+        ? ["Dana Kegiatan"]
+        : ["Dana Pribadi", "Dana Kegiatan"];
+    const tabDilihat = new Set<string>();
+    for (const dana of calon) {
+      const tab = await cariJudulTabSheet(token, f.id, dana);
+      if (tabDilihat.has(tab)) continue;
+      tabDilihat.add(tab);
+      const range = `'${tab}'!B6:L`;
+      const { res } = await panggilApiGoogle(
+        `https://sheets.googleapis.com/v4/spreadsheets/${f.id}/values/${encodeURIComponent(range)}?valueRenderOption=UNFORMATTED_VALUE`,
+        {},
+        token
+      );
+      if (!res.ok) throw new Error(`Sheet ${f.name} belum bisa dibaca untuk cadangan (${res.status}), jadi tidak ada yang dihapus.`);
+      const baris: unknown[][] = (await res.json()).values || [];
+      if (!adalahJudulSheetKeuangan(baris[0])) continue;
+      sheetKeuangan.push({ berkas: f.name, id: f.id, tab, baris });
+    }
+  }
+
+  // 2. Berkas data aplikasi.
+  const teks: Record<string, string> = {};
+  const daftarBerkas: Array<[string, GDriveFileInfo | undefined]> = [
+    ["Aset.json", contents.fileAset],
+    ["Pengaturan.json", contents.filePengaturan],
+    ["Laporan Kegiatan.json", contents.fileLaporanKegiatan],
+    ["Sinkron.json", contents.fileSinkron],
+  ];
+  for (const [nama, info] of daftarBerkas) {
+    if (info) teks[nama] = await bacaTeksBerkasDrive(token, info.id, nama);
+  }
+
+  // 3. Cadangan dulu.
+  const namaCadangan = namaFileCadanganReset(sekarang);
+  await buatBerkasJsonDrive(token, folder.id, namaCadangan, {
+    keterangan:
+      "Cadangan otomatis yang dibuat aplikasi Catatan Keuangan sesaat sebelum reset data. Pemulihan dilakukan manual: salin baris sheet atau isi berkas di bawah ini kembali ke tempatnya.",
+    dibuatPada: resetPada,
+    sheet: sheetKeuangan.map(({ berkas, tab, baris }) => ({ berkas, tab, mulaiSel: "B6", baris })),
+    berkas: Object.fromEntries(Object.entries(teks).map(([nama, isi]) => [nama, uraiJson(isi)])),
+  });
+
+  // 4. Waktu reset di Sinkron.json; catatan hapus lama dipertahankan (tidak merugikan, dan salinan lama tetap disatukan).
+  const metaLama = uraiJson(teks["Sinkron.json"]) as SinkronMeta | undefined;
+  await simpanSinkronMeta(token, folder.id, contents.fileSinkron?.id ?? null, {
+    terhapus: Array.isArray(metaLama?.terhapus) ? metaLama!.terhapus : [],
+    terhapusItem: metaLama && typeof metaLama === "object" ? metaLama.terhapusItem : undefined,
+    diubah: {},
+    terakhirSinkron: resetPada,
+    resetPada,
+  });
+
+  // 5. Kosongkan.
+  for (const s of sheetKeuangan) {
+    if (!(await kosongkanRentangData(token, s.id, s.tab))) {
+      throw new Error(`Sheet ${s.berkas} gagal dikosongkan. Cadangannya ada di ${namaCadangan}. Coba reset lagi.`);
+    }
+  }
+  if (contents.fileAset) await timpaBerkasJsonDrive(token, contents.fileAset.id, [], "Aset.json");
+  if (contents.filePengaturan) {
+    const lama = uraiJson(teks["Pengaturan.json"]);
+    const dasar = lama && typeof lama === "object" && !Array.isArray(lama) ? (lama as PengaturanKeuangan) : ({} as PengaturanKeuangan);
+    // Kunci aplikasi dan foto profil tetap; yang dikosongkan anggaran, utang piutang, target, depresiasi, dan jadwal Rutin.
+    const baru: PengaturanKeuangan = {
+      ...dasar,
+      anggaranHarian: 0,
+      anggaranKategori: { "Dana Pribadi": {}, "Dana Kegiatan": {} },
+      utangPiutang: [],
+      targetTabungan: [],
+      penyusutan: [],
+      transaksiBerulang: [],
+      terakhirDiubah: resetPada,
+      diubah: resetPada,
+    };
+    await timpaBerkasJsonDrive(token, contents.filePengaturan.id, baru, "Pengaturan.json");
+  }
+  if (contents.fileLaporanKegiatan) {
+    const lama = uraiJson(teks["Laporan Kegiatan.json"]) as Partial<LaporanKegiatanFileContent> | undefined;
+    const kosong: LaporanKegiatanFileContent = {
+      versi: typeof lama?.versi === "number" ? lama.versi : 1,
+      terakhirDiubah: resetPada,
+      profilPelapor: { nama: "", jabatan: "", lembaga: "", proyek: "", penyetuju: "", diubah: resetPada },
+      daftarKegiatan: [],
+      rincianTransaksi: {},
+    };
+    await timpaBerkasJsonDrive(token, contents.fileLaporanKegiatan.id, kosong, "Laporan Kegiatan.json");
+  }
+
+  return { folderId: folder.id, resetPada, namaCadangan, jumlahSheet: sheetKeuangan.length };
+}

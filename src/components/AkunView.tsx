@@ -253,8 +253,8 @@ export const AkunView: React.FC<Props> = ({
       <BagianLipat className="akun-lipat akun-lipat--bahaya" ikon={RotateCcw} judul="Reset ulang data">
       <div className="akun-bahaya">
         <p>
-          Menghapus semua transaksi, aset, laporan, dan pengaturan di perangkat ini, lalu aplikasi mulai dari awal. Berkas di
-          Google Drive tidak dihapus.
+          Menghapus semua transaksi, aset, laporan, dan pengaturan, lalu aplikasi mulai dari awal. Bila Google Drive tersambung,
+          data di folder Keuangan Drive ikut dikosongkan setelah dicadangkan.
         </p>
         <button type="button" className="btn-danger akun-tombol" onClick={() => setDialogReset(true)}>
           <RotateCcw size={18} aria-hidden="true" /> Reset ulang data
@@ -280,7 +280,8 @@ export const AkunView: React.FC<Props> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 id="judul-reset">
-              <TriangleAlert size={20} aria-hidden="true" /> Hapus semua data di perangkat ini?
+              <TriangleAlert size={20} aria-hidden="true" />{" "}
+              {emailGoogle ? "Hapus semua data di HP ini dan di Google Drive?" : "Hapus semua data di perangkat ini?"}
             </h3>
             <div id="isi-reset">
               <p>
@@ -288,10 +289,21 @@ export const AkunView: React.FC<Props> = ({
                 pengaturan, akan dihapus dari perangkat ini. Ini tidak bisa dibatalkan.
               </p>
               {emailGoogle ? (
-                <p>
-                  Google Drive ({emailGoogle}) juga diputus supaya data lama tidak langsung ditarik kembali. Berkas di Drive
-                  tetap ada; sambungkan lagi kapan saja untuk memulihkannya.
-                </p>
+                <>
+                  <p className="akun-dialog__judul-kecil">Dikosongkan di folder Keuangan Drive ({emailGoogle}):</p>
+                  <ul className="akun-dialog__daftar">
+                    <li>Semua baris transaksi di spreadsheet Dana Pribadi dan Dana Kegiatan, semua tahun (judul kolom tetap)</li>
+                    <li>Aset.json, Pengaturan.json (anggaran, utang piutang, target, depresiasi, Rutin), Laporan Kegiatan.json</li>
+                  </ul>
+                  <p className="akun-dialog__judul-kecil">Tidak dihapus:</p>
+                  <ul className="akun-dialog__daftar">
+                    <li>File timesheet, foto Bukti Transaksi, file laporan .docx</li>
+                  </ul>
+                  <p className="akun-dialog__cadangan">
+                    Sebelum dikosongkan, aplikasi menyimpan file “Cadangan sebelum reset (tanggal).json” di folder Keuangan.
+                    Setelah itu Google Drive diputus dari HP ini.
+                  </p>
+                </>
               ) : (
                 <p>Data yang belum pernah disinkronkan ke Google Drive akan hilang.</p>
               )}
