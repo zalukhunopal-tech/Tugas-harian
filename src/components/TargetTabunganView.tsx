@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { IsianTanggal } from "./IsianTanggal";
 import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
@@ -361,11 +362,10 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-target-tenggat">Tenggat Waktu</label>
-                <input
+                <IsianTanggal
                   id="input-target-tenggat"
-                  type="date"
                   value={formTenggat}
-                  onChange={(e) => setFormTenggat(e.target.value)}
+                  onChange={setFormTenggat}
                   required
                 />
               </div>

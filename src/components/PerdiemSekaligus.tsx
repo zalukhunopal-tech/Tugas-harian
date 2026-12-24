@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { IsianTanggal } from "./IsianTanggal";
 import { Transaksi } from "../types";
 import { formatRupiah } from "../lib/constants";
 import {
@@ -116,22 +117,20 @@ export const PerdiemSekaligus: React.FC<PerdiemSekaligusProps> = ({
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px" }}>
             <div>
               <label htmlFor="perdiem-mulai" style={{ fontSize: "0.75rem", fontWeight: 600 }}>Dari tanggal</label>
-              <input
+              <IsianTanggal
                 id="perdiem-mulai"
-                type="date"
                 value={rentang.mulai}
-                onChange={(e) => ubah({ mulai: e.target.value })}
+                onChange={(v) => ubah({ mulai: v })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
             <div>
               <label htmlFor="perdiem-selesai" style={{ fontSize: "0.75rem", fontWeight: 600 }}>Sampai tanggal</label>
-              <input
+              <IsianTanggal
                 id="perdiem-selesai"
-                type="date"
                 value={rentang.selesai}
                 min={rentang.mulai || undefined}
-                onChange={(e) => ubah({ selesai: e.target.value })}
+                onChange={(v) => ubah({ selesai: v })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>

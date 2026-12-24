@@ -1,6 +1,7 @@
 import { BagianLipat } from "./BagianLipat";
 import { CalendarDays } from "lucide-react";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { IsianTanggal } from "./IsianTanggal";
 import { Transaksi, NamaDana, ProfilPelapor, DataKegiatan } from "../types";
 import {
   formatRupiah,
@@ -631,22 +632,20 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
             <label htmlFor="lap-tgl-mulai" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "4px" }}>
               Dari Tanggal
             </label>
-            <input
-              type="date"
+            <IsianTanggal
               id="lap-tgl-mulai"
               value={tglMulai}
-              onChange={(e) => setTglMulai(e.target.value)}
+              onChange={setTglMulai}
             />
           </div>
           <div>
             <label htmlFor="lap-tgl-selesai" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "4px" }}>
               Sampai Tanggal
             </label>
-            <input
-              type="date"
+            <IsianTanggal
               id="lap-tgl-selesai"
               value={tglSelesai}
-              onChange={(e) => setTglSelesai(e.target.value)}
+              onChange={setTglSelesai}
             />
           </div>
         </div>

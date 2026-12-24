@@ -14574,3 +14574,22 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   font-weight: 700;
   text-align: center;
 }
+
+/* Dialog berhenti di atas bilah navigasi HP (tombol kembali, beranda), supaya isian dan tombol paling bawah bisa ditekan. */
+.modal-backdrop:not(.app-lock-overlay),
+.modal-overlay {
+  box-sizing: border-box;
+  padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.modal-backdrop:not(.app-lock-overlay) > * {
+  max-height: 100% !important;
+}
+.modal-backdrop:not(.app-lock-overlay) > .card {
+  overflow-y: auto;
+}
+@media (max-width: 639.98px) {
+  .lembar-backdrop {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

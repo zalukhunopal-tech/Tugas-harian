@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { IsianTanggal } from "./IsianTanggal";
 import { Simbol } from "./Simbol";
 import { ArrowDown, ArrowLeftRight, Camera, CheckCircle2, Clock, Folder, Handshake, Image as ImageIcon, Store, Wallet } from "lucide-react";
 import {
@@ -1131,11 +1132,10 @@ export const TambahView: React.FC<TambahViewProps> = ({
     <>
       <div className="field f-tanggal">
         <label htmlFor="tanggal">Tanggal</label>
-        <input
-          type="date"
+        <IsianTanggal
           id="tanggal"
           value={rentangPerdiemAktif ? perdiemRentang.mulai || tanggal : tanggal}
-          onChange={(e) => setTanggal(e.target.value)}
+          onChange={setTanggal}
           disabled={rentangPerdiemAktif}
           title={rentangPerdiemAktif ? "Tanggal mengikuti rentang uang harian di bawah" : undefined}
           required

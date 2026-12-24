@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { IsianBulat, IsianDesimal } from "./IsianAngka";
+import { IsianTanggal } from "./IsianTanggal";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
 import { Car, CornerDownRight, Folder, Hotel, House, MapPin, Package, Users, Utensils } from "lucide-react";
@@ -771,13 +773,11 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
 
     <div className="grid-rincian" style={{ display: "grid", gridTemplateColumns: "100px 1fr 140px", gap: "8px", alignItems: "center" }}>
       <div>
-        <input
-          type="number"
-          min="0"
-          step="any"
+        <IsianDesimal
+          min={0}
           placeholder="Jml (111)"
           value={rincianBanyaknya}
-          onChange={(e) => onUpdateRincianBanyaknya(e.target.value)}
+          onChange={onUpdateRincianBanyaknya}
           style={{ width: "100%", padding: "7px 8px", fontSize: "0.82rem" }}
         />
       </div>
@@ -1396,12 +1396,10 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Gross-Up Pajak (%)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={rentalKendaraan.persenGrossUpPajak ?? 2}
-                onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, persenGrossUpPajak: Number(e.target.value) })}
+              <IsianDesimal
+                min={0}
+                value={String(rentalKendaraan.persenGrossUpPajak ?? 2)}
+                onChange={(v) => onUpdateRentalKendaraan({ ...rentalKendaraan, persenGrossUpPajak: Number(v) })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -1537,13 +1535,12 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       }}
                       style={{ fontSize: "0.75rem", padding: "4px" }}
                     />
-                    <input
-                      type="number"
+                    <IsianDesimal
                       placeholder="Km"
-                      value={item.jarakKm || ""}
-                      onChange={(e) => {
+                      value={item.jarakKm ? String(item.jarakKm) : ""}
+                      onChange={(v) => {
                         const copy = [...(rentalKendaraan.timesheet || [])];
-                        copy[idx].jarakKm = Number(e.target.value);
+                        copy[idx].jarakKm = Number(v);
                         onUpdateRentalKendaraan({ ...rentalKendaraan, timesheet: copy });
                       }}
                       style={{ fontSize: "0.75rem", padding: "4px" }}
@@ -1606,11 +1603,10 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Jarak Tempuh (KM)</label>
-              <input
-                type="number"
+              <IsianDesimal
                 placeholder="150"
-                value={bbm.jarakTempuh ?? ""}
-                onChange={(e) => onUpdateBBM({ ...bbm, jarakTempuh: Number(e.target.value) })}
+                value={bbm.jarakTempuh ? String(bbm.jarakTempuh) : ""}
+                onChange={(v) => onUpdateBBM({ ...bbm, jarakTempuh: Number(v) })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -1965,21 +1961,19 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Jumlah Orang</label>
-              <input
-                type="number"
-                min="1"
+              <IsianBulat
+                min={1}
                 value={honorarium.jumlahOrang || 1}
-                onChange={(e) => onUpdateHonorarium({ ...honorarium, jumlahOrang: Number(e.target.value) })}
+                onChange={(v) => onUpdateHonorarium({ ...honorarium, jumlahOrang: v })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Jumlah Hari</label>
-              <input
-                type="number"
-                min="1"
+              <IsianBulat
+                min={1}
                 value={honorarium.jumlahHari || 1}
-                onChange={(e) => onUpdateHonorarium({ ...honorarium, jumlahHari: Number(e.target.value) })}
+                onChange={(v) => onUpdateHonorarium({ ...honorarium, jumlahHari: v })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -2248,18 +2242,16 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <div className="input-field">
                   <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Tanggal Mulai</label>
-                  <input
-                    type="date"
+                  <IsianTanggal
                     value={tglMulaiBaru}
-                    onChange={(e) => setTglMulaiBaru(e.target.value)}
+                    onChange={setTglMulaiBaru}
                   />
                 </div>
                 <div className="input-field">
                   <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Tanggal Selesai</label>
-                  <input
-                    type="date"
+                  <IsianTanggal
                     value={tglSelesaiBaru}
-                    onChange={(e) => setTglSelesaiBaru(e.target.value)}
+                    onChange={setTglSelesaiBaru}
                   />
                 </div>
               </div>

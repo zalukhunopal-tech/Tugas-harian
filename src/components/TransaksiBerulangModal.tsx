@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IsianBulat } from "./IsianAngka";
 import { TransaksiBerulang, FrekuensiBerulang, JenisTransaksi, NamaDana } from "../types";
 import { KATEGORI, METODE_BAYAR, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
@@ -389,13 +390,12 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {frekuensi === "bulanan" && (
               <div className="form-group" style={{ marginBottom: "12px" }}>
                 <label htmlFor="modal-hari-bulan">Jatuh Tempo Tiap Tanggal (1 - 31)</label>
-                <input
-                  type="number"
+                <IsianBulat
                   id="modal-hari-bulan"
-                  min="1"
-                  max="31"
+                  min={1}
+                  max={31}
                   value={hariDalamBulan}
-                  onChange={(e) => setHariDalamBulan(Number(e.target.value) || 1)}
+                  onChange={setHariDalamBulan}
                 />
               </div>
             )}

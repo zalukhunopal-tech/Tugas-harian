@@ -1,4 +1,6 @@
 import React, { useMemo } from "react";
+import { IsianDesimal } from "./IsianAngka";
+import { IsianTanggal } from "./IsianTanggal";
 import { hariIni } from "../lib/constants";
 import { PresetBarang, cariPreset, presetPerKelompok } from "../lib/basisDataUmur";
 import { FormPenyusutan, LABEL_METODE, hitungPenyusutan, itemDariForm, terapkanPreset } from "../lib/penyusutan";
@@ -118,7 +120,7 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
 
         <div className="penyusutan-kolom">
           <label htmlFor="penyusutan-tanggal">Tanggal beli / ganti</label>
-          <input id="penyusutan-tanggal" type="date" value={nilai.tanggalMulai || tanggalBawaan} onChange={(e) => ubah({ tanggalMulai: e.target.value })} />
+          <IsianTanggal id="penyusutan-tanggal" value={nilai.tanggalMulai || tanggalBawaan} onChange={(v) => ubah({ tanggalMulai: v })} />
         </div>
 
         <div className="penyusutan-kolom penyusutan-kolom--penuh">
@@ -148,7 +150,7 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
         <div className="penyusutan-kolom">
           <label htmlFor="penyusutan-umur">Total umur pakai</label>
           <div className="penyusutan-gabung">
-            <input id="penyusutan-umur" type="number" inputMode="decimal" min="0" step="any" placeholder={pakaiPemakaian ? "2000" : "24"} value={nilai.umurTotal} onChange={(e) => ubah({ umurTotal: e.target.value })} />
+            <IsianDesimal id="penyusutan-umur" min={0} placeholder={pakaiPemakaian ? "2000" : "24"} value={nilai.umurTotal} onChange={(v) => ubah({ umurTotal: v })} />
             {pakaiPemakaian ? (
               <PilihanNeo
                 ariaLabel="Satuan pemakaian"
@@ -183,7 +185,7 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
           <>
             <div className="penyusutan-kolom">
               <label htmlFor="penyusutan-batas-waktu">Batas waktu (bulan), opsional</label>
-              <input id="penyusutan-batas-waktu" type="number" inputMode="decimal" min="0" step="any" placeholder="Mis. 2 untuk oli motor" value={nilai.batasWaktuBulan} onChange={(e) => ubah({ batasWaktuBulan: e.target.value })} />
+              <IsianDesimal id="penyusutan-batas-waktu" min={0} placeholder="Mis. 2 untuk oli motor" value={nilai.batasWaktuBulan} onChange={(v) => ubah({ batasWaktuBulan: v })} />
             </div>
             <div className="penyusutan-kolom">
               <label htmlFor="penyusutan-awal">{satuanPemakaian.toUpperCase()} saat beli / ganti</label>

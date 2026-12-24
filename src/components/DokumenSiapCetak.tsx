@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { IsianDesimal } from "./IsianAngka";
 import { DataKegiatan, ProfilPelapor, Transaksi } from "../types";
 import { formatAngka, formatRupiahIdr, KELOMPOK_DANA_KEGIATAN, labelKategori } from "../lib/constants";
 import { PilihanNeo } from "./PilihanNeo";
@@ -488,39 +489,33 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "0.85rem" }}>
                   <label>
                     Kelonggaran Tempel (mm):
-                    <input
-                      type="number"
+                    <IsianDesimal
                       min={0}
                       max={15}
-                      step={0.5}
-                      value={pref.kelonggaranTempelMm}
-                      onChange={(e) => setPref({ ...pref, kelonggaranTempelMm: Number(e.target.value) || 0 })}
+                      value={String(pref.kelonggaranTempelMm)}
+                      onChange={(v) => setPref({ ...pref, kelonggaranTempelMm: Number(v) || 0 })}
                       style={{ width: "100%", padding: "6px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
                     />
                     <small style={{ color: "#64748b" }}>Bawaan: 3 mm setiap sisi</small>
                   </label>
                   <label>
                     Jarak Pasangan Bukti (mm):
-                    <input
-                      type="number"
+                    <IsianDesimal
                       min={0}
                       max={20}
-                      step={0.5}
-                      value={pref.jarakPasanganMm}
-                      onChange={(e) => setPref({ ...pref, jarakPasanganMm: Number(e.target.value) || 0 })}
+                      value={String(pref.jarakPasanganMm)}
+                      onChange={(v) => setPref({ ...pref, jarakPasanganMm: Number(v) || 0 })}
                       style={{ width: "100%", padding: "6px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
                     />
                     <small style={{ color: "#64748b" }}>Bawaan: 5 mm (foto <Simbol ikon={ArrowLeftRight} /> tempel)</small>
                   </label>
                   <label>
                     Jarak Antar Transaksi (mm):
-                    <input
-                      type="number"
+                    <IsianDesimal
                       min={0}
                       max={25}
-                      step={0.5}
-                      value={pref.jarakAntarBlokMm}
-                      onChange={(e) => setPref({ ...pref, jarakAntarBlokMm: Number(e.target.value) || 0 })}
+                      value={String(pref.jarakAntarBlokMm)}
+                      onChange={(v) => setPref({ ...pref, jarakAntarBlokMm: Number(v) || 0 })}
                       style={{ width: "100%", padding: "6px", marginTop: "4px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
                     />
                     <small style={{ color: "#64748b" }}>Bawaan: 6 mm antarblok</small>
