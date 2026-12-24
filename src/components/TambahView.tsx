@@ -34,7 +34,7 @@ import { prosesStrukLokal, siapkanMesinOcr, HasilOcrLokal } from "../lib/ocrStru
 import { uraikanBelanja } from "../lib/ocrItem";
 import {
   aturDihitung,
-  hapusStruk,
+  lepasFoto,
   tambahStruk,
   uraianTanpaTempat,
   MAKS_CATATAN,
@@ -627,9 +627,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
 
   const handleHapusBukti = (idBukti: string) => {
     setBukti((prev) => prev.filter((b) => b.id !== idBukti));
-    if (struk.some((x) => x.buktiId === idBukti)) {
-      terapkanStruk(hapusStruk(struk, isianStrukRef.current.isian, idBukti));
-    }
+    setStruk((prev) => lepasFoto(prev, isianStrukRef.current.isian, idBukti));
   };
 
   // Tahap 13: siapkan mesin OCR di latar belakang saat formulir transaksi baru dibuka, supaya scan tidak menunggu.
@@ -1370,7 +1368,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
         </div>
         {!editTransaksi && modeTransaksi === "pengeluaran" && struk.length > 1 && (
           <fieldset className="tf-struk" data-testid="daftar-struk">
-            <legend className="tf-struk__judul">{struk.filter((x) => x.dihitung).length} dari {struk.length} foto struk dihitung</legend>
+            <legend className="tf-struk__judul">{struk.filter((x) => x.dihitung).length} dari {struk.length} struk dihitung</legend>
             {struk.map((x, i) => (
               <div key={x.id} className={`tf-struk__baris${x.dihitung ? "" : " tf-struk__baris--lepas"}`}>
                 <label className="tf-struk__label">
@@ -1383,7 +1381,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     }
                   />
                   <span className="tf-struk__nama">
-                    {i + 1}. {x.toko || x.tempat || "Foto struk"}
+                    {i + 1}. {x.toko || x.tempat || "Struk"}
+                    {!bukti.some((b) => b.id === x.buktiId) && " (foto dihapus)"}
                   </span>
                   <span className="tf-struk__jumlah">{x.jumlah > 0 ? formatRupiah(x.jumlah) : "Tidak terbaca"}</span>
                 </label>

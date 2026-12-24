@@ -2,7 +2,7 @@
  * Menggabungkan hasil scan beberapa foto struk ke satu transaksi.
  *
  * Total formulir diubah sebesar selisih struk yang dihitung, bukan ditulis ulang, supaya angka yang sudah
- * dikoreksi pengguna tidak hilang saat foto ditambah, dihapus, atau batal dihitung.
+ * dikoreksi pengguna tidak hilang saat foto ditambah atau batal dihitung.
  */
 
 export interface StrukTerpindai {
@@ -232,20 +232,13 @@ export function tambahStruk(
   });
 }
 
-export function hapusStruk(struk: StrukTerpindai[], isian: IsianStruk, buktiId: string): HasilGabung {
-  if (!struk.some((s) => s.buktiId === buktiId)) return { struk, isian };
-  return terapkan(struk, isian, (lama) => {
-    const dihapus = lama.find((s) => s.buktiId === buktiId)!;
-    const sisa = lama.filter((s) => s !== dihapus);
-    // Foto lain dari struk yang sama menggantikan foto yang dihapus, supaya belanjanya tetap terhitung sekali.
-    const kembar = sisa.filter((s) => s.miripDengan === dihapus.id);
-    const pengganti = dihapus.dihitung && !kembar.some((s) => s.dihitung) ? kembar[0] : undefined;
-    if (!pengganti) return sisa;
-    return sisa.map((s) => {
-      if (s === pengganti) return { ...s, dihitung: true, miripDengan: undefined };
-      return s.miripDengan === dihapus.id ? { ...s, miripDengan: pengganti.id } : s;
-    });
-  });
+/**
+ * Foto dihapus: isian formulir tidak berubah. Struk yang sudah dihitung tetap dicatat, supaya foto berikutnya
+ * dijumlahkan ke total yang ada dan struk yang sama tetap dikenali. Struk yang belum menyumbang isian ikut dibuang.
+ */
+export function lepasFoto(struk: StrukTerpindai[], isian: IsianStruk, buktiId: string): StrukTerpindai[] {
+  const isianKosong = !Number(isian.jumlah) && !isian.tempat.trim() && !isian.uraian.trim();
+  return struk.filter((s) => s.buktiId !== buktiId || (s.dihitung && !isianKosong));
 }
 
 export function aturDihitung(struk: StrukTerpindai[], isian: IsianStruk, id: string, dihitung: boolean): HasilGabung {
