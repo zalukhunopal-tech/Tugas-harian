@@ -12,7 +12,7 @@ const cek = (n: string, k: boolean, info?: unknown) => {
 };
 
 async function utama() {
-  const akun: AkunTitikTapak = { nama: "Budi", email: "budi@contoh.id", masukPada: "" };
+  const akun: AkunTitikTapak = { nama: "Budi", email: "budi@example.org", masukPada: "" };
   const kunci = { enabled: true, pinHash: await hashPin("123456", "ab"), salt: "ab", webAuthnEnabled: false };
   const mati = { ...kunci, enabled: false };
   cek("akun Titik Tapak -> kata sandi", caraVerifikasiReset(akun, true, kunci) === "sandi");
@@ -38,10 +38,10 @@ async function utama() {
 
   cek("penggalan suku kata", penggalKata("dipertahankan").join("-") === "di-per-ta-han-kan", penggalKata("dipertahankan"));
   cek("kata asing utuh", penggalKata("spreadsheet").length === 1);
-  const asli = "Kirim laporan ke budi.pratama@contoh.id atau simpan laporan-kegiatan.docx, lalu disinkronkan.";
+  const asli = "Kirim laporan ke budi.pratama@example.org atau simpan laporan-kegiatan.docx, lalu disinkronkan.";
   const sisip = sisipkanHubungLunak(asli);
   cek("isi teks tidak berubah", buangHubungLunak(sisip) === asli);
-  cek("alamat email utuh", sisip.includes("budi.pratama@contoh.id") && sisip.includes(HUBUNG_LUNAK));
+  cek("alamat email utuh", sisip.includes("budi.pratama@example.org") && sisip.includes(HUBUNG_LUNAK));
   cek("menyisipkan dua kali tidak menambah", sisipkanHubungLunak(sisip) === sisip);
   cek("label pendek bukan kalimat", !berupaKalimat("Dana Kegiatan terlihat") && berupaKalimat("Centang catatan yang mau dihapus dari daftar ini."));
   if (gagal) process.exit(1);
