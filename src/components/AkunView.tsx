@@ -428,7 +428,7 @@ export const AkunView: React.FC<Props> = ({
                     Batal
                   </button>
                   <button type="submit" className="btn-danger" disabled={memproses || !isian || (perluKode && !kode.trim())}>
-                    {memproses ? (tahapReset === "memeriksa" ? "Memeriksa…" : "Menghapus…") : "Hapus semua data"}
+                    {memproses ? (tahapReset === "memeriksa" ? "Memeriksa…" : "Menghapus…") : "Hapus"}
                   </button>
                 </div>
               </form>

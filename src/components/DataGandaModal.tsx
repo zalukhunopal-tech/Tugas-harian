@@ -155,7 +155,7 @@ export const DataGandaModal: React.FC<DataGandaModalProps> = ({ kelompok, onHapu
                   Tutup
                 </button>
                 <button type="button" className="btn-danger" id="ganda-hapus" disabled={hapus.size === 0} onClick={() => setYakin(true)}>
-                  Hapus {hapus.size} catatan
+                  Hapus
                 </button>
               </>
             ) : (
