@@ -14,7 +14,12 @@ export interface StrukTerpindai {
   jumlah: number;
   /** Nilai asli dari OCR; 0 bila tidak terbaca. */
   jumlahOcr: number;
+  /** Nama tempat dengan alamat atau kota, untuk Sumber / Tujuan. */
   tempat: string;
+  /** Nama tempat saja, untuk Uraian dan Catatan. */
+  toko: string;
+  item: string[];
+  /** Keterangan umum, dipakai bila nama itemnya tidak terbaca. */
   uraian: string;
   keterangan: string;
   rincian: RincianStruk;
@@ -36,6 +41,7 @@ export interface IsianStruk {
   jumlah: string;
   tempat: string;
   uraian: string;
+  catatan: string;
   keterangan: string;
   rincian: RincianStruk;
 }
@@ -48,6 +54,9 @@ export interface HasilGabung {
 /** Sama dengan batas panjang kolom di formulir. */
 const MAKS_TEMPAT = 500;
 const MAKS_URAIAN = 150;
+export const MAKS_CATATAN = 1000;
+/** Lebih dari ini, Uraian memakai nama tempat dan itemnya pindah ke Catatan. */
+const MAKS_ITEM_DI_URAIAN = 2;
 
 export const RINCIAN_KOSONG: RincianStruk = { banyaknya: "", satuan: "", hargaSatuan: "" };
 
@@ -80,12 +89,40 @@ export function uraianTanpaTempat(deskripsi: string, tempat?: string): string {
 const samaRincian = (a: RincianStruk, b: RincianStruk) =>
   a.banyaknya === b.banyaknya && a.satuan === b.satuan && a.hargaSatuan === b.hargaSatuan;
 
+/** Potong di batas nama item, supaya tidak ada nama yang terpenggal. */
+function batasi(teks: string, maks: number): string {
+  if (teks.length <= maks) return teks;
+  const potong = teks.slice(0, maks - 5);
+  return `${potong.slice(0, Math.max(potong.lastIndexOf(", "), potong.lastIndexOf("; "), 1))}, dll.`;
+}
+
+function susunItem(dihitung: StrukTerpindai[]): { uraian: string; catatan: string } {
+  const isi = (s: StrukTerpindai) => (s.item.length > 0 ? s.item : [s.uraian]);
+  const semua = unik(dihitung.flatMap(isi));
+  const toko = unik(dihitung.map((s) => s.toko));
+  if (semua.length <= MAKS_ITEM_DI_URAIAN || toko.length === 0) {
+    return { uraian: gabungNama(semua), catatan: "" };
+  }
+  const perToko = toko.map((nama) => ({
+    nama,
+    item: unik(dihitung.filter((s) => kunciTeks(s.toko) === kunciTeks(nama)).flatMap(isi)),
+  }));
+  const tanpaToko = unik(dihitung.filter((s) => !kunciTeks(s.toko)).flatMap(isi));
+  if (tanpaToko.length > 0) perToko.push({ nama: "Lainnya", item: tanpaToko });
+  const bagian = perToko.filter((t) => t.item.length > 0);
+  const catatan =
+    bagian.length === 1 ? bagian[0].item.join(", ") : bagian.map((t) => `${t.nama}: ${t.item.join(", ")}`).join("; ");
+  return { uraian: gabungNama(toko), catatan };
+}
+
 function ringkas(struk: StrukTerpindai[]) {
   const dihitung = struk.filter((s) => s.dihitung);
+  const { uraian, catatan } = susunItem(dihitung);
   return {
     jumlah: dihitung.reduce((total, s) => total + s.jumlah, 0),
     tempat: gabungNama(dihitung.map((s) => s.tempat)).slice(0, MAKS_TEMPAT),
-    uraian: gabungNama(dihitung.map((s) => s.uraian)).slice(0, MAKS_URAIAN),
+    uraian: batasi(uraian, MAKS_URAIAN),
+    catatan: batasi(catatan, MAKS_CATATAN),
     keterangan: unik(dihitung.map((s) => s.keterangan)).join(" "),
     // Banyaknya x harga satuan hanya berlaku untuk satu struk.
     rincian: dihitung.length === 1 ? dihitung[0].rincian : RINCIAN_KOSONG,
@@ -101,12 +138,20 @@ function serapKoreksi(struk: StrukTerpindai[], isian: IsianStruk): StrukTerpinda
           ...s,
           jumlah: Number(isian.jumlah) || 0,
           tempat: isian.tempat,
-          uraian: isian.uraian,
+          toko: isian.tempat === s.tempat ? s.toko : isian.tempat,
           keterangan: isian.keterangan,
           rincian: isian.rincian,
         }
       : s
   );
+}
+
+/** Ganti daftar item di Catatan tanpa menghapus catatan yang ditulis pengguna. */
+function gantiCatatan(kini: string, dulu: string, nanti: string): string {
+  if (dulu && kini.includes(dulu)) return kini.replace(dulu, () => nanti).replace(/^[\s;]+|[\s;]+$/g, "");
+  // Daftar lama sudah diubah pengguna: jangan ditimpa atau ditulis dua kali.
+  if (dulu && kini.trim()) return kini;
+  return [kini.trim(), nanti].filter(Boolean).join("; ").slice(0, MAKS_CATATAN);
 }
 
 function terapkan(struk: StrukTerpindai[], isian: IsianStruk, ubah: (s: StrukTerpindai[]) => StrukTerpindai[]): HasilGabung {
@@ -133,6 +178,7 @@ function terapkan(struk: StrukTerpindai[], isian: IsianStruk, ubah: (s: StrukTer
       jumlah: total > 0 ? String(total) : "",
       tempat,
       uraian: teks(isian.uraian, a.uraian, b.uraian),
+      catatan: gantiCatatan(isian.catatan, a.catatan, b.catatan),
       keterangan: teks(isian.keterangan, a.keterangan, b.keterangan),
       rincian:
         samaRincian(isian.rincian, a.rincian) || samaRincian(isian.rincian, RINCIAN_KOSONG) ? b.rincian : isian.rincian,
@@ -158,14 +204,23 @@ export function tambahStruk(
 ): HasilGabung {
   if (struk.length === 0) {
     // Foto pertama mengisi formulir; nama tempat yang sudah diketik pengguna dipertahankan.
+    const tempat = isian.tempat.trim() ? isian.tempat : baru.tempat;
+    const pertama: StrukTerpindai = {
+      ...baru,
+      tempat,
+      toko: tempat === baru.tempat ? baru.toko : tempat,
+      jumlah: baru.jumlahOcr,
+      dihitung: true,
+    };
+    const ringkasan = ringkas([pertama]);
     const isianBaru: IsianStruk = {
       jumlah: baru.jumlahOcr > 0 ? String(baru.jumlahOcr) : isian.jumlah,
-      tempat: isian.tempat.trim() ? isian.tempat : baru.tempat,
-      uraian: baru.uraian || isian.uraian,
+      tempat,
+      uraian: ringkasan.uraian || isian.uraian,
+      catatan: gantiCatatan(isian.catatan, "", ringkasan.catatan),
       keterangan: baru.keterangan || isian.keterangan,
       rincian: samaRincian(baru.rincian, RINCIAN_KOSONG) ? isian.rincian : baru.rincian,
     };
-    const pertama: StrukTerpindai = { ...baru, jumlah: baru.jumlahOcr, dihitung: true };
     return { struk: serapKoreksi([pertama], isianBaru), isian: isianBaru };
   }
   return terapkan(struk, isian, (lama) => {

@@ -31,11 +31,13 @@ import {
   ambilPengaturanGemini,
 } from "../lib/geminiStruk";
 import { prosesStrukLokal, siapkanMesinOcr, HasilOcrLokal } from "../lib/ocrStruk";
+import { uraikanBelanja } from "../lib/ocrItem";
 import {
   aturDihitung,
   hapusStruk,
   tambahStruk,
   uraianTanpaTempat,
+  MAKS_CATATAN,
   HasilGabung,
   IsianStruk,
   StrukTerpindai,
@@ -223,6 +225,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       jumlah,
       tempat: dana === "Dana Kegiatan" ? namaPenjualPenyedia : kaitan,
       uraian: deskripsi,
+      catatan,
       keterangan: keteranganLaporan,
       rincian: { banyaknya: rincianBanyaknya, satuan: rincianSatuan, hargaSatuan: rincianHargaSatuan },
     },
@@ -234,6 +237,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
     setStruk(hasil.struk);
     setJumlah(isian.jumlah);
     setDeskripsi(isian.uraian);
+    setCatatan(isian.catatan);
     setNamaPenjualPenyedia(isian.tempat);
     if (dana !== "Dana Kegiatan") setKaitan(isian.tempat);
     setKeteranganLaporan(isian.keterangan);
@@ -491,14 +495,16 @@ export const TambahView: React.FC<TambahViewProps> = ({
 
       const { struk: strukLama, isian, tanggal: tanggalForm } = isianStrukRef.current;
       const tanggalTerbaca = hasil.statusKeyakinan?.tanggal === "terbaca" ? hasil.tanggal : undefined;
-      const tempatTerbaca = hasil.statusKeyakinan?.namaPenyedia === "terbaca" ? hasil.namaPenjualPenyedia : undefined;
+      const { toko, item } = uraikanBelanja(hasil);
       terapkanStruk(
         tambahStruk(strukLama, isian, {
           id: buatId(),
           buktiId,
           terbaca: hasil.sukses,
           jumlahOcr: hasil.jumlah && hasil.jumlah > 0 ? Math.round(hasil.jumlah) : 0,
-          tempat: tempatTerbaca ?? "",
+          tempat: toko?.lengkap ?? "",
+          toko: toko?.nama ?? "",
+          item,
           uraian: hasil.deskripsi ? uraianTanpaTempat(hasil.deskripsi, hasil.namaPenjualPenyedia) : "",
           keterangan: hasil.keteranganLaporan ?? "",
           rincian: {
@@ -532,8 +538,6 @@ export const TambahView: React.FC<TambahViewProps> = ({
           if (metodeCocok) setMetode(metodeCocok);
           if (hasil.jenisBukti) setJenisBukti(hasil.jenisBukti);
         }
-        // Kolom catatan dibiarkan kosong agar pengguna dapat mengisi manual bila diperlukan
-
         // Formulir langsung tampil dari atas, sudah terisi otomatis
         setTimeout(() => {
           formRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
@@ -1381,7 +1385,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                       }
                     />
                     <span className="tf-struk__nama">
-                      {i + 1}. {x.tempat || "Foto struk"}
+                      {i + 1}. {x.toko || x.tempat || "Foto struk"}
                     </span>
                     <span className="tf-struk__jumlah">{x.jumlah > 0 ? formatRupiah(x.jumlah) : "Tidak terbaca"}</span>
                   </label>
@@ -1476,7 +1480,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           type="text"
           id="catatan"
           placeholder="Contoh: Struk 0042, bersama tim"
-          maxLength={300}
+          maxLength={MAKS_CATATAN}
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
         />

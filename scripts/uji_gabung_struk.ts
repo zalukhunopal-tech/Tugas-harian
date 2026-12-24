@@ -19,15 +19,17 @@ const sama = (n: string, hasil: unknown, harap: unknown) => {
 
 const kosong: HasilGabung = {
   struk: [],
-  isian: { jumlah: "", tempat: "", uraian: "", keterangan: "", rincian: RINCIAN_KOSONG },
+  isian: { jumlah: "", tempat: "", uraian: "", catatan: "", keterangan: "", rincian: RINCIAN_KOSONG },
 };
-const pindai = (h: HasilGabung, id: string, jumlahOcr: number, tempat: string, lain: { uraian?: string; tanggal?: string } = {}) =>
+const pindai = (h: HasilGabung, id: string, jumlahOcr: number, tempat: string, lain: { uraian?: string; tanggal?: string; item?: string[]; toko?: string } = {}) =>
   tambahStruk(h.struk, h.isian, {
     id,
     buktiId: `b-${id}`,
     terbaca: jumlahOcr > 0,
     jumlahOcr,
     tempat,
+    toko: lain.toko ?? tempat,
+    item: lain.item ?? [],
     uraian: lain.uraian ?? "Belanja",
     keterangan: "",
     rincian: RINCIAN_KOSONG,
@@ -54,6 +56,24 @@ sama("foto ketiga dijumlah", inti(tiga), ["75000", "Toko A, Toko B, Toko C"]);
 sama("hapus foto kedua", inti(hapus(tiga, "2")), ["55000", "Toko A dan Toko C"]);
 sama("hapus semua mengosongkan", inti(hapus(hapus(dua, "1"), "2")), ["", ""]);
 sama("hapus lampiran bukan struk", inti(hapus(dua, "x")), ["70000", "Toko A dan Toko B"]);
+
+const isi = (h: HasilGabung) => [h.isian.uraian, h.isian.catatan, h.isian.tempat];
+const gacoan = { toko: "Mie Gacoan", item: ["Mie Iblis", "Es Teh"] };
+const alfa = { toko: "Alfamart", item: ["Roti Tawar"] };
+const duaItem = pindai(kosong, "1", 30000, "Mie Gacoan Tanjung Selor", gacoan);
+sama("dua item di Uraian", isi(duaItem), ["Mie Iblis dan Es Teh", "", "Mie Gacoan Tanjung Selor"]);
+const tigaItem = pindai(duaItem, "2", 16000, "Alfamart Jalan Nangka", alfa);
+sama("lebih dari dua item pindah ke Catatan", isi(tigaItem), [
+  "Mie Gacoan dan Alfamart",
+  "Mie Gacoan: Mie Iblis, Es Teh; Alfamart: Roti Tawar",
+  "Mie Gacoan Tanjung Selor dan Alfamart Jalan Nangka",
+]);
+sama("hapus foto mengembalikan item ke Uraian", isi(hapus(tigaItem, "2")), isi(duaItem));
+sama("tiga item satu tempat", isi(pindai(kosong, "1", 1, "Toko A", { item: ["X1", "Y1", "Z1"] })), ["Toko A", "X1, Y1, Z1", "Toko A"]);
+const bercatatan = pindai(ubah(duaItem, { catatan: "bersama tim" }), "2", 16000, "Alfamart Jalan Nangka", alfa);
+sama("catatan pengguna dipertahankan", bercatatan.isian.catatan, "bersama tim; Mie Gacoan: Mie Iblis, Es Teh; Alfamart: Roti Tawar");
+sama("hapus foto menyisakan catatan pengguna", hapus(bercatatan, "2").isian.catatan, "bersama tim");
+sama("uraian yang diubah tidak ditimpa", pindai(ubah(duaItem, { uraian: "Makan tim" }), "2", 1, "B", alfa).isian.uraian, "Makan tim");
 
 const ulang = pindai(dua, "3", 20000, "Toko B");
 sama("struk yang sama tidak dihitung dua kali", inti(ulang), ["70000", "Toko A dan Toko B"]);
