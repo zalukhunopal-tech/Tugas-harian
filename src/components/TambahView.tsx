@@ -31,6 +31,17 @@ import {
   ambilPengaturanGemini,
 } from "../lib/geminiStruk";
 import { prosesStrukLokal, siapkanMesinOcr, HasilOcrLokal } from "../lib/ocrStruk";
+import { uraikanBelanja } from "../lib/ocrItem";
+import {
+  aturDihitung,
+  hapusStruk,
+  tambahStruk,
+  uraianTanpaTempat,
+  MAKS_CATATAN,
+  HasilGabung,
+  IsianStruk,
+  StrukTerpindai,
+} from "../lib/gabungStruk";
 import { ModalLatihanOcr } from "./ModalLatihanOcr";
 import { BagianFormKegiatan, DanaKegiatanFormFields } from "./DanaKegiatanFormFields";
 import {
@@ -203,9 +214,55 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const [hasilScan, setHasilScan] = useState<HasilOcrLokal | null>(null);
   const [errorScan, setErrorScan] = useState<string | null>(null);
   const [modalLatihanBuka, setModalLatihanBuka] = useState(false);
+  const [struk, setStruk] = useState<StrukTerpindai[]>([]);
+
+  // Pembacaan OCR berjalan beberapa detik, jadi hasilnya digabung dengan isian terbaru, bukan isian saat foto diambil.
+  const isianStrukRef = useRef<{ struk: StrukTerpindai[]; isian: IsianStruk; tanggal: string }>(null!);
+  isianStrukRef.current = {
+    struk,
+    tanggal,
+    isian: {
+      jumlah,
+      tempat: dana === "Dana Kegiatan" ? namaPenjualPenyedia : kaitan,
+      uraian: deskripsi,
+      catatan,
+      keterangan: keteranganLaporan,
+      rincian: { banyaknya: rincianBanyaknya, satuan: rincianSatuan, hargaSatuan: rincianHargaSatuan },
+    },
+  };
+
+  const terapkanStruk = (hasil: HasilGabung) => {
+    const { isian } = hasil;
+    isianStrukRef.current = { ...isianStrukRef.current, ...hasil };
+    setStruk(hasil.struk);
+    setJumlah(isian.jumlah);
+    setDeskripsi(isian.uraian);
+    setCatatan(isian.catatan);
+    setNamaPenjualPenyedia(isian.tempat);
+    if (dana !== "Dana Kegiatan") setKaitan(isian.tempat);
+    setKeteranganLaporan(isian.keterangan);
+    setRincianBanyaknya(isian.rincian.banyaknya);
+    setRincianSatuan(isian.rincian.satuan);
+    setRincianHargaSatuan(isian.rincian.hargaSatuan);
+  };
+
+  // Nama tempat belanja disimpan di Sumber / Tujuan (Dana Pribadi) atau Nama Penjual (Dana Kegiatan, yang memakai
+  // kolom kaitan untuk judul kegiatan), jadi hasil scan ikut dipindahkan saat dananya diganti.
+  const gantiDana = (baru: NamaDana) => {
+    if (baru !== dana && struk.length > 0) {
+      if (baru === "Dana Kegiatan") {
+        setNamaPenjualPenyedia(kaitan);
+        setKaitan(daftarKegiatan.find((k) => k.id === kegiatanId)?.nama ?? "");
+      } else {
+        setKaitan(namaPenjualPenyedia);
+      }
+    }
+    setDana(baru);
+  };
 
   // Sync state when editing
   useEffect(() => {
+    setStruk([]);
     if (editTransaksi) {
       const isPindah = editTransaksi.kategori === "Pindah Dana" || Boolean(editTransaksi.pasanganId);
       if (isPindah) {
@@ -405,12 +462,13 @@ export const TambahView: React.FC<TambahViewProps> = ({
 
       // Tahap 13: foto bukti dikompres bersamaan dengan pembacaan OCR (bukan bergantian), supaya lebih cepat.
       // Foto struk belanja otomatis dijadikan bukti transaksi (Requirement A1 & A2)
+      const buktiId = buatId();
       const tugasBukti = kompresBukti(file, file.name || "struk.jpg")
         .then((kompres) => {
           setBukti((prev) => [
             ...prev,
             {
-              id: buatId(),
+              id: buktiId,
               nama: kompres.namaFile,
               tipe: kompres.tipe,
               dataUrl: kompres.dataUrl,
@@ -435,63 +493,51 @@ export const TambahView: React.FC<TambahViewProps> = ({
       });
       await tugasBukti;
 
+      const { struk: strukLama, isian, tanggal: tanggalForm } = isianStrukRef.current;
+      const tanggalTerbaca = hasil.statusKeyakinan?.tanggal === "terbaca" ? hasil.tanggal : undefined;
+      const { toko, item } = uraikanBelanja(hasil);
+      terapkanStruk(
+        tambahStruk(strukLama, isian, {
+          id: buatId(),
+          buktiId,
+          terbaca: hasil.sukses,
+          jumlahOcr: hasil.jumlah && hasil.jumlah > 0 ? Math.round(hasil.jumlah) : 0,
+          tempat: toko?.lengkap ?? "",
+          toko: toko?.nama ?? "",
+          item,
+          uraian: hasil.deskripsi ? uraianTanpaTempat(hasil.deskripsi, hasil.namaPenjualPenyedia) : "",
+          keterangan: hasil.keteranganLaporan ?? "",
+          rincian: {
+            banyaknya: hasil.rincian?.banyaknya ? String(hasil.rincian.banyaknya) : "",
+            satuan: hasil.rincian?.satuan ?? "",
+            hargaSatuan: hasil.rincian?.hargaSatuan ? String(hasil.rincian.hargaSatuan) : "",
+          },
+          tanggal: tanggalTerbaca,
+        })
+      );
+
       if (hasil.sukses) {
         setHasilScan(hasil);
-        // Otomatis isi data pengeluaran dari hasil pembacaan OCR lokal
         setModeTransaksi("pengeluaran");
         setJenis("pengeluaran");
-        if (hasil.deskripsi) setDeskripsi(hasil.deskripsi);
 
-        // Selalu isi nominal dari hasil pembacaan struk yang baru dipindai
-        if (hasil.jumlah && hasil.jumlah > 0) {
-          setJumlah(String(hasil.jumlah));
+        // Satu transaksi hanya punya satu tanggal, kategori, metode bayar, dan jenis bukti: yang dipakai adalah
+        // milik struk pertama yang terbaca. Tanggal dari struk berikutnya hanya mengisi yang belum diketahui.
+        const strukPertama = !strukLama.some((x) => x.terbaca);
+        if (tanggalTerbaca && (strukPertama || (!strukLama.some((x) => x.tanggal) && tanggalForm === hariIni()))) {
+          setTanggal(tanggalTerbaca);
         }
-
-        // Isi tanggal jika terdeteksi dari struk
-        if (hasil.tanggal) {
-          setTanggal(hasil.tanggal);
+        if (strukPertama) {
+          const targetKategori =
+            dana === "Dana Kegiatan" && hasil.kategoriDanaKegiatan ? hasil.kategoriDanaKegiatan : hasil.kategori;
+          if (targetKategori) {
+            const list = KATEGORI[dana]?.pengeluaran || [];
+            setKategori(list.find((k) => k.toLowerCase() === targetKategori.toLowerCase()) || targetKategori);
+          }
+          const metodeCocok = METODE_BAYAR.find((m) => m.toLowerCase() === hasil.metode?.toLowerCase());
+          if (metodeCocok) setMetode(metodeCocok);
+          if (hasil.jenisBukti) setJenisBukti(hasil.jenisBukti);
         }
-
-        const targetKategori =
-          dana === "Dana Kegiatan" && hasil.kategoriDanaKegiatan
-            ? hasil.kategoriDanaKegiatan
-            : hasil.kategori;
-
-        if (targetKategori) {
-          const list = KATEGORI[dana]?.pengeluaran || [];
-          const match = list.find(
-            (k) => k.toLowerCase() === targetKategori.toLowerCase()
-          );
-          setKategori(match || targetKategori);
-        }
-        if (hasil.metode) {
-          const mList = ["Tunai", "Transfer", "QRIS", "Debit", "Kredit", "Lainnya"];
-          const matchM = mList.find(
-            (m) => m.toLowerCase() === hasil.metode?.toLowerCase()
-          );
-          if (matchM) setMetode(matchM);
-        }
-        // Kolom catatan dibiarkan kosong agar pengguna dapat mengisi manual bila diperlukan
-
-        // Isian Khusus Dana Kegiatan dari OCR
-        if (hasil.jenisBukti) {
-          setJenisBukti(hasil.jenisBukti);
-        }
-        if (hasil.namaPenjualPenyedia) {
-          setNamaPenjualPenyedia(hasil.namaPenjualPenyedia);
-        }
-        if (hasil.rincian) {
-          if (hasil.rincian.banyaknya) setRincianBanyaknya(String(hasil.rincian.banyaknya));
-          if (hasil.rincian.satuan) setRincianSatuan(hasil.rincian.satuan);
-          if (hasil.rincian.hargaSatuan) setRincianHargaSatuan(String(hasil.rincian.hargaSatuan));
-        }
-        if (hasil.keteranganLaporan) {
-          setKeteranganLaporan(hasil.keteranganLaporan);
-        }
-        if (dana === "Dana Kegiatan" && hasil.kategoriDanaKegiatan) {
-          setKategori(hasil.kategoriDanaKegiatan);
-        }
-
         // Formulir langsung tampil dari atas, sudah terisi otomatis
         setTimeout(() => {
           formRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
@@ -515,6 +561,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
   };
 
   const handleResetScan = () => {
+    setStruk([]);
     if (previewFoto && previewFoto.startsWith("blob:")) {
       try {
         URL.revokeObjectURL(previewFoto);
@@ -534,7 +581,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
   };
 
   // Lampirkan berkas bukti (kamera / galeri foto / PDF)
-  const handleLampirkanFileBukti = async (files: FileList | null) => {
+  const handleLampirkanFileBukti = async (files: ArrayLike<File> | null) => {
     if (!files || files.length === 0) return;
     setMemuatBukti(true);
     try {
@@ -562,8 +609,27 @@ export const TambahView: React.FC<TambahViewProps> = ({
     }
   };
 
+  // Setelah ada foto yang dipindai, foto tambahan ikut dipindai dan totalnya dijumlahkan. Tanpa scan, foto hanya
+  // dilampirkan, supaya nominal yang diketik sendiri tidak berubah.
+  const pindaiFotoTambahan = !editTransaksi && modeTransaksi === "pengeluaran" && struk.length > 0;
+  const handleTambahFotoBukti = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    if (!pindaiFotoTambahan) return handleLampirkanFileBukti(files);
+    const semua = Array.from(files);
+    if (buktiKameraInputRef.current) buktiKameraInputRef.current.value = "";
+    if (buktiGaleriInputRef.current) buktiGaleriInputRef.current.value = "";
+    const berkasLain = semua.filter((f) => !f.type.startsWith("image/"));
+    if (berkasLain.length > 0) await handleLampirkanFileBukti(berkasLain);
+    for (const foto of semua) {
+      if (foto.type.startsWith("image/")) await handleProsesFileStruk(foto);
+    }
+  };
+
   const handleHapusBukti = (idBukti: string) => {
     setBukti((prev) => prev.filter((b) => b.id !== idBukti));
+    if (struk.some((x) => x.buktiId === idBukti)) {
+      terapkanStruk(hapusStruk(struk, isianStrukRef.current.isian, idBukti));
+    }
   };
 
   // Tahap 13: siapkan mesin OCR di latar belakang saat formulir transaksi baru dibuka, supaya scan tidak menunggu.
@@ -1302,6 +1368,32 @@ export const TambahView: React.FC<TambahViewProps> = ({
             required
           />
         </div>
+        {!editTransaksi && modeTransaksi === "pengeluaran" && struk.length > 1 && (
+          <fieldset className="tf-struk" data-testid="daftar-struk">
+            <legend className="tf-struk__judul">{struk.filter((x) => x.dihitung).length} dari {struk.length} foto struk dihitung</legend>
+            {struk.map((x, i) => (
+              <div key={x.id} className={`tf-struk__baris${x.dihitung ? "" : " tf-struk__baris--lepas"}`}>
+                <label className="tf-struk__label">
+                  <input
+                    type="checkbox"
+                    checked={x.dihitung}
+                    disabled={x.jumlah <= 0}
+                    onChange={(e) =>
+                      terapkanStruk(aturDihitung(struk, isianStrukRef.current.isian, x.id, e.target.checked))
+                    }
+                  />
+                  <span className="tf-struk__nama">
+                    {i + 1}. {x.toko || x.tempat || "Foto struk"}
+                  </span>
+                  <span className="tf-struk__jumlah">{x.jumlah > 0 ? formatRupiah(x.jumlah) : "Tidak terbaca"}</span>
+                </label>
+                {!x.dihitung && x.jumlah <= 0 && (
+                  <p className="tf-struk__ket">Foto tetap dilampirkan. Tambahkan sendiri totalnya ke nominal di atas.</p>
+                )}
+              </div>
+            ))}
+          </fieldset>
+        )}
       </div>
     </>
   );
@@ -1380,7 +1472,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           type="text"
           id="catatan"
           placeholder="Contoh: Struk 0042, bersama tim"
-          maxLength={300}
+          maxLength={MAKS_CATATAN}
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
         />
@@ -1503,7 +1595,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             accept="image/*"
             capture="environment"
             style={{ display: "none" }}
-            onChange={(e) => handleLampirkanFileBukti(e.target.files)}
+            onChange={(e) => void handleTambahFotoBukti(e.target.files)}
           />
           <input
             ref={buktiGaleriInputRef}
@@ -1511,12 +1603,14 @@ export const TambahView: React.FC<TambahViewProps> = ({
             accept="image/*,application/pdf"
             multiple
             style={{ display: "none" }}
-            onChange={(e) => handleLampirkanFileBukti(e.target.files)}
+            onChange={(e) => void handleTambahFotoBukti(e.target.files)}
           />
         </div>
 
         <p className="lampiran-bukti__petunjuk" data-testid="petunjuk-banyak-foto">
-          {dana === "Dana Kegiatan"
+          {pindaiFotoTambahan
+            ? "Foto berikutnya ikut dipindai, lalu totalnya ditambahkan ke nominal transaksi ini."
+            : dana === "Dana Kegiatan"
             ? "Foto nota/struk tersimpan sebagai arsip digital & otomatis menyesuaikan ukuran ruang tempel bukti fisik pada laporan cetak/Word."
             : "Simpan foto struk/nota atau PDF sebagai arsip transaksi pribadi (opsional)."}
         </p>
@@ -1910,7 +2004,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           </div>
           <button
             type="button"
-            onClick={handleResetScan}
+            onClick={() => setErrorScan(null)}
             style={{
               background: "transparent",
               border: "none",
@@ -1954,7 +2048,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   aria-pressed={dana === "Dana Pribadi"}
                   onClick={() => {
                     mainkanUmpanBalik("ketuk");
-                    setDana("Dana Pribadi");
+                    gantiDana("Dana Pribadi");
                   }}
                 >
                   <span>Dana Pribadi</span>
@@ -1965,7 +2059,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   aria-pressed={dana === "Dana Kegiatan"}
                   onClick={() => {
                     mainkanUmpanBalik("ketuk");
-                    setDana("Dana Kegiatan");
+                    gantiDana("Dana Kegiatan");
                   }}
                 >
                   <span>Dana Kegiatan</span>
@@ -1975,7 +2069,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 id="dana"
                 className="tf-sr-select"
                 value={dana}
-                onChange={(e) => setDana(e.target.value as NamaDana)}
+                onChange={(e) => gantiDana(e.target.value as NamaDana)}
                 tabIndex={-1}
                 aria-hidden="true"
               >
@@ -2175,7 +2269,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     open={Boolean(catatan.trim() || isTalangan || penyusutan.aktif)}
                   >
                     <summary className="tf-more__summary">
-                      <span>Opsi Tambahan</span>
+                      <span>Opsi lain</span>
                       <span className="tf-more__meta">
                         {[
                           catatan.trim() && "Catatan",
@@ -2183,7 +2277,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                           penyusutan.aktif && "Depresiasi",
                         ]
                           .filter(Boolean)
-                          .join(" · ") || "Catatan, talangan, depresiasi aset"}
+                          .join(" · ") || "Catatan, talangan, depresiasi"}
                       </span>
                     </summary>
                     <div className="tf-more__body">
@@ -2223,7 +2317,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   )}
                 >
                   <summary className="tf-more__summary">
-                    <span>Opsi Tambahan</span>
+                    <span>Opsi lain</span>
                     <span className="tf-more__meta">
                       {[
                         kaitan.trim() && "Kaitan",
@@ -2233,7 +2327,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                         bukti.length > 0 && `${bukti.length} lampiran`,
                       ]
                         .filter(Boolean)
-                        .join(" · ") || "Kaitan, catatan, talangan & lampiran"}
+                        .join(" · ") || "Catatan, talangan, lampiran"}
                     </span>
                   </summary>
                   <div className="tf-more__body">
