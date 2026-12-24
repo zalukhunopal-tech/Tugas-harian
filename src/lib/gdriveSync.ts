@@ -1,6 +1,7 @@
 import { Transaksi, AsetItem, NamaDana, DataHarga, PengaturanKeuangan, LaporanKegiatanFileContent } from "../types";
 import { adalahFileTimesheet } from "./timesheet";
-import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan } from "./storage";
+import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan, satukanItemTerhapus, muatItemTerhapus, muatUtangPiutang, muatTargetTabungan, muatTransaksiBerulang, muatPengaturan } from "./storage";
+import { gabungDaftarItem, gabungRekamTerhapus, saringTerhapus, type RekamTerhapus } from "./sinkronItem";
 import { ambilIdAkunAktif } from "./multiAkun";
 import { lindungiProfil, profilKosong } from "./profilPelapor";
 import { gabungDaftarKegiatan } from "./kegiatanSama";
@@ -21,6 +22,8 @@ export interface GDriveFileInfo {
 
 export interface SinkronMeta {
   terhapus: string[];
+  /** Tahap 25: catatan hapus per jenis untuk aset, utang piutang, target, depresiasi, jadwal Rutin (hanya bertambah). */
+  terhapusItem?: RekamTerhapus;
   diubah?: Record<string, string>; // map: id -> ISO timestamp
   terakhirSinkron?: string;
 }
@@ -356,7 +359,8 @@ export function gabungSinkronMeta(daftar: SinkronMeta[]): SinkronMeta {
     }
     if (m?.terakhirSinkron && (!terakhirSinkron || m.terakhirSinkron > terakhirSinkron)) terakhirSinkron = m.terakhirSinkron;
   }
-  return { terhapus: Array.from(terhapus), diubah, terakhirSinkron };
+  const terhapusItem = gabungRekamTerhapus(...daftar.map((m) => m?.terhapusItem));
+  return { terhapus: Array.from(terhapus), terhapusItem, diubah, terakhirSinkron };
 }
 
 /** Banyak salinan Sinkron.json yang dibaca sekaligus; salinan yang lebih lama dari ini hanya menambah beban baca. */
@@ -1044,28 +1048,42 @@ export function gabungTransaksi(
  * Menggabungkan daftar aset lokal dengan aset dari Google Drive (Aset.json).
  * Menghindari data aset lokal terhapus atau tertimpa array kosong dari cloud.
  */
-export function gabungAset(lokal: AsetItem[], remote: AsetItem[]): AsetItem[] {
+export function gabungAset(lokal: AsetItem[], remote: AsetItem[], terhapus?: string[]): AsetItem[] {
+  // Tahap 25: aset yang tercatat dihapus tidak dihidupkan lagi dari Drive; selebihnya disatukan per aset (yang diubah paling
+  // akhir menang). Aset.json kosong tetap tidak mengosongkan aset di perangkat ini.
   if (!Array.isArray(remote) || remote.length === 0) {
-    return Array.isArray(lokal) ? lokal : [];
+    return saringTerhapus(Array.isArray(lokal) ? lokal : [], terhapus);
   }
-  if (!Array.isArray(lokal) || lokal.length === 0) {
-    return remote;
-  }
-  const map = new Map<string, AsetItem>();
-  for (const r of remote) {
-    if (r && r.id) map.set(r.id, r);
-  }
-  for (const l of lokal) {
-    if (l && l.id) {
-      if (!map.has(l.id)) {
-        map.set(l.id, l);
-      } else {
-        const r = map.get(l.id)!;
-        map.set(l.id, { ...r, ...l });
-      }
-    }
-  }
-  return Array.from(map.values());
+  return gabungDaftarItem(lokal, remote, terhapus);
+}
+
+/**
+ * Tahap 25: menyatukan Pengaturan.json dari Drive dengan pengaturan di perangkat ini. Daftar (utang piutang, target
+ * tabungan, depresiasi, jadwal Rutin) disatukan per item dengan catatan hapus; nilai lain memakai sisi yang diubah
+ * paling akhir.
+ */
+export function gabungPengaturan(
+  lokal: PengaturanKeuangan,
+  drive: PengaturanKeuangan,
+  daftarLokal: {
+    utangPiutang: PengaturanKeuangan["utangPiutang"];
+    targetTabungan: PengaturanKeuangan["targetTabungan"];
+    penyusutan: PengaturanKeuangan["penyusutan"];
+    transaksiBerulang: PengaturanKeuangan["transaksiBerulang"];
+  },
+  terhapus: RekamTerhapus
+): PengaturanKeuangan {
+  const lokalLebihBaru = (lokal?.diubah ?? "") > (drive?.diubah ?? "");
+  const dasar: PengaturanKeuangan = lokalLebihBaru ? { ...drive, ...lokal } : { ...lokal, ...drive };
+  const hasil: PengaturanKeuangan = {
+    ...dasar,
+    utangPiutang: gabungDaftarItem(daftarLokal.utangPiutang, drive?.utangPiutang, terhapus.utang),
+    targetTabungan: gabungDaftarItem(daftarLokal.targetTabungan, drive?.targetTabungan, terhapus.target),
+    // Pengaturan.json lama tanpa depresiasi atau jadwal Rutin: isi perangkat ini dipertahankan.
+    penyusutan: gabungDaftarItem(daftarLokal.penyusutan, drive?.penyusutan, terhapus.penyusutan),
+    transaksiBerulang: gabungDaftarItem(daftarLokal.transaksiBerulang, drive?.transaksiBerulang, terhapus.rutin),
+  };
+  return hasil;
 }
 
 export async function bacaAsetDariDrive(token: string, fileId: string): Promise<AsetItem[]> {
@@ -1534,7 +1552,20 @@ export async function kirimSemuaKeDrive(
         idTerhapusLokal.add(id);
       }
       simpanIdTerhapus(idTerhapusLokal);
+      satukanItemTerhapus(metaDrive.terhapusItem);
     }
+  }
+  const itemTerhapus = muatItemTerhapus();
+  // Tahap 25: yang tercatat dihapus tidak ikut dikirim; daftar diambil dari penyimpanan supaya waktu ubahnya ikut.
+  asetList = saringTerhapus(asetList, itemTerhapus.aset);
+  if (pengaturan) {
+    pengaturan = {
+      ...pengaturan,
+      utangPiutang: saringTerhapus(muatUtangPiutang(), itemTerhapus.utang),
+      targetTabungan: saringTerhapus(muatTargetTabungan(), itemTerhapus.target),
+      penyusutan: saringTerhapus(muatPengaturan().penyusutan ?? pengaturan.penyusutan ?? [], itemTerhapus.penyusutan),
+      transaksiBerulang: saringTerhapus(muatTransaksiBerulang(), itemTerhapus.rutin),
+    };
   }
 
   // Saring hanya transaksi yang aktif (tidak terhapus)
@@ -1677,6 +1708,7 @@ export async function kirimSemuaKeDrive(
 
   const metaSinkron: SinkronMeta = {
     terhapus: Array.from(idTerhapusLokal),
+    terhapusItem: itemTerhapus,
     diubah: mapDiubah,
     terakhirSinkron: new Date().toISOString(),
   };
@@ -1760,6 +1792,7 @@ export async function tarikSemuaDariDrive(
   // 1. Baca metadata sinkronisasi dan satukan ID terhapus
   const idTerhapusLokal = muatIdTerhapus();
   let mapDiubahDrive: Record<string, string> | undefined;
+  let terhapusItemDrive: RekamTerhapus | undefined;
 
   if (contents.fileSinkron) {
     const { meta: metaDrive, terbacaTerbaru } = await bacaSinkronGabungan(token, contents);
@@ -1770,8 +1803,10 @@ export async function tarikSemuaDariDrive(
       }
       simpanIdTerhapus(idTerhapusLokal);
       mapDiubahDrive = metaDrive.diubah;
+      terhapusItemDrive = metaDrive.terhapusItem;
     }
   }
+  const itemTerhapus = satukanItemTerhapus(terhapusItemDrive);
 
   // 2. Baca seluruh transaksi dari semua file spreadsheet di folder
   const { transaksi: remoteTrx, jumlahGalat } = await bacaSemuaTransaksiDariFolder(
@@ -1786,13 +1821,13 @@ export async function tarikSemuaDariDrive(
   const hasilGabungTrx = gabungTransaksi(transaksiLokal, remoteTrx, idTerhapusLokal);
 
   // 4. Tarik Aset.json jika ada dan satukan secara aman dengan aset lokal
-  let asetBaru = asetLokal;
+  let asetBaru = saringTerhapus(asetLokal, itemTerhapus.aset);
   let totalAsetDitarik = 0;
   if (contents.fileAset) {
     try {
       const asetDrive = await bacaAsetDariDrive(token, contents.fileAset.id);
       if (Array.isArray(asetDrive)) {
-        asetBaru = gabungAset(asetLokal, asetDrive);
+        asetBaru = gabungAset(asetLokal, asetDrive, itemTerhapus.aset);
         totalAsetDitarik = asetDrive.length;
       }
     } catch (e: any) {
@@ -1820,7 +1855,18 @@ export async function tarikSemuaDariDrive(
     try {
       const pDrive = await bacaPengaturanDariDrive(token, contents.filePengaturan.id);
       if (pDrive) {
-        pengaturanBaru = pDrive;
+        // Tahap 25: disatukan per item, bukan menimpa isi perangkat ini.
+        pengaturanBaru = gabungPengaturan(
+          muatPengaturan(),
+          pDrive,
+          {
+            utangPiutang: muatUtangPiutang(),
+            targetTabungan: muatTargetTabungan(),
+            penyusutan: muatPengaturan().penyusutan ?? [],
+            transaksiBerulang: muatTransaksiBerulang(),
+          },
+          itemTerhapus
+        );
       }
     } catch (e: any) {
       console.warn("Gagal membaca Pengaturan.json dari Drive:", e.message);

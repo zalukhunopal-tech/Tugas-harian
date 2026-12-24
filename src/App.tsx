@@ -34,6 +34,7 @@ import {
   simpanHarga,
   muatTransaksiBerulang,
   simpanTransaksiBerulang,
+  tambahItemTerhapus,
   bacaStorage,
   tulisStorage,
   bacaJsonStorage,
@@ -153,6 +154,7 @@ import { jadwalkanPengingatRutin, pengeluaranRutinBelumDicatat } from "./lib/pen
 import { LABEL_DANA } from "./lib/berbagi";
 import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
+import { idYangHilang } from "./lib/sinkronItem";
 import { IndikatorTarikSegarkan, jalankanPenyegarTerdaftar, useTarikSegarkan } from "./lib/tarikSegarkan";
 
 /** Kegiatan yang selesai sebelum tanggal ini dianggap lama: file timesheet-nya tidak dibuat otomatis. */
@@ -1197,6 +1199,11 @@ export default function App() {
           setDaftarTargetTabungan(res.pengaturan.targetTabungan);
           simpanTargetTabungan(res.pengaturan.targetTabungan);
         }
+        if (Array.isArray(res.pengaturan.transaksiBerulang)) {
+          daftarBerulangRef.current = res.pengaturan.transaksiBerulang;
+          setDaftarBerulang(res.pengaturan.transaksiBerulang);
+          simpanTransaksiBerulang(res.pengaturan.transaksiBerulang);
+        }
         if (res.pengaturan.appLock) {
           setAppLockConfig(res.pengaturan.appLock);
           simpanAppLock(res.pengaturan.appLock);
@@ -1830,6 +1837,17 @@ export default function App() {
     }
   };
 
+  // Tahap 25: jadwal Rutin ikut tersinkron ke Drive; yang dihapus dicatat supaya tidak muncul lagi dari Drive atau HP lain.
+  const daftarBerulangRef = React.useRef(daftarBerulang);
+  daftarBerulangRef.current = daftarBerulang;
+  const simpanDaftarBerulangSinkron = (daftar: TransaksiBerulang[]) => {
+    tambahItemTerhapus("rutin", idYangHilang(daftarBerulangRef.current, daftar));
+    daftarBerulangRef.current = daftar;
+    setDaftarBerulang(daftar);
+    simpanTransaksiBerulang(daftar);
+    jadwalkanAutoSync();
+  };
+
   // Konfirmasi dari banner Riwayat: catat semua jadwal rutin yang transaksinya untuk periode ini belum ada,
   // dengan tanggal, jumlah, kategori, dan dana sesuai jadwalnya.
   const handleTerapkanRutin = () => {
@@ -1839,8 +1857,7 @@ export default function App() {
     handleSimpanTransaksi(jatuhTempo.map((d) => buatTransaksiDariBerulang(d, tanggalJadwalSaatIni(d))));
     const sekarangIso = formatTanggalIso(new Date());
     const daftarBaru = daftarBerulang.map((x) => (jatuhTempo.some((j) => j.id === x.id) ? { ...x, terakhirDiterapkan: sekarangIso } : x));
-    setDaftarBerulang(daftarBaru);
-    simpanTransaksiBerulang(daftarBaru);
+    simpanDaftarBerulangSinkron(daftarBaru);
   };
 
   const handleHapusTransaksi = (id: string) => {
@@ -1985,9 +2002,12 @@ export default function App() {
 
   const handleHapusAset = (id: string) => {
     const baru = aset.filter((a) => a.id !== id);
+    // Tahap 25: dicatat di Sinkron.json supaya aset ini tidak muncul lagi saat menarik dari Drive.
+    tambahItemTerhapus("aset", [id]);
     perbaruiAset(baru);
     mainkanUmpanBalik("hapus");
     void autoSimpanAsetKeDrive(baru);
+    jadwalkanAutoSync();
   };
 
   const handleSimpanHargaManual = (jual: number, buyback?: number) => {
@@ -2099,6 +2119,7 @@ export default function App() {
   };
 
   const handleHapusUtangPiutang = (id: string) => {
+    tambahItemTerhapus("utang", [id]);
     const baru = daftarUtangPiutang.filter((x) => x.id !== id);
     setDaftarUtangPiutang(baru);
     simpanUtangPiutang(baru);
@@ -2132,6 +2153,7 @@ export default function App() {
   };
 
   const handleHapusTargetTabungan = (id: string) => {
+    tambahItemTerhapus("target", [id]);
     const baru = daftarTargetTabungan.filter((x) => x.id !== id);
     setDaftarTargetTabungan(baru);
     simpanTargetTabungan(baru);
@@ -2148,6 +2170,8 @@ export default function App() {
 
   // Pantauan penyusutan dan umur barang disimpan bersama pengaturan (ikut tersinkron ke Drive seperti utang dan target tabungan).
   const simpanDaftarPenyusutan = (baru: ItemPenyusutan[]) => {
+    // Tahap 25: pantauan yang hilang dari daftar (dihapus sendiri atau ikut transaksinya) dicatat sebagai terhapus.
+    tambahItemTerhapus("penyusutan", idYangHilang(pengaturanRef.current.penyusutan, baru));
     const pengaturanBaru: PengaturanKeuangan = {
       ...pengaturanRef.current,
       penyusutan: baru,
@@ -2637,8 +2661,7 @@ export default function App() {
                   }}
                   daftarBerulang={daftarBerulang}
                   onSimpanDaftarBerulang={(daftar) => {
-                    setDaftarBerulang(daftar);
-                    simpanTransaksiBerulang(daftar);
+                    simpanDaftarBerulangSinkron(daftar);
                   }}
                   onCatatTransaksiRutin={(t) => handleSimpanTransaksi(t)}
                   jumlahTransaksiBerulang={daftarBerulang.filter((d) => d.aktif).length}
@@ -2849,8 +2872,7 @@ export default function App() {
         itemUbah={berulangDiubah}
         daftarBerulang={daftarBerulang}
         onSimpanDaftar={(daftar) => {
-          setDaftarBerulang(daftar);
-          simpanTransaksiBerulang(daftar);
+          simpanDaftarBerulangSinkron(daftar);
         }}
       />
 
