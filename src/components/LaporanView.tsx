@@ -19,6 +19,7 @@ import { cetakSebagaiPdf } from "../lib/cetakPdf";
 import { useSaatSegarkan } from "../lib/tarikSegarkan";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
+import { PILIHAN_PERIODE, rentangPeriode, type PeriodeCepat } from "../lib/periodeCepat";
 import { DokumenSiapCetak } from "./DokumenSiapCetak";
 import { KartuPenyelesaianDana } from "./KartuPenyelesaianDana";
 import { KartuTimesheet } from "./KartuTimesheet";
@@ -150,28 +151,16 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
   const [sedangUbahAgenda, setSedangUbahAgenda] = useState<boolean>(false);
   const [draftAgenda, setDraftAgenda] = useState<string>("");
 
-  // Preset Rentang Tanggal Cepat
-  const terapkanPreset = (tipe: "bulan-ini" | "bulan-lalu" | "tahun-ini" | "semua") => {
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = today.getMonth();
-
-    if (tipe === "bulan-ini") {
-      setTglMulai(`${y}-${String(m + 1).padStart(2, "0")}-01`);
-      setTglSelesai(hariIni());
-    } else if (tipe === "bulan-lalu") {
-      const dLalu = new Date(y, m - 1, 1);
-      const akhirLalu = new Date(y, m, 0);
-      setTglMulai(dLalu.toISOString().slice(0, 10));
-      setTglSelesai(akhirLalu.toISOString().slice(0, 10));
-    } else if (tipe === "tahun-ini") {
-      setTglMulai(`${y}-01-01`);
-      setTglSelesai(hariIni());
-    } else if (tipe === "semua") {
-      setTglMulai("2020-01-01");
-      setTglSelesai(hariIni());
-    }
+  // Pilihan periode cepat mengikuti tanggal yang sedang dipakai; tanggal yang diatur sendiri tampil sebagai "Pilih periode".
+  // Di bulan Januari "Bulan Ini" dan "Tahun Ini" sama rentangnya, jadi pilihan terakhir didahulukan.
+  const [periodeTerakhir, setPeriodeTerakhir] = useState<PeriodeCepat>("bulan-ini");
+  const cocokPeriode = (p: PeriodeCepat) => {
+    const r = rentangPeriode(p);
+    return r.mulai === tglMulai && r.selesai === tglSelesai;
   };
+  const periodeCepat = cocokPeriode(periodeTerakhir)
+    ? periodeTerakhir
+    : PILIHAN_PERIODE.find((p) => cocokPeriode(p.value))?.value ?? "";
 
   const kegiatanTerpilih = useMemo(() => {
     return daftarKegiatan.find((k) => k.id === pilihKegiatanId);
@@ -527,7 +516,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               {kegiatanTerpilih ? kegiatanTerpilih.nama : judulLaporan}
             </h2>
             <p className="dok-spj-hero__sub">
-              Himpun pemasukan, pengeluaran, bukti kuitansi, dan prasyarat klaim menjadi dokumen siap unduh bergaya Neo-Brutalism.
+              Susun pemasukan, pengeluaran, dan bukti klaim menjadi dokumen siap unduh.
             </p>
           </div>
           {dana === "Dana Kegiatan" && ringkasKlaimLaporan.total > 0 && (
@@ -662,21 +651,24 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           </div>
         </div>
 
-        {/* Preset Cepat Tanggal */}
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginBottom: "14px" }}>
-          <span style={{ fontSize: "0.78rem", color: "var(--muted)", marginRight: "4px" }}>Periode cepat:</span>
-          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("bulan-ini"); }}>
-            Bulan Ini
-          </button>
-          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("bulan-lalu"); }}>
-            Bulan Lalu
-          </button>
-          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("tahun-ini"); }}>
-            Tahun Ini
-          </button>
-          <button type="button" className="btn-small" onClick={() => { mainkanUmpanBalik("ketuk"); terapkanPreset("semua"); }}>
-            Sepanjang Waktu
-          </button>
+        {/* Periode cepat: satu kotak pilihan yang daftarnya terbuka dan bisa digulir ke bawah */}
+        <div style={{ marginBottom: "14px" }}>
+          <label htmlFor="lap-periode-cepat" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "4px" }}>
+            Periode Cepat
+          </label>
+          <PilihanNeo
+            id="lap-periode-cepat"
+            ariaLabel="Periode cepat"
+            placeholder="Pilih periode"
+            value={periodeCepat}
+            options={PILIHAN_PERIODE}
+            onChange={(v) => {
+              const r = rentangPeriode(v as PeriodeCepat);
+              setPeriodeTerakhir(v as PeriodeCepat);
+              setTglMulai(r.mulai);
+              setTglSelesai(r.selesai);
+            }}
+          />
         </div>
 
         {adaPraKegiatan && (
@@ -1040,7 +1032,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                 </>
               ) : (
                 <div id="profil-belum-diisi" style={{ fontSize: "0.88rem", marginTop: "2px", color: "var(--muted)" }}>
-                  Profil Pelapor belum diisi. Isi di menu Akun, bagian Profil Pelapor, supaya nama Anda tercantum di laporan.
+                  Profil Pelapor belum diisi. Isi dulu di menu Akun supaya nama Anda tercantum di laporan.
                 </div>
               )}
             </div>
@@ -1052,9 +1044,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           <div className="no-print dok-peringatan-bukti">
             <span style={{ fontSize: "1.35rem" }}><Simbol e="⚠️" /></span>
             <div style={{ fontSize: "0.86rem" }}>
-              <strong>Perhatian Kelengkapan Dokumen:</strong> Terdapat{" "}
-              <strong>{pengeluaranTanpaBukti.length} transaksi pengeluaran</strong> dalam laporan ini yang{" "}
-              <strong>belum memiliki bukti nota/kuitansi</strong>. Pastikan melampirkan bukti fisik agar pengeluaran dapat diklaim pada SPJ.
+              <strong>{pengeluaranTanpaBukti.length} pengeluaran</strong> belum punya bukti. Lampirkan nota atau kuitansinya supaya
+              bisa diklaim di SPJ.
             </div>
           </div>
         )}

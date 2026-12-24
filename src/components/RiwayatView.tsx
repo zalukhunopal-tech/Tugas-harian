@@ -952,7 +952,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           {daftarTanggal.length === 0 && (
             <p id="kosong" className="empty">
               {saringanAktif
-                ? "Tidak ada transaksi yang cocok dengan kriteria pencarian dan saringan."
+                ? "Tidak ada transaksi"
                 : "Belum ada transaksi pada bulan ini."}
             </p>
           )}

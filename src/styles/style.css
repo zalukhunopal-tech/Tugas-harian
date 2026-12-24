@@ -12038,9 +12038,45 @@ button {
   border: 1px solid var(--border);
   border-radius: 10px;
   font: inherit;
-  letter-spacing: 2px;
   background: var(--surface);
   color: var(--text);
+}
+
+.akun-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.akun-dialog__sandi {
+  position: relative;
+}
+
+.akun-dialog__sandi input {
+  width: 100%;
+  min-height: 46px;
+  padding-right: 50px;
+}
+
+.akun-dialog__mata {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.akun-dialog__ket {
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
 }
 
 .akun-dialog__galat {
@@ -12049,9 +12085,9 @@ button {
 }
 
 .akun-dialog__tombol {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .akun-dialog__tombol button {
@@ -13686,14 +13722,17 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
 }
 .kel-chip-baris {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
 .kel-chip {
-  font-size: 0.76rem;
+  /* Kedua keterangan dana selalu satu baris; hurufnya mengecil di layar sempit. */
+  flex: 1 1 auto;
+  font-size: clamp(0.56rem, 2.75vw, 0.76rem);
   font-weight: 600;
-  padding: 4px 10px;
+  text-align: center;
+  white-space: nowrap;
+  padding: 4px 2px;
   border-radius: 999px;
   border: 1px solid var(--border);
 }
@@ -14227,4 +14266,233 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   padding: 8px 10px;
   border: 1.5px dashed var(--border);
   border-radius: 10px;
+}
+
+/* ==========================================================================
+   Kalimat rata kiri-kanan (lib/rataKalimat.ts mengukur jarak antarkatanya)
+   ========================================================================== */
+[data-rata="penuh"],
+[data-rata="tengah"] {
+  text-align: justify !important;
+  hyphens: manual;
+}
+[data-rata="tengah"] {
+  text-align-last: center;
+}
+
+/* ==========================================================================
+   Pemberitahuan transaksi dobel: susunan tengah, simetris kiri dan kanan
+   ========================================================================== */
+.ganda-kartu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 18px;
+  padding: 34px 16px 16px;
+  background: var(--nb-tint-yellow, var(--surface));
+  color: var(--text);
+  border: 2.5px solid var(--nb-ink, var(--border));
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--nb-shadow-color, transparent);
+}
+.ganda-ikon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: var(--nb-coral, var(--danger));
+  color: #141414;
+  border: 2.5px solid var(--nb-ink, var(--border));
+  border-radius: 12px;
+}
+.ganda-kartu > .ganda-ikon {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ganda-ikon--kecil {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.ganda-kartu__judul {
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.ganda-kartu__isi {
+  width: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.ganda-aksi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.ganda-aksi button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 6px;
+  font-size: 0.88rem;
+}
+.ganda-latar {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.ganda-dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 2.5px solid var(--nb-ink, var(--border));
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--nb-shadow-color, transparent);
+}
+/* Tiga kolom dengan sisi sama lebar supaya judul tepat di tengah. */
+.ganda-dialog__kepala {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--nb-tint-yellow, var(--surface-2));
+  border-bottom: 2.5px solid var(--nb-ink, var(--border));
+}
+.ganda-dialog__kepala h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  text-align: center;
+}
+.ganda-dialog__tutup {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.ganda-dialog__isi {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.ganda-dialog__isi > * {
+  flex: none;
+}
+.ganda-dialog__ket {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ganda-kelompok {
+  overflow: hidden;
+  border: 2px solid var(--nb-ink, var(--border));
+  border-radius: 10px;
+}
+.ganda-kelompok__kepala {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+}
+.ganda-kelompok__kepala b {
+  font-size: 1.05rem;
+}
+.ganda-kelompok__kepala span {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.ganda-daftar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ganda-daftar li {
+  border-top: 2px solid var(--nb-ink, var(--border));
+}
+.ganda-baris {
+  display: grid;
+  grid-template-columns: 22px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.ganda-baris.is-terkunci {
+  cursor: not-allowed;
+}
+.ganda-baris.is-hapus {
+  background: var(--nb-tint-red, transparent);
+}
+/* Gaya input umum (lebar penuh, bantalan) tidak boleh menggembungkan kotak centang. */
+.ganda-baris .ganda-hapus {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.ganda-baris__ket {
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ganda-baris__status {
+  padding: 3px 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #141414;
+  background: var(--nb-mint, var(--track));
+  border: 2px solid var(--nb-ink, var(--border));
+  border-radius: 7px;
+}
+.is-hapus .ganda-baris__status {
+  background: var(--nb-coral, var(--track));
+}
+.ganda-dialog__kaki {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 2.5px solid var(--nb-ink, var(--border));
+}
+.ganda-dialog__yakin {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
 }

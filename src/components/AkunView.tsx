@@ -5,6 +5,8 @@ import {
   ChevronUp,
   Cloud,
   Download,
+  Eye,
+  EyeOff,
   IdCard,
   Image as ImageIcon,
   LogOut,
@@ -18,7 +20,9 @@ import { KartuPembaruanAplikasi } from "./KartuPembaruanAplikasi";
 import { BagianLipat } from "./BagianLipat";
 import { InstalAplikasiView } from "./InstalAplikasiView";
 import { apakahPwaLayarPenuh, diAplikasiApk } from "../lib/tombolKembali";
+import type { AppLockConfig } from "../types";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
+import { caraVerifikasiReset, verifikasiReset } from "../lib/syaratReset";
 import { ambilInisialNama, kompresFotoProfil } from "../lib/fotoProfil";
 
 interface Props {
@@ -36,11 +40,12 @@ interface Props {
   onKeluarAkun: () => void;
   /** Hapus semua data keuangan di perangkat ini lalu muat ulang aplikasi. */
   onResetData: () => Promise<void>;
+  /** PIN Kunci Aplikasi; syarat reset bila tidak masuk dengan akun Titik Tapak. */
+  appLockConfig: AppLockConfig;
+  onBuatPin: () => void;
   /** Isian profil (nama, jabatan, lembaga, proyek, penyetuju). */
   children: React.ReactNode;
 }
-
-const KATA_KONFIRMASI = "RESET";
 
 /** Menu Akun: siapa yang masuk, ganti foto profil, pembaruan dan instal aplikasi, isi profil, keluar, dan reset ulang data di perangkat ini. */
 export const AkunView: React.FC<Props> = ({
@@ -56,12 +61,21 @@ export const AkunView: React.FC<Props> = ({
   jumlahAset,
   onKeluarAkun,
   onResetData,
+  appLockConfig,
+  onBuatPin,
   children,
 }) => {
   const [dialogReset, setDialogReset] = useState(false);
   // Tahap 11: APK atau PWA yang dibuka dari layar utama sudah terpasang, jadi menu Instal disembunyikan.
   const [sudahTerpasang] = useState(() => diAplikasiApk() || apakahPwaLayarPenuh());
-  const [ketikan, setKetikan] = useState("");
+  const caraReset = caraVerifikasiReset(akun, masukAktif, appLockConfig);
+  const [isian, setIsian] = useState("");
+  const [lihatIsian, setLihatIsian] = useState(false);
+  const [kode, setKode] = useState("");
+  const [perluKode, setPerluKode] = useState(false);
+  // Password sudah cocok tetapi reset gagal (mis. Drive terputus): percobaan ulang tidak meminta kode yang sudah terpakai.
+  const [terbukti, setTerbukti] = useState(false);
+  const [tahapReset, setTahapReset] = useState<"memeriksa" | "menghapus">("memeriksa");
   const [memproses, setMemproses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [instalTerbuka, setInstalTerbuka] = useState(false);
@@ -76,8 +90,8 @@ export const AkunView: React.FC<Props> = ({
     akun?.email ||
     emailGoogle ||
     (masukAktif
-      ? "Masuk lewat layar pembuka atau hubungkan Google Drive."
-      : "Hubungkan Google Drive untuk sinkronisasi akun.");
+      ? "Belum masuk akun"
+      : "Google Drive belum terhubung");
 
   useEffect(() => {
     setFotoGagal(false);
@@ -109,16 +123,30 @@ export const AkunView: React.FC<Props> = ({
   const tutupDialog = () => {
     if (memproses) return;
     setDialogReset(false);
-    setKetikan("");
+    setIsian("");
+    setLihatIsian(false);
+    setKode("");
+    setPerluKode(false);
+    setTerbukti(false);
     setGalat(null);
   };
 
   const jalankanReset = async () => {
-    if (ketikan.trim().toUpperCase() !== KATA_KONFIRMASI) {
-      setGalat(`Ketik ${KATA_KONFIRMASI} untuk melanjutkan.`);
-      return;
-    }
+    if (memproses) return;
     setMemproses(true);
+    setGalat(null);
+    if (!terbukti) {
+      setTahapReset("memeriksa");
+      const hasil = await verifikasiReset({ cara: caraReset, isian, kode: perluKode ? kode : "", akun, kunci: appLockConfig });
+      if (hasil.status !== "cocok") {
+        setMemproses(false);
+        if (hasil.status === "perlu-kode") setPerluKode(true);
+        else setGalat(hasil.pesan);
+        return;
+      }
+      setTerbukti(true);
+    }
+    setTahapReset("menghapus");
     try {
       await onResetData();
     } catch (e) {
@@ -308,39 +336,103 @@ export const AkunView: React.FC<Props> = ({
                 <p>Data yang belum pernah disinkronkan ke Google Drive akan hilang.</p>
               )}
             </div>
-            <label className="akun-dialog__isian">
-              <span>
-                Ketik <b>{KATA_KONFIRMASI}</b> untuk melanjutkan
-              </span>
-              <input
-                type="text"
-                autoCapitalize="characters"
-                autoComplete="off"
-                value={ketikan}
-                onChange={(e) => {
-                  setKetikan(e.target.value);
-                  setGalat(null);
+            {caraReset === "belum" ? (
+              <>
+                <p className="akun-dialog__cadangan" data-testid="reset-perlu-pin">
+                  Reset perlu password aplikasi, tetapi aplikasi ini belum punya. Buat PIN dulu, lalu ulangi reset.
+                </p>
+                <div className="akun-dialog__tombol">
+                  <button type="button" className="btn-secondary" onClick={tutupDialog}>
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      tutupDialog();
+                      onBuatPin();
+                    }}
+                  >
+                    Buat PIN
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form
+                className="akun-dialog__form"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void jalankanReset();
                 }}
-                disabled={memproses}
-                autoFocus
-              />
-            </label>
-            <p className="akun-dialog__galat" aria-live="polite" aria-atomic="true">
-              {galat ?? ""}
-            </p>
-            <div className="akun-dialog__tombol">
-              <button type="button" className="btn-secondary" onClick={tutupDialog} disabled={memproses}>
-                Batal
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => void jalankanReset()}
-                disabled={memproses || ketikan.trim().toUpperCase() !== KATA_KONFIRMASI}
               >
-                {memproses ? "Menghapus…" : "Hapus semua data"}
-              </button>
-            </div>
+                <label className="akun-dialog__isian" htmlFor="reset-password">
+                  <span>
+                    {caraReset === "pin" ? "Masukkan PIN aplikasi" : "Masukkan password aplikasi"}
+                  </span>
+                </label>
+                <div className="akun-dialog__sandi">
+                  <input
+                    id="reset-password"
+                    type={lihatIsian ? "text" : "password"}
+                    inputMode={caraReset === "pin" ? "numeric" : undefined}
+                    maxLength={caraReset === "pin" ? 6 : undefined}
+                    autoComplete={caraReset === "pin" ? "off" : "current-password"}
+                    aria-describedby="reset-password-ket"
+                    value={isian}
+                    onChange={(e) => {
+                      setIsian(caraReset === "pin" ? e.target.value.replace(/\D/g, "") : e.target.value);
+                      setTerbukti(false);
+                      setGalat(null);
+                    }}
+                    disabled={memproses || perluKode}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="akun-dialog__mata"
+                    onClick={() => setLihatIsian((v) => !v)}
+                    aria-label={lihatIsian ? "Sembunyikan password" : "Tampilkan password"}
+                  >
+                    {lihatIsian ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+                <small id="reset-password-ket" className="akun-dialog__ket">
+                  {caraReset === "pin" ? "PIN yang dipakai untuk membuka kunci aplikasi." : `Kata sandi akun Titik Tapak ${akun?.email ?? ""}`}
+                </small>
+                {perluKode && (
+                  <label className="akun-dialog__isian">
+                    <span>Kode Google Authenticator</span>
+                    <input
+                      id="reset-kode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={20}
+                      value={kode}
+                      onChange={(e) => {
+                        setKode(e.target.value);
+                        setTerbukti(false);
+                        setGalat(null);
+                      }}
+                      disabled={memproses}
+                      autoFocus
+                    />
+                  </label>
+                )}
+                <p className="akun-dialog__galat" aria-live="polite" aria-atomic="true">
+                  {galat ?? ""}
+                </p>
+                <div className="akun-dialog__tombol">
+                  <button type="button" className="btn-secondary" onClick={tutupDialog} disabled={memproses}>
+                    Batal
+                  </button>
+                  <button type="submit" className="btn-danger" disabled={memproses || !isian || (perluKode && !kode.trim())}>
+                    {memproses ? (tahapReset === "memeriksa" ? "Memeriksa…" : "Menghapus…") : "Hapus"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
