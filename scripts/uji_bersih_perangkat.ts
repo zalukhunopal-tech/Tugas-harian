@@ -61,7 +61,7 @@ const DATA = [
   "keuangan_nama_tampil",
   "keuangan_nama_anggota",
 ];
-const SELERA = ["keuangan-tema", "keuangan-karakter", "keuangan-isi-bertahap", "app-layout"];
+const SELERA = ["keuangan-tema", "keuangan-karakter", "keuangan-isi-bertahap", "app-layout", "keuangan_reset_drive"];
 const ASING = ["situs-lain", "theme"];
 
 console.log("Daftar kunci");

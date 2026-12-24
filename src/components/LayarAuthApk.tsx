@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { Cloud, ExternalLink, ShieldCheck } from "lucide-react";
+import { Cloud, ShieldCheck } from "lucide-react";
 import firebaseConfig from "../../firebase-applet-config.json";
 import { scopeUntukAkses } from "../lib/googleAuth";
 
@@ -165,9 +165,8 @@ export const LayarAuthApk: React.FC = () => {
             <p>
               Aplikasi Android akan terbuka otomatis. Jika belum berpindah, ketuk tombol di bawah ini:
             </p>
-            <a className="btn-primary apk-auth-btn" href={linkIntent}>
-              <ExternalLink size={16} strokeWidth={2.5} aria-hidden="true" />
-              <span>Kembali ke Catatan Keuangan</span>
+            <a className="btn-primary apk-auth-btn apk-auth-btn--satu-baris" href={linkIntent}>
+              Kembali ke Catatan Keuangan
             </a>
             <a className="btn-secondary apk-auth-btn" href={linkFallback}>
               Buka via Tautan Alternatif

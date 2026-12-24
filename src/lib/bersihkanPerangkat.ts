@@ -8,7 +8,8 @@
 const AWALAN_KUNCI = ["keuangan", "pengeluaran-harian"];
 
 /** Hanya selera tampilan (tema, karakter, tata letak) yang tetap, bukan data milik seseorang. */
-export const KUNCI_DIPERTAHANKAN: readonly string[] = ["keuangan-tema", "keuangan-karakter", "keuangan-isi-bertahap", "app-layout"];
+// keuangan_reset_drive: waktu reset Drive yang sudah diterapkan; harus bertahan supaya data baru sesudah reset tidak dibuang.
+export const KUNCI_DIPERTAHANKAN: readonly string[] = ["keuangan-tema", "keuangan-karakter", "keuangan-isi-bertahap", "app-layout", "keuangan_reset_drive"];
 
 /** IndexedDB berisi foto bukti yang menunggu diunggah, salinan bukti dari Drive, dan cadangan aset lokal. */
 export const NAMA_DB_DATA: readonly string[] = [

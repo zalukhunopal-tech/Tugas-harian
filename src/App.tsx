@@ -100,7 +100,10 @@ import {
   sudahTarikLengkap,
   resetStatusTarik,
   daftarkanTokenRefresher,
+  resetIsiDrive,
+  GalatBelumTarik,
 } from "./lib/gdriveSync";
+import { simpanResetTerlihat } from "./lib/resetDrive";
 import { buatDokumenLaporanKegiatanDocx } from "./lib/docxGenerator";
 import { batchKegiatan, cariCatatanMencurigakan, cariTransaksiNyasarTimesheet } from "./lib/timesheet";
 import { KartuCatatanMencurigakan } from "./components/KartuCatatanMencurigakan";
@@ -626,6 +629,12 @@ export default function App() {
       if (sesiVersi !== sesiAkunVersionRef.current) return;
       console.warn("Auto-sync ke Drive gagal:", err);
       syncPendingRef.current = true;
+      // Tahap 26: Drive direset dari perangkat lain; jadwalkan lagi supaya tarik berjalan dulu, baru kirim.
+      if (err instanceof GalatBelumTarik) {
+        setSyncStatus({ pesan: "Menarik data dari Drive dulu…", status: "kerja" });
+        jadwalkanAutoSyncRef.current?.();
+        return;
+      }
       const is401 = String(err?.message || "").includes("401");
       setSyncStatus({
         pesan: is401 ? "Akses Drive kedaluwarsa — Ketuk untuk perbarui" : "Belum tersinkron",
@@ -1187,7 +1196,7 @@ export default function App() {
         pengaturanRef.current = res.pengaturan;
         setPengaturan(res.pengaturan);
         simpanPengaturan(res.pengaturan);
-        if (typeof res.pengaturan.anggaranHarian === "number" && res.pengaturan.anggaranHarian > 0) {
+        if (typeof res.pengaturan.anggaranHarian === "number" && (res.pengaturan.anggaranHarian > 0 || res.resetDariDrive)) {
           setAnggaran(res.pengaturan.anggaranHarian);
           tulisStorage(BUDGET_KEY, String(res.pengaturan.anggaranHarian));
         }
@@ -1268,7 +1277,10 @@ export default function App() {
       }
 
       const infoTimesheetBaru = timesheetBaruNama.length > 0 ? ` Timesheet baru otomatis dibaca: ${timesheetBaruNama.join(", ")}.` : "";
-      const pesanSukses = `Sinkronisasi berhasil: ${res.totalTrxDitarik} transaksi, ${res.totalAsetDitarik} aset, dan pengaturan ditarik dari folder 'Keuangan' Google Drive.${infoTimesheetBaru}`;
+      const infoReset = res.resetDariDrive
+        ? " Data di Google Drive sudah direset dari perangkat lain, jadi data lama di HP ini ikut dihapus."
+        : "";
+      const pesanSukses = `Sinkronisasi berhasil: ${res.totalTrxDitarik} transaksi, ${res.totalAsetDitarik} aset, dan pengaturan ditarik dari folder 'Keuangan' Google Drive.${infoReset}${infoTimesheetBaru}`;
       setSyncPesan(pesanSukses);
       setSyncStatus({
         pesan: timesheetBaruNama.length > 0 ? `Tersinkron · Timesheet ${timesheetBaruNama.join(", ")} terbaca` : "Data tersinkron dari Google Drive",
@@ -2627,6 +2639,16 @@ export default function App() {
                   }}
                   onResetData={async () => {
                     if (googleUser) {
+                      if (memuatDrive) throw new Error("Sinkronisasi sedang berjalan. Tunggu sampai selesai, lalu ulangi reset.");
+                      // Tahap 26: kosongkan juga isi folder Keuangan di Drive, supaya sinkron berikutnya tidak menarik data lama.
+                      batalkanSemuaTimerSync();
+                      let token = await getAccessToken({ interactive: true });
+                      if (!token) token = await handlePerbaruiAksesDrive();
+                      if (!token) {
+                        throw new Error("Akses Google Drive diperlukan untuk mengosongkan data di Drive. Masuk lagi lalu ulangi reset.");
+                      }
+                      const hasil = await resetIsiDrive(token);
+                      if (hasil.folderId) simpanResetTerlihat(hasil.folderId, hasil.resetPada);
                       await handleKeluarDanHapus();
                     } else {
                       if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
