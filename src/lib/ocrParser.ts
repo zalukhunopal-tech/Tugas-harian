@@ -11,6 +11,7 @@
  */
 
 import { JenisBukti, RincianBarangJasa, NamaDana, JenisTransaksi } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { KATEGORI } from "./constants";
 
 export type PeranNominal =
@@ -155,7 +156,7 @@ export function uraikanQrisEMVCo(qrText: string): { amount?: number; merchantNam
     if (tag === "54") {
       const num = parseFloat(val);
       if (!isNaN(num) && num > 0) {
-        amount = Math.round(num);
+        amount = bulatkanSen(num);
       }
     }
     // Tag 59: Nama merchant / toko penyedia
@@ -218,7 +219,10 @@ export function uraikanNominalRupiah(
   bersih = bersih.replace(/[,\.]\s*[-=\/]+$/, "");
 
   // Pola desimal Indonesia: 150.000,00 atau 100,00 -> buang ,00 (format desimal sen yang sah tidak boleh dikali seribu)
+  // Sen yang bukan nol dipertahankan hanya bila ribuannya jelas ("15.250,50"), karena koma mudah salah terbaca.
+  let sen = 0;
   if (/,\d{2}$/.test(bersih)) {
+    if (/^\d{1,3}(?:\.\d{3})+,\d{2}$/.test(bersih)) sen = Number(bersih.slice(-2)) / 100;
     bersih = bersih.replace(/,\d{2}$/, "");
   } else if (/\.00$/.test(bersih) && (bersih.match(/\./g) || []).length === 1 && !bersih.includes(",")) {
     // Format sen standar dengan titik: mis. 100.00 -> 100
@@ -278,7 +282,7 @@ export function uraikanNominalRupiah(
   // 5. Nominal tak wajar > 500 Juta untuk struk belanja harian
   if (nilai > 500_000_000) return null;
 
-  return nilai;
+  return nilai + sen;
 }
 
 /**

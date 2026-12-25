@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { bakukanDesimal, tampilkanDesimal } from "../lib/angkaIndonesia";
+import { bakukanDesimal, batasiPecahan, DESIMAL_UANG, tampilkanDesimal } from "../lib/angkaIndonesia";
 
 type SifatInput = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange" | "min" | "max" | "step">;
 
@@ -11,10 +11,12 @@ interface IsianDesimalProps extends SifatInput {
   max?: number;
   /** Isian harga: titik dibaca sebagai pemisah ribuan. */
   uang?: boolean;
+  /** Batas angka di belakang koma; bawaan 2 (sen) untuk uang, tanpa batas untuk ukuran lain. */
+  maksPecahan?: number;
 }
 
 /** Isian angka yang menerima koma ("2,5"). <input type="number"> menolak koma di sebagian papan ketik Android. */
-export const IsianDesimal: React.FC<IsianDesimalProps> = ({ value, onChange, min, max, uang = false, onFocus, onBlur, ...sisa }) => {
+export const IsianDesimal: React.FC<IsianDesimalProps> = ({ value, onChange, min, max, uang = false, maksPecahan = uang ? DESIMAL_UANG : undefined, onFocus, onBlur, ...sisa }) => {
   const ref = useRef<HTMLInputElement>(null);
   const [ketikan, setKetikan] = useState(() => tampilkanDesimal(value, uang));
   const [fokus, setFokus] = useState(false);
@@ -52,9 +54,12 @@ export const IsianDesimal: React.FC<IsianDesimalProps> = ({ value, onChange, min
         onBlur?.(e);
       }}
       onChange={(e) => {
-        const teks = e.target.value.replace(/[^\d.,]/g, "");
+        const bersih = e.target.value.replace(/[^\d.,]/g, "");
+        const teks = maksPecahan === undefined ? bersih : batasiPecahan(bersih, maksPecahan);
         setKetikan(teks);
-        onChange(bakukanDesimal(teks, uang));
+        const baku = bakukanDesimal(teks, uang);
+        // Pecahan yang diketik dengan titik ("12.5055") tidak terpotong di atas karena titik bisa berarti ribuan.
+        onChange(maksPecahan === undefined ? baku : batasiPecahan(baku, maksPecahan, "."));
       }}
     />
   );

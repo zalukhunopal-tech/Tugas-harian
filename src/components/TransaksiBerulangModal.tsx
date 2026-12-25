@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { IsianBulat } from "./IsianAngka";
+import { IsianBulat, IsianDesimal } from "./IsianAngka";
 import { TransaksiBerulang, FrekuensiBerulang, JenisTransaksi, NamaDana } from "../types";
 import { KATEGORI, METODE_BAYAR, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
@@ -357,14 +357,14 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {!jumlahBervariasi && (
               <div className="form-group" style={{ marginBottom: "12px" }}>
                 <label htmlFor="modal-jumlah">Nominal (Rp)</label>
-                <input
-                  type="number"
+                <IsianDesimal
+                  uang
                   id="modal-jumlah"
                   placeholder="0"
-                  min="1"
+                  min={0.01}
                   required
                   value={jumlah}
-                  onChange={(e) => setJumlah(e.target.value)}
+                  onChange={setJumlah}
                 />
               </div>
             )}

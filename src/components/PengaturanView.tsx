@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { formatRupiahIdr } from "../lib/constants";
 import { IsianDesimal } from "./IsianAngka";
 import {
   DAFTAR_MATA_UANG,
@@ -107,10 +108,10 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   const simpanAnggaran = (e: React.FormEvent) => {
     e.preventDefault();
     if (!onSimpanAnggaranHarian) return;
-    const nilai = Number(anggaranInput.replace(/\D/g, "")) || 0;
+    const nilai = Number(anggaranInput) || 0;
     onSimpanAnggaranHarian(nilai);
     mainkanUmpanBalik("simpan");
-    setStatusSimpan(nilai > 0 ? `Batas anggaran harian disimpan: Rp ${nilai.toLocaleString("id-ID")}` : "Batas anggaran harian dinonaktifkan.");
+    setStatusSimpan(nilai > 0 ? `Batas anggaran harian disimpan: ${formatRupiahIdr(nilai)}` : "Batas anggaran harian dinonaktifkan.");
     setTimeout(() => setStatusSimpan(null), 3000);
   };
 
@@ -408,6 +409,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             <form className="pengaturan-kurs-manual" onSubmit={simpanKursManual}>
               <IsianDesimal
                 uang
+                maksPecahan={6}
                 min={1}
                 value={kursManualInput}
                 onChange={setKursManualInput}

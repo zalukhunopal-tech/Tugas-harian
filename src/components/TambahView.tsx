@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { bulatkanSen, bulatkanUang } from "../lib/angkaIndonesia";
+import { IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
 import { BilahCuan } from "./Cuan";
 import { panggilCuan } from "../lib/kunjunganCuan";
@@ -504,7 +506,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           id: buatId(),
           buktiId,
           terbaca: hasil.sukses,
-          jumlahOcr: hasil.jumlah && hasil.jumlah > 0 ? Math.round(hasil.jumlah) : 0,
+          jumlahOcr: hasil.jumlah && hasil.jumlah > 0 ? bulatkanSen(hasil.jumlah) : 0,
           tempat: toko?.lengkap ?? "",
           toko: toko?.nama ?? "",
           item,
@@ -915,7 +917,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
               jumlah: u.jumlah,
               perdiem: {
                 jumlahHari: u.hari,
-                tarifPerHari: Math.round(tarif),
+                tarifPerHari: bulatkanSen(tarif),
                 keterangan: [perdiem.keterangan?.trim(), u.labelRentang].filter(Boolean).join(" · ") || undefined,
               },
               denganLampiran: u.urutan === 0,
@@ -1007,7 +1009,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
   const kegiatanTerpilih = daftarKegiatan.find((k) => k.id === kegiatanId);
   const subtotalRincian =
     Number(rincianBanyaknya) > 0 && Number(rincianHargaSatuan) > 0
-      ? Math.round(Number(rincianBanyaknya) * Number(rincianHargaSatuan))
+      ? bulatkanUang(Number(rincianBanyaknya) * Number(rincianHargaSatuan), Number(rincianHargaSatuan))
       : 0;
   const hitunganRentang = rentangPerdiemAktif ? hitungRentangPerdiem(perdiemRentang, Number(perdiem.tarifPerHari) || 0) : null;
   const detailBertahap: DataKhususKegiatan = {
@@ -1372,15 +1374,13 @@ export const TambahView: React.FC<TambahViewProps> = ({
         </div>
         <div className="tf-hero-amount__input-wrap">
           <span className="tf-hero-amount__prefix" aria-hidden="true">Rp</span>
-          <input
-            type="number"
+          <IsianDesimal
+            uang
             id="jumlah"
-            min="1"
-            step="1"
-            inputMode="numeric"
+            min={0.01}
             placeholder="0"
             value={jumlah}
-            onChange={(e) => setJumlah(e.target.value)}
+            onChange={setJumlah}
             required
           />
         </div>

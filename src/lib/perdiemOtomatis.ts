@@ -1,4 +1,5 @@
 import { Transaksi } from "../types";
+import { bulatkanSen, bulatkanUang } from "./angkaIndonesia";
 import { KATEGORI_PERDIEM } from "./penyelesaianDana";
 
 /**
@@ -131,7 +132,7 @@ export function hitungRentangPerdiem(rentang: PerdiemRentang, tarifPerHari: numb
   const kecuali = new Set(rentang.kecuali);
   const dipakai = tanggal.filter((t) => !kecuali.has(t));
   const tarif = Number.isFinite(tarifPerHari) && tarifPerHari > 0 ? tarifPerHari : 0;
-  return { semua: tanggal, dipakai, hari: dipakai.length, total: Math.round(dipakai.length * tarif), galat };
+  return { semua: tanggal, dipakai, hari: dipakai.length, total: bulatkanUang(dipakai.length * tarif, tarif), galat };
 }
 
 /* ---------- label, deteksi tanggal ganda, dan penyusunan transaksi ---------- */
@@ -219,7 +220,7 @@ export function rencanakanPerdiemRentang(opsi: {
   if (hitung.galat) return kosong;
   if (!(tarifPerHari > 0)) return { ...kosong, galat: "Isi tarif uang harian per hari." };
 
-  const tarif = Math.round(tarifPerHari);
+  const tarif = bulatkanSen(tarifPerHari);
   const kecuali = rentang.kecuali.filter((t) => hitung.semua.includes(t)).length;
   let kegiatan: Transaksi[] = [];
   let dilewati: string[] = [];
@@ -234,7 +235,7 @@ export function rencanakanPerdiemRentang(opsi: {
       buat({
         tanggal: hitung.dipakai[0],
         hari: hitung.dipakai.length,
-        jumlah: tarif * hitung.dipakai.length,
+        jumlah: bulatkanSen(tarif * hitung.dipakai.length),
         urutan: 0,
         labelRentang: labelRentangPerdiem(rentang.mulai, rentang.selesai, kecuali),
       }),
@@ -250,7 +251,7 @@ export function rencanakanPerdiemRentang(opsi: {
     semua: catatPribadi ? kegiatan.flatMap((k) => [k, buatPemasukanPribadiDariPerdiem(k)]) : kegiatan,
     dilewati,
     hari: rentang.satuPerHari ? kegiatan.length : hitung.dipakai.length,
-    total: kegiatan.reduce((n, k) => n + k.jumlah, 0),
+    total: bulatkanSen(kegiatan.reduce((n, k) => n + k.jumlah, 0)),
   };
 }
 

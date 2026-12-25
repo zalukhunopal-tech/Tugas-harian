@@ -224,7 +224,8 @@ function keTransaksi(baris, dana, id) {
 
 function angka(v) {
   if (typeof v === "number") return v;
-  var bersih = String(v || "").replace(/[^\d-]/g, "");
+  // Teks "12.500,50": titik ribuan dibuang, koma menjadi pecahan.
+  var bersih = String(v || "").replace(/[^\d,-]/g, "").replace(",", ".").replace(/,/g, "");
   return bersih ? Number(bersih) || 0 : 0;
 }
 
@@ -290,7 +291,7 @@ function upsert(tx) {
 
 function tulisBaris(sheet, baris, tx, id) {
   var masuk = tx.jenis === "pemasukan";
-  var jumlah = Math.round(Number(tx.jumlah)) || 0;
+  var jumlah = Math.round(Number(tx.jumlah) * 100) / 100 || 0;
   // Tanggal disimpan sebagai teks YYYY-MM-DD, sesuai panduan di sheet.
   sheet.getRange(baris, KOL.tanggal).setNumberFormat("@");
   sheet

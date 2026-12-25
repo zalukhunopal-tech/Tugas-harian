@@ -5,6 +5,8 @@
  * dikoreksi pengguna tidak hilang saat foto ditambah atau batal dihitung.
  */
 
+import { bulatkanSen } from "./angkaIndonesia";
+
 export interface StrukTerpindai {
   id: string;
   buktiId: string;
@@ -119,7 +121,7 @@ function ringkas(struk: StrukTerpindai[]) {
   const dihitung = struk.filter((s) => s.dihitung);
   const { uraian, catatan } = susunItem(dihitung);
   return {
-    jumlah: dihitung.reduce((total, s) => total + s.jumlah, 0),
+    jumlah: bulatkanSen(dihitung.reduce((total, s) => total + s.jumlah, 0)),
     tempat: gabungNama(dihitung.map((s) => s.tempat)).slice(0, MAKS_TEMPAT),
     uraian: batasi(uraian, MAKS_URAIAN),
     catatan: batasi(catatan, MAKS_CATATAN),
@@ -159,7 +161,7 @@ function terapkan(struk: StrukTerpindai[], isian: IsianStruk, ubah: (s: StrukTer
   const baru = ubah(lama);
   const a = ringkas(lama);
   const b = ringkas(baru);
-  const total = Math.max(0, (Number(isian.jumlah) || 0) + b.jumlah - a.jumlah);
+  const total = bulatkanSen(Math.max(0, (Number(isian.jumlah) || 0) + b.jumlah - a.jumlah));
   // Teks yang sudah diubah pengguna tidak ditimpa.
   const teks = (kini: string, dulu: string, nanti: string) => (!kini.trim() || kini === dulu ? nanti : kini);
 

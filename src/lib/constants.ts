@@ -294,25 +294,42 @@ const fmtRupiah = new Intl.NumberFormat("id-ID", {
   currency: "IDR",
   maximumFractionDigits: 0,
 });
+const fmtRupiahSen = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  minimumFractionDigits: DESIMAL_UANG,
+  maximumFractionDigits: DESIMAL_UANG,
+});
 
+/** Rupiah bulat tampil tanpa pecahan (Rp 12.500); yang memakai sen tampil dua angka (Rp 12.500,50). */
+function rupiah(n: number): string {
+  const nilai = bulatkanSen(n);
+  return (Number.isInteger(nilai) ? fmtRupiah : fmtRupiahSen).format(nilai);
+}
+
+import { bulatkanSen, DESIMAL_UANG } from "./angkaIndonesia";
 import { formatUangPreferensi, muatPreferensiAplikasi } from "./preferensiAplikasi";
 
 /** Selalu memformat dalam Rupiah Indonesia (dipakai untuk laporan resmi SPJ, PDF, dan dokumen Word). */
 export function formatRupiahIdr(n: number): string {
-  return fmtRupiah.format(Math.round(Number(n) || 0));
+  return rupiah(n);
 }
 
 export function formatRupiah(n: number, opsi?: { ringkas?: boolean; paksaIdr?: boolean }): string {
   const pref = muatPreferensiAplikasi();
   const pakaiRingkas = Boolean(opsi?.ringkas);
   if (opsi?.paksaIdr || (pref.mataUang === "IDR" && !pakaiRingkas)) {
-    return fmtRupiah.format(Math.round(Number(n) || 0));
+    return rupiah(n);
   }
   return formatUangPreferensi(n, { preferensi: pref, ringkas: pakaiRingkas });
 }
 
 export function formatAngka(n: number): string {
-  return Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 });
+  const nilai = bulatkanSen(n);
+  return nilai.toLocaleString("id-ID", {
+    minimumFractionDigits: Number.isInteger(nilai) ? 0 : DESIMAL_UANG,
+    maximumFractionDigits: DESIMAL_UANG,
+  });
 }
 
 export function formatGram(g: number): string {

@@ -1,4 +1,5 @@
 import { Transaksi } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { adalahPerdiemKegiatan } from "./perdiemOtomatis";
 
 export interface TotalHarian {
@@ -23,5 +24,5 @@ export function hitungTotalHarian(item: Transaksi[]): TotalHarian {
     if (t.jenis === "pemasukan") masuk += t.jumlah;
     else if (!adalahPerdiemKegiatan(t)) keluar += t.jumlah;
   }
-  return { masuk, keluar, bersih: masuk - keluar };
+  return { masuk: bulatkanSen(masuk), keluar: bulatkanSen(keluar), bersih: bulatkanSen(masuk - keluar) };
 }

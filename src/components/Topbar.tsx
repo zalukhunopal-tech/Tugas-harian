@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NominalMuat } from "./TeksLayar";
 import { KarakterId, Transaksi } from "../types";
 import { formatRupiah } from "../lib/constants";
 import { ambilInisialNama } from "../lib/fotoProfil";
@@ -195,13 +196,13 @@ export const Topbar: React.FC<TopbarProps> = ({
           <div className="stat-bulan stat-bulan--keluar">
             <span className="stat-label">{teks("topbar_keluar", pref.bahasa)}</span>
             <span className="stat-value" id="keluar-bulan">
-              {sensorRingkasan ? "Rp *****" : formatRupiah(totalKeluar, { ringkas })}
+              <NominalMuat teks={sensorRingkasan ? "Rp *****" : formatRupiah(totalKeluar, { ringkas })} muat={13} />
             </span>
           </div>
           <div className="stat-bulan stat-bulan--masuk">
             <span className="stat-label">{teks("topbar_masuk", pref.bahasa)}</span>
             <span className="stat-value" id="masuk-bulan">
-              {sensorRingkasan ? "Rp *****" : formatRupiah(totalMasuk, { ringkas })}
+              <NominalMuat teks={sensorRingkasan ? "Rp *****" : formatRupiah(totalMasuk, { ringkas })} muat={13} />
             </span>
           </div>
           <div className="stat-bulan stat-bulan--saldo">
@@ -210,7 +211,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               className={`stat-value ${saldoBulan < 0 && !sensorRingkasan ? "negative" : ""}`}
               id="saldo-bulan"
             >
-              {sensorRingkasan ? "Rp *****" : formatRupiah(saldoBulan, { ringkas })}
+              <NominalMuat teks={sensorRingkasan ? "Rp *****" : formatRupiah(saldoBulan, { ringkas })} muat={13} />
             </span>
           </div>
         </div>

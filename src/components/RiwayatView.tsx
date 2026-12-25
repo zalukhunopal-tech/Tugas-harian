@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useRef } from "react";
+import { NominalMuat } from "./TeksLayar";
+import { bulatkanSen } from "../lib/angkaIndonesia";
 import { Transaksi, NamaDana, ItemHutangPiutang, ItemPenyusutan, TargetTabunganItem, TransaksiBerulang } from "../types";
 import { BannerUmurBarang, LencanaUmur } from "./UmurBarangUI";
 import { hitungPenyusutan, itemPerluPeringatan } from "../lib/penyusutan";
@@ -276,9 +278,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   };
 
   const tglHariIni = hariIni();
-  const keluarHariIni = transaksi
+  const keluarHariIni = bulatkanSen(transaksi
     .filter((t) => t.tanggal === tglHariIni && t.jenis === "pengeluaran" && t.kategori !== "Pindah Dana")
-    .reduce((s, t) => s + t.jumlah, 0);
+    .reduce((s, t) => s + t.jumlah, 0));
 
   // Kabar Cuan selalu tentang bulan berjalan, walaupun pengguna sedang membuka bulan lain.
   const arusBulanBerjalan = transaksi
@@ -303,7 +305,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     const kunci: string[] = [];
     for (const item of daftarUtangPiutang || []) {
       const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
-      const sisa = Math.max(0, item.jumlah - totalCicilan);
+      const sisa = bulatkanSen(Math.max(0, item.jumlah - totalCicilan));
       if (sisa > 0) {
         aktif++;
         const lewat = item.jatuhTempo < today;
@@ -466,7 +468,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 <span className="dana-tag dana-tag--pribadi">PRIBADI</span>
               </div>
               <span className={`balance-value ${saldoPribadi < 0 ? "negative" : ""}`}>
-                {formatRupiah(saldoPribadi, { ringkas: pref.formatRingkas })}
+                <NominalMuat teks={formatRupiah(saldoPribadi, { ringkas: pref.formatRingkas })} muat={15} />
               </span>
               <div className="balance-flow">
                 <span className="balance-flow-row flow-in">
@@ -487,7 +489,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
                 <span className="dana-tag dana-tag--kegiatan">KEGIATAN</span>
               </div>
               <span className={`balance-value ${saldoKegiatan < 0 ? "negative" : ""}`}>
-                {formatRupiah(saldoKegiatan, { ringkas: pref.formatRingkas })}
+                <NominalMuat teks={formatRupiah(saldoKegiatan, { ringkas: pref.formatRingkas })} muat={15} />
               </span>
               <div className="balance-flow">
                 {ringkasKlaimBulanKegiatan.total > 0 ? (
