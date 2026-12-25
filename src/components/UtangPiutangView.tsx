@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { bulatkanSen } from "../lib/angkaIndonesia";
 import { IsianBulat, IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
@@ -38,7 +39,7 @@ function PilihanDua<T extends string>({
   onPilih: (nilai: T) => void;
 }) {
   return (
-    <div className="utang-pilihan" role="radiogroup" aria-label={label}>
+    <div className="kotak-pilihan utang-pilihan" role="radiogroup" aria-label={label}>
       {pilihan.map((p) => (
         <button
           key={p.nilai}
@@ -403,8 +404,6 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                         <span className="trx-kat-pill">Tempo: {jatuhTempo}</span>
                       )}
                     </div>
-                    <h3 className="utang-item-nama">{item.namaOrang}</h3>
-                    {item.catatan && <p className="help utang-item-catatan">{item.catatan}</p>}
                   </div>
 
                   <div className="utang-item-nominal">
@@ -414,6 +413,40 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                     </strong>
                     <span className="utang-item-pokok">{angsuran ? "Total" : tagihanBerubah ? "Tagihan" : "Pokok"}: {formatRupiah(item.jumlah)}</span>
                   </div>
+                </div>
+
+                <div>
+                  <div className="utang-judul">
+                    <h3 className="utang-item-nama">{item.namaOrang}</h3>
+                    <button
+                      type="button"
+                      className="utang-simbol"
+                      onClick={() => handleBukaEdit(item)}
+                      aria-label={`Ubah ${item.namaOrang}`}
+                      title="Ubah"
+                    >
+                      <Pencil size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="utang-simbol utang-simbol--hapus"
+                      aria-label={`Hapus ${item.namaOrang}`}
+                      title="Hapus"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus catatan utang/piutang untuk ${item.namaOrang}?${kartu ? " Pengeluaran di Riwayat tidak ikut terhapus." : ""}`
+                          )
+                        ) {
+                          mainkanUmpanBalik("hapus");
+                          onHapus(item.id);
+                        }
+                      }}
+                    >
+                      <Trash2 size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {item.catatan && <p className="help utang-item-catatan">{item.catatan}</p>}
                 </div>
 
                 {angsuran && (
@@ -475,8 +508,8 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                   </details>
                 )}
 
-                <div className="utang-item-footer">
-                  <div className={`utang-item-footer-kiri${kartu ? " utang-item-footer-kiri--rata" : ""}`}>
+                {(!isLunas || tagihanBerubah) && (
+                  <div className="utang-item-footer-kiri utang-item-footer-kiri--rata">
                     {!isLunas && (
                       <button type="button" className="btn-primary" onClick={() => handleBukaModalCicilan(item)}>
                         {angsuran ? "Bayar Angsuran" : tagihanBerubah ? "Bayar Tagihan" : "Bayar Cicilan"}
@@ -494,28 +527,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                       )
                     )}
                   </div>
-                  <div className="utang-item-footer-kanan">
-                    <button type="button" className="btn-small" onClick={() => handleBukaEdit(item)}>
-                      Ubah
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-small btn-delete"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Hapus catatan utang/piutang untuk ${item.namaOrang}?${kartu ? " Pengeluaran di Riwayat tidak ikut terhapus." : ""}`
-                          )
-                        ) {
-                          mainkanUmpanBalik("hapus");
-                          onHapus(item.id);
-                        }
-                      }}
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
             );
           })}

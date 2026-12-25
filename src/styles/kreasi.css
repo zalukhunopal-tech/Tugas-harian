@@ -659,12 +659,52 @@ html[data-hemat-gerak="ya"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari) * {
   font-weight: 700;
   color: var(--muted);
 }
-html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata {
-  flex: 1 1 100%;
+/* Dua tombol sama besar selebar kotak; satu tombol mengisi baris penuh. */
+html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata,
+html[data-tema="neobrutalism"] .utang-piutang-container .neo-modal-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
-html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata > button {
-  flex: 1 1 0;
+html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata > button,
+html[data-tema="neobrutalism"] .utang-piutang-container .neo-modal-actions > button {
+  width: 100%;
+  min-width: 0;
   min-height: 46px;
+  margin: 0;
+  padding-inline: 8px !important;
   justify-content: center;
   text-align: center;
+}
+html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata > button:only-child {
+  grid-column: 1 / -1;
+}
+.utang-judul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.utang-judul .utang-item-nama {
+  min-width: 0;
+  margin-right: 4px !important;
+  overflow-wrap: anywhere;
+}
+.utang-simbol {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 2px solid var(--nb-ink, currentColor);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.utang-simbol--hapus {
+  background: var(--nb-tint-red, var(--surface));
+  color: var(--danger);
 }
