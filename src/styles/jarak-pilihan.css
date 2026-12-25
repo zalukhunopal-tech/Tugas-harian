@@ -1,8 +1,10 @@
 /* ==========================================================================
    Jarak label dan kotak pilihan (Des 2026).
    1. Label isian berjarak dari kotak di bawahnya, supaya garis biru saat kotak diketuk tidak menyentuh label.
-   2. Kotak pilihan paling banyak dua per baris dan sama besar; pilihan yang sendirian mengisi baris penuh.
-   Kelompok tombol baru cukup diberi kelas .kotak-pilihan. Berkas ini dimuat paling akhir.
+   2. Kotak pilihan di formulir dan tombol aksi paling banyak dua per baris dan sama besar; pilihan yang sendirian
+   mengisi baris penuh. Kelompok tombol baru cukup diberi kelas .kotak-pilihan.
+   3. Deretan tab dan saringan (Riwayat, saringan dana, jenis transaksi, Pengaturan, Depresiasi) TIDAK ikut aturan 2:
+   semuanya sebaris, dengan jumlah kolom dari tema. Berkas ini dimuat paling akhir.
    ========================================================================== */
 :root {
   --jarak-label: 10px;
@@ -58,12 +60,8 @@ html[data-tema] .riwayat-filter-grid {
 /* ---------- 2. Kotak pilihan ---------- */
 html[data-tema] :is(
   .kotak-pilihan,
-  .filter-chips,
-  .riwayat-subtabs,
-  .segmented-options,
-  .pengaturan-seg-3,
-  .pengaturan-uji-grid,
-  .dep-saringan,
+  .filter-chips:where(:not(.riwayat-dana-chips)),
+  .segmented-options:where(:not(.tf-pill-group)),
   .bertahap-pilihan,
   .konsumsi-jenis,
   .penyusutan-chips,
@@ -75,8 +73,7 @@ html[data-tema] :is(
   .expense-buttons,
   .utang-item-footer-kiri,
   .utang-item-footer-kanan
-),
-html[data-tema] .tf-segmented .segmented-options.tf-pill-group {
+) {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px !important;
@@ -84,12 +81,8 @@ html[data-tema] .tf-segmented .segmented-options.tf-pill-group {
 }
 html[data-tema] :is(
   .kotak-pilihan,
-  .filter-chips,
-  .riwayat-subtabs,
-  .segmented-options,
-  .pengaturan-seg-3,
-  .pengaturan-uji-grid,
-  .dep-saringan,
+  .filter-chips:where(:not(.riwayat-dana-chips)),
+  .segmented-options:where(:not(.tf-pill-group)),
   .bertahap-pilihan,
   .konsumsi-jenis,
   .penyusutan-chips,
@@ -114,12 +107,8 @@ html[data-tema] :is(
 /* Jumlah ganjil: pilihan terakhir (atau satu-satunya) selebar baris. */
 html[data-tema] :is(
   .kotak-pilihan,
-  .filter-chips,
-  .riwayat-subtabs,
-  .segmented-options,
-  .pengaturan-seg-3,
-  .pengaturan-uji-grid,
-  .dep-saringan,
+  .filter-chips:where(:not(.riwayat-dana-chips)),
+  .segmented-options:where(:not(.tf-pill-group)),
   .bertahap-pilihan,
   .konsumsi-jenis,
   .penyusutan-chips,
@@ -139,6 +128,27 @@ html[data-tema] .riwayat-filter-grid > :last-child:nth-child(odd) {
 .filter-chips > .chip {
   gap: 6px;
 }
+
+/* ---------- 3. Deretan tab dan saringan: selalu satu baris ---------- */
+/* Kotak tetap sama lebar; tulisan baru turun baris bila hurufnya besar dan layarnya sempit, supaya tidak keluar kotak. */
+html[data-tema] :is(
+  .riwayat-subtabs,
+  .riwayat-dana-chips,
+  .pengaturan-seg-3,
+  .pengaturan-uji-grid,
+  .dep-saringan,
+  .tf-pill-group
+) > :is(button, label) {
+  min-width: 0 !important;
+  white-space: normal !important;
+  line-height: 1.2;
+  text-align: center;
+}
+/* "Target Tabungan" muat sebaris di layar 360 px dengan ukuran teks Normal. */
+html[data-tema] .riwayat-subtabs > .riwayat-subtab {
+  padding-inline: 3px !important;
+}
+
 /* Pilihan bertanda bulat (Jenis aset, Jenis transaksi): tiap pilihan punya kotaknya sendiri. */
 html[data-tema="neobrutalism"] .segmented-options:not(.tf-pill-group) {
   padding: 0;
