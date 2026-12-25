@@ -332,13 +332,11 @@ export const LembarDetailTransaksi: React.FC<LembarDetailTransaksiProps> = ({
 
           {/* Action Bar Bawah (Ubah & Hapus) */}
           <div
+            className="kotak-pilihan"
             style={{
               padding: "14px 20px",
               borderTop: "1px solid var(--border)",
               background: "var(--surface)",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
             }}
           >
             <button

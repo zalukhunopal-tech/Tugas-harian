@@ -625,7 +625,7 @@ export const DokumenSiapCetak: React.FC<DokumenSiapCetakProps> = ({
                 </div>
               )}
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <div className="kotak-pilihan">
                 <button
                   type="button"
                   className="btn-secondary"
