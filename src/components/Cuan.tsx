@@ -216,7 +216,7 @@ function gerakTokoh(pose: string, tokoh: TokohCuan): Gerak {
 const LEMBAR_ANTAR = import.meta.glob<string>("../assets/cuan/antar/*.webp", { eager: true, query: "?url", import: "default" });
 const LANGKAH_ANTAR = urut(0, 6, 46);
 const ANTAR_CEWEK: Record<string, Omit<Gerak, "src" | "langkah">> = {
-  "jempol-nabung": { l: 293, t: 484, kolom: 7, kiri: 57, bawah: 13 },
+  "jempol-nabung": { l: 292, t: 484, kolom: 7, kiri: 58, bawah: 13 },
   "duduk-tepuk": { l: 298, t: 476, kolom: 7, kiri: 48, bawah: 15 },
   "bangkit-struk": { l: 348, t: 482, kolom: 7, kiri: 27, bawah: 17 },
 };
@@ -487,7 +487,7 @@ export const PanggungCuan: React.FC<{ suasana: SuasanaCuan; kalimat: string[] }>
   );
 };
 
-/** Halaman di bawah menu Saya: Cuan berlari-lari diikuti celengannya, melompat bila diketuk. */
+/** Halaman di bawah menu Saya: Cuan berlari-lari diikuti celengan ayamnya, melompat bila diketuk. */
 export const HalamanCuan: React.FC = () => {
   const [lompat, mulaiLompat] = useLompat();
   return (
@@ -495,7 +495,7 @@ export const HalamanCuan: React.FC = () => {
       <span className="pg-lintasan" aria-hidden="true">
         <span className="pg-pejalan">
           <span className="pg-arah">
-            <img className="pg-celengan" src={gambarCelengan} width={215} height={200} alt="" />
+            <img className="pg-celengan" src={gambarCelengan} width={299} height={300} alt="" />
             <span className="pg-pelari">
               {lompat ? <CuanBergerak daftar={["lompat"]} bersuara /> : <CuanLari />}
             </span>
