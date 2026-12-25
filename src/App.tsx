@@ -70,6 +70,8 @@ import {
   terapkanPreferensiKeDokumen,
   type PreferensiAplikasi,
 } from "./lib/preferensiAplikasi";
+import { rayakan } from "./lib/perayaan";
+import { Perayaan } from "./components/Perayaan";
 import { mainkanUmpanBalik } from "./lib/umpanBalik";
 import {
   initAuth,
@@ -1827,6 +1829,7 @@ export default function App() {
 
     perbaruiTransaksi(hasilTransaksi);
     mainkanUmpanBalik("simpan");
+    if (listBaru.length > 0) rayakan(listBaru[0].jenis === "pemasukan" ? "masuk" : "keluar");
     setEditTransaksi(null);
     setCurrentView("riwayat");
     jadwalkanAutoSync();
@@ -1992,6 +1995,7 @@ export default function App() {
     const baru = [...aset, item];
     perbaruiAset(baru);
     mainkanUmpanBalik("simpan");
+    rayakan("aset");
     void autoSimpanAsetKeDrive(baru);
     if (item.jenis === "crypto" || item.jenis === "emas") {
       setTimeout(() => {
@@ -2153,6 +2157,7 @@ export default function App() {
       : [item, ...daftarTargetTabungan];
     setDaftarTargetTabungan(baru);
     simpanTargetTabungan(baru);
+    if (!ada) rayakan("target");
 
     const pengaturanBaru: PengaturanKeuangan = {
       ...pengaturan,
@@ -2751,6 +2756,7 @@ export default function App() {
       </div>
 
       <PemberitahuanPembaruan />
+      <Perayaan />
 
       <Navbar
         currentView={currentView}

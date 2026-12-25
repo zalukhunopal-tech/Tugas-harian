@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 import App from "./App";
 import { LayarAuthApk, apakahModeAuthApk } from "./components/LayarAuthApk";
+import { tutupLayarPembuka } from "./lib/layarPembuka";
 import { mulaiPembaruanOtomatis } from "./lib/pembaruanAplikasi";
 import { muatPreferensiAplikasi, terapkanPreferensiKeDokumen } from "./lib/preferensiAplikasi";
 import { pasangRataKalimat } from "./lib/rataKalimat";
@@ -12,6 +13,7 @@ import "./styles/style.css";
 import "./styles/tema-jujutsu.css";
 import "./styles/tema-neobrutalism.css";
 import "./styles/karakter-animasi.css";
+import "./styles/kreasi.css";
 
 const diApkAndroid = Capacitor.isNativePlatform();
 const modeJembatanApk = !diApkAndroid && apakahModeAuthApk();
@@ -43,7 +45,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>{modeJembatanApk ? <LayarAuthApk /> : <App />}</StrictMode>
 );
 
-// Layar pembuka APK (putih, logo di tengah) ditutup setelah tampilan pertama tergambar.
+tutupLayarPembuka(modeJembatanApk);
+
+// Layar pembuka APK (putih, logo di tengah) ditutup setelah tampilan pertama tergambar; banner Cuan menyambungnya.
 if (diApkAndroid) {
   requestAnimationFrame(() => {
     void SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => undefined);

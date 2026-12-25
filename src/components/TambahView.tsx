@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { IsianTanggal } from "./IsianTanggal";
+import { BilahCuan } from "./Cuan";
 import { Simbol } from "./Simbol";
 import { ArrowDown, ArrowLeftRight, Camera, CheckCircle2, Clock, Folder, Handshake, Image as ImageIcon, Store, Wallet } from "lucide-react";
 import {
@@ -1966,16 +1967,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
             </div>
             <strong className="ocr-layar-scan__judul">OCR sedang melakukan scan</strong>
             <span className="ocr-layar-scan__status">{statusProgressScan || "Membaca bukti transaksi…"}</span>
-            <div
-              className="ocr-layar-scan__bilah"
-              role="progressbar"
-              aria-label="Kemajuan scan"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progresScan * 100)}
-            >
-              <span style={{ width: `${Math.max(6, Math.round(progresScan * 100))}%` }} />
-            </div>
+            <BilahCuan persen={progresScan * 100} label="Kemajuan scan" />
           </div>
         </div>
       )}

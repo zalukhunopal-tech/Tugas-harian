@@ -1,5 +1,5 @@
 import { BagianLipat } from "./BagianLipat";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
 import { AsetItem, DataHarga, JenisAset, SkemaInvestasi } from "../types";
@@ -25,6 +25,8 @@ import {
   type PreferensiAplikasi,
 } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { gerakDikurangi } from "../lib/perayaan";
+import { BilahCuan, KebunAset } from "./Cuan";
 import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
 import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";
@@ -201,6 +203,12 @@ export const AsetView: React.FC<AsetViewProps> = ({
     setTimeout(() => setPesanHargaBaru(null), 3500);
   };
 
+  // Di HP formulir berada di bawah daftar aset, jadi layar digulir ke sana supaya ketukan "Tambah Aset" langsung terlihat hasilnya.
+  useEffect(() => {
+    if (!formBuka) return;
+    document.getElementById("kartu-form-aset")?.scrollIntoView({ block: "start", behavior: gerakDikurangi() ? "auto" : "smooth" });
+  }, [formBuka, editAset]);
+
   const bukaFormTambah = () => {
     mainkanUmpanBalik("ketuk");
     setEditAset(null);
@@ -346,6 +354,8 @@ export const AsetView: React.FC<AsetViewProps> = ({
           </div>
         </div>
 
+        <KebunAset jumlahAset={aset.length} />
+
         <div className="aset-hero-nilai-row">
           <div className="aset-hero-nilai-kol">
             <span className="aset-total-nilai" id="aset-total">
@@ -407,7 +417,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
           <button
             type="button"
             id="btn-tambah-aset"
-            className="btn-primary"
+            className="btn-primary tombol-penuh"
             onClick={bukaFormTambah}
           >
             {teks("aset_tambah", pref.bahasa)}
@@ -440,6 +450,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
           </button>
         </div>
 
+        {memuatHarga && <BilahCuan label="Memuat harga aset" />}
         {galatHarga && !memuatHarga && (
           <p className="aset-pasar-galat" role="status">
             {galatHarga} Nilai tetap memakai harga terakhir yang berhasil dimuat.
@@ -576,7 +587,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
           </div>
           <button
             type="button"
-            className={`btn-secondary aset-editor-toggle${editorHargaBuka ? " is-open" : ""}`}
+            className={`btn-secondary aset-editor-toggle tombol-penuh${editorHargaBuka ? " is-open" : ""}`}
             onClick={toggleEditorHarga}
           >
             <SlidersHorizontal size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -629,7 +640,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                   />
                 </div>
               </div>
-              <button type="submit" className="btn-primary">
+              <button type="submit" className="btn-primary tombol-penuh">
                 Simpan Harga Emas Manual
               </button>
             </form>
@@ -685,7 +696,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                     />
                   </div>
                 </div>
-                <button type="submit" className="btn-secondary">
+                <button type="submit" className="btn-secondary tombol-penuh">
                   Simpan Harga Koin Manual
                 </button>
               </form>

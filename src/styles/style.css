@@ -11762,11 +11762,6 @@ button {
   text-align: center;
 }
 
-.layar-masuk-tt__logo {
-  align-self: center;
-  border-radius: 18px;
-}
-
 .layar-masuk-tt h1 {
   font-size: 1.35rem;
   margin: 4px 0 0;
@@ -12382,11 +12377,6 @@ button {
   font-size: 0.85rem;
   color: var(--muted);
   overflow-wrap: anywhere;
-}
-
-.akun-kartu__progres {
-  width: 100%;
-  height: 8px;
 }
 
 .akun-kartu__tombol {
@@ -13622,20 +13612,6 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   font-size: 0.82rem;
   color: var(--muted);
   min-height: 1.2em;
-}
-.ocr-layar-scan__bilah {
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 60%, transparent);
-  overflow: hidden;
-}
-.ocr-layar-scan__bilah > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--masuk, #10b981);
-  transition: width 0.3s ease;
 }
 
 /* ==========================================================================

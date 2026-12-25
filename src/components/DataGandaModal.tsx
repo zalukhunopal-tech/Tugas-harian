@@ -23,10 +23,10 @@ export const KartuDataGanda: React.FC<KartuDataGandaProps> = ({ jumlahKelompok, 
       Ada {jumlahKelompok} kelompok catatan dengan tanggal, jumlah, dan uraian yang sama. Periksa, lalu hapus salinan yang tidak perlu.
     </p>
     <div className="ganda-aksi">
-      <button type="button" className="btn-secondary" onClick={onAbaikan}>
+      <button type="button" className="btn-secondary tombol-bagi" onClick={onAbaikan}>
         Biarkan
       </button>
-      <button type="button" className="btn-primary" id="ganda-periksa" onClick={onPeriksa}>
+      <button type="button" className="btn-primary tombol-bagi" id="ganda-periksa" onClick={onPeriksa}>
         Periksa
       </button>
     </div>

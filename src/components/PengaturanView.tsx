@@ -366,7 +366,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
             </span>
             <button
               type="button"
-              className="btn-small"
+              className="btn-small tombol-penuh"
               disabled={memuatKurs}
               onClick={() => void jalankanUpdateKurs()}
             >
@@ -451,7 +451,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
 
           <button
             type="button"
-            className="btn-secondary pengaturan-reset-btn"
+            className="btn-secondary pengaturan-reset-btn tombol-penuh"
             onClick={resetSemuaPreferensi}
           >
             <RotateCcw size={14} strokeWidth={2.5} aria-hidden="true" />

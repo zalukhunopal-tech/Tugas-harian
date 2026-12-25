@@ -4350,10 +4350,6 @@ html[data-tema="neobrutalism"] .ocr-layar-scan__struk {
   border: 3px solid var(--nb-ink) !important;
   box-shadow: 5px 5px 0 var(--nb-shadow-color);
 }
-html[data-tema="neobrutalism"] .ocr-layar-scan__bilah {
-  border: 2px solid var(--nb-ink);
-  height: 12px;
-}
 
 /* TAHAP 14 (Des 2026) */
 html[data-tema="neobrutalism"] .banner-lihat-keluarga .banner-lihat-keluarga__keluar {

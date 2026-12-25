@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { Simbol } from "./Simbol";
+import { CuanKosong } from "./Cuan";
 import { ItemPenyusutan, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { PresetBarang } from "../lib/basisDataUmur";
@@ -110,16 +110,14 @@ export const DepresiasiAsetView: React.FC<DepresiasiAsetViewProps> = ({ daftar, 
             </button>
           ))}
         </div>
-        <button type="button" className="btn-primary dep-tambah" data-aksi="tambah-aset" onClick={() => setDialog({ jenis: "manual" })}>
+        <button type="button" className="btn-primary dep-tambah tombol-penuh" data-aksi="tambah-aset" onClick={() => setDialog({ jenis: "manual" })}>
           <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Tambah aset
         </button>
       </div>
 
       {tampil.length === 0 ? (
         <div className="dep-kosong card" data-testid="dep-kosong">
-          <span className="dep-kosong__ikon" aria-hidden="true">
-            <Simbol e="📉" />
-          </span>
+          <CuanKosong />
           {daftar.length === 0 ? (
             <>
               <strong>Belum ada barang yang dipantau</strong>

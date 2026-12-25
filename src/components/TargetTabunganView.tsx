@@ -4,6 +4,7 @@ import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { CuanKosong, PelariTarget } from "./Cuan";
 
 interface TargetTabunganViewProps {
   daftarTarget: TargetTabunganItem[];
@@ -200,7 +201,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
               Otomatis terisi dari transaksi berkategori <strong>"Tabungan"</strong>.
             </p>
           </div>
-          <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+          <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>
             Target Baru
           </button>
         </div>
@@ -210,9 +211,10 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
       {/* Daftar Kartu Target Tabungan */}
       {daftarDenganProgres.length === 0 ? (
         <div className="card riwayat-kosong-card">
+          <CuanKosong />
           <h3>Belum ada target tabungan</h3>
           <div className="riwayat-kosong-aksi">
-            <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+            <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>
               Buat Target Pertama
             </button>
           </div>
@@ -256,6 +258,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
                   </span>
                   <strong>{persen}%</strong>
                 </div>
+                <PelariTarget persen={persen} tercapai={isTercapai} />
                 <div className="bar-track">
                   <div
                     className={`bar-fill ${isTercapai ? "is-lunas" : "is-tabungan"}`}

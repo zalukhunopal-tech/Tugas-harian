@@ -4,6 +4,7 @@ import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { CuanKosong } from "./Cuan";
 
 interface UtangPiutangViewProps {
   daftar: ItemHutangPiutang[];
@@ -231,7 +232,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
             placeholder="Cari nama orang atau catatan…"
             className="riwayat-cari-input"
           />
-          <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+          <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>
             Tambah Catatan
           </button>
         </div>
@@ -240,6 +241,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
       {/* Daftar Item Utang & Piutang */}
       {daftarTersaring.length === 0 ? (
         <div className="card riwayat-kosong-card">
+          <CuanKosong />
           <h3>{daftar.length === 0 ? "Belum Ada Catatan Utang / Piutang" : "Catatan Tidak Ditemukan"}</h3>
           <p className="help">
             {daftar.length === 0
@@ -248,11 +250,11 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
           </p>
           <div className="riwayat-kosong-aksi">
             {cariTeks && (
-              <button type="button" className="btn-secondary" onClick={() => setCariTeks("")}>
+              <button type="button" className="btn-secondary tombol-penuh" onClick={() => setCariTeks("")}>
                 Reset Pencarian
               </button>
             )}
-            <button type="button" className="btn-primary" onClick={handleBukaTambah}>
+            <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>
               {daftar.length === 0 ? "Buat Catatan Pertama" : "Tambah Catatan"}
             </button>
           </div>

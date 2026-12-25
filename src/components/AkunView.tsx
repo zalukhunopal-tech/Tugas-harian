@@ -284,7 +284,7 @@ export const AkunView: React.FC<Props> = ({
           Menghapus semua transaksi, aset, laporan, dan pengaturan, lalu aplikasi mulai dari awal. Bila Google Drive tersambung,
           data di folder Keuangan Drive ikut dikosongkan setelah dicadangkan.
         </p>
-        <button type="button" className="btn-danger akun-tombol" onClick={() => setDialogReset(true)}>
+        <button type="button" className="btn-danger akun-tombol tombol-penuh" onClick={() => setDialogReset(true)}>
           <RotateCcw size={18} aria-hidden="true" /> Reset ulang data
         </button>
       </div>
@@ -292,7 +292,7 @@ export const AkunView: React.FC<Props> = ({
 
       {/* Tahap 11: keluar dari akun Titik Tapak paling bawah, kotak merah. */}
       {akun && (
-        <button type="button" className="akun-tombol akun-tombol-keluar" onClick={onKeluarAkun}>
+        <button type="button" className="akun-tombol akun-tombol-keluar tombol-penuh" onClick={onKeluarAkun}>
           <LogOut size={18} aria-hidden="true" /> Keluar dari akun Titik Tapak
         </button>
       )}
