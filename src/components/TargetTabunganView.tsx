@@ -7,6 +7,7 @@ import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { CuanKosong, PelariTarget } from "./Cuan";
+import { IsianSaran, IsianSaranArea } from "./IsianSaran";
 
 interface TargetTabunganViewProps {
   daftarTarget: TargetTabunganItem[];
@@ -338,9 +339,9 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
             <form onSubmit={handleSubmit} className="neo-modal-form">
               <div className="form-group">
                 <label htmlFor="input-target-nama">Nama Target / Sasaran</label>
-                <input
+                <IsianSaran
+                  kolom="namaTarget"
                   id="input-target-nama"
-                  type="text"
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
                   placeholder="Contoh: Dana Darurat / Laptop Baru / Umroh"
@@ -374,7 +375,8 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-target-catatan">Catatan / Rencana (Opsional)</label>
-                <textarea
+                <IsianSaranArea
+                  kolom="catatanTarget"
                   id="input-target-catatan"
                   rows={2}
                   value={formCatatan}
