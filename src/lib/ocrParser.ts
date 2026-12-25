@@ -830,8 +830,10 @@ export function ekstrakTanggalTransaksi(teks: string): { tanggal?: string; ditem
     if (tahun) tambah(tanggalSah(tahun, parseInt(m[2], 10), parseInt(m[3], 10)), m.index ?? 0);
   }
   // Pola 3: DD NamaBulan YYYY, juga 25-Okt-2026 dan 25/OKT/26
-  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[\s\-\/\.]+([A-Za-z]{3,10})\.?[\s\-\/\.,]+(20\d\d|\d{2})(?!\d)/g)) {
-    const kode = petaBulan[m[2].toLowerCase()];
+  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[\s\-\/\.]+([A-Za-z][A-Za-z01]{2,9})\.?[\s\-\/\.,]+(20\d\d|\d{2})(?!\d)/g)) {
+    // Huruf nama bulan yang terbaca sebagai angka: "Ok1" (Okt), "N0v" (Nov), "Ju1i" (Juli).
+    const nama = m[2].toLowerCase().replace(/0/g, "o");
+    const kode = petaBulan[nama] ?? petaBulan[nama.replace(/1/g, "t")] ?? petaBulan[nama.replace(/1/g, "l")];
     const tahun = tahunSah(m[3]);
     if (kode && tahun) tambah(tanggalSah(tahun, parseInt(kode, 10), parseInt(m[1], 10)), m.index ?? 0);
   }
@@ -1227,6 +1229,11 @@ function apakahBarisSampah(b: string): boolean {
 
   // Status pesanan / antrean / peran penandatangan
   if (/^(?:BAWA\s*PULANG|TAKE\s*AWAY|DINE\s*IN|MAKAN\s*DI\s*TEMPAT|DELIVERY|ANTREAN|NOMOR\s*ANTRIAN|ORDER\s*TYPE|YANG\s*MENERIMA|DITERIMA\s*OLEH|BENDAHARA|MENGETAHUI|PENERIMA)/i.test(b)) {
+    return true;
+  }
+
+  // Cap lunas (sering terpotong saat dibaca), kalimat pembuka kuitansi, dan label penumpang bukan nama tempat
+  if (/\b(?:L?UNAS|DIBAYAR)\b.*(?:VERIF|\bTF\b|CASH|KONTAN)|^(?:TELAH|SUDAH)\s*(?:DI)?TERIMA|^(?:NAMA\s*)?PENUMPANG\b|^RUTE\b/i.test(b)) {
     return true;
   }
 
@@ -1972,8 +1979,10 @@ export function uraiTeksOcrTransaksi(
         namaKuitansi = bersihkanNamaToko(mP[1]);
       } else {
         // Cari pada 1-3 baris berikutnya jika baris label tidak memuat nama
-        for (let j = idxPenerima + 1; j <= Math.min(idxPenerima + 3, baris.length - 1); j++) {
-          const bNext = baris[j];
+        const setelah = baris.slice(idxPenerima + 1, idxPenerima + 5);
+        // Nama di dalam kurung, "( Depot Air Tirta )", pasti nama penerima, jadi didahulukan.
+        const berkurung = setelah.filter((b) => /^\(\s*[A-Za-z]/.test(b));
+        for (const bNext of [...berkurung, ...setelah.slice(0, 3)]) {
           if (!apakahBarisSampah(bNext) && !/^(?:TANDA|TANGAN|MATERAI|RP|IDR)/i.test(bNext) && bNext.replace(/[^a-zA-Z]/g, "").length >= 3) {
             namaKuitansi = bersihkanNamaToko(bNext);
             break;
@@ -2019,6 +2028,8 @@ export function uraiTeksOcrTransaksi(
     kataKunciDeskripsi = isPesawat ? "Tiket Pesawat" : "Tiket Transportasi";
 
     for (let i = 0; i < Math.min(4, baris.length); i++) {
+      // Baris setelah label "Nama Penumpang" adalah nama orang, bukan operator.
+      if (/^(?:NAMA\s*)?PENUMPANG\s*:?\s*$/i.test(baris[i])) break;
       if (!apakahBarisSampah(baris[i]) && !/BOARDING|PASSENGER|TIKET|KARCIS|RETRIBUSI/i.test(baris[i])) {
         namaPenjualPenyedia = bersihkanNamaToko(baris[i]);
         break;
@@ -2030,6 +2041,7 @@ export function uraiTeksOcrTransaksi(
   else if (
     teksBesar.includes("BUKTI TRANSFER") ||
     teksBesar.includes("TRANSFER BERHASIL") ||
+    /TRANS(?:FER|AKSI)\s+SUKSES/.test(teksBesar) ||
     teksBesar.includes("TRANSAKSI BERHASIL") ||
     teksBesar.includes("M-TRANSFER") ||
     teksBesar.includes("M-BCA") ||
@@ -2044,9 +2056,15 @@ export function uraiTeksOcrTransaksi(
     // Ekstraksi nama penerima yang akurat
     let namaPenerima = "";
 
+    // Pola 0: "BCA 7728192831 a.n TOKO PERCETAKAN" pada baris tujuan
+    const barisAtasNama = baris.find((b) => /tu[jl]?u?an|penerima|^ke\b/i.test(b) && /\ba\.?\s?n\.?\s+[A-Za-z]/i.test(b)) ??
+      baris.find((b) => /\ba\.?\s?n\.?\s+[A-Za-z]/i.test(b) && !/sumber|dari|pengirim/i.test(b));
+    const mAtasNama = barisAtasNama?.match(/\ba\.?\s?n\.?\s+([A-Za-z][^\r\n]{2,39})$/i);
+    if (mAtasNama) namaPenerima = bersihkanNamaToko(mAtasNama[1]);
+
     // Pola 1: Baris memuat 'PENERIMA' / 'NAMA PENERIMA' (sebaris atau baris berikutnya)
     const idxPenerima = baris.findIndex((b) => /^(?:PENERIMA|NAMA\s*PENERIMA)\b/i.test(b));
-    if (idxPenerima >= 0) {
+    if (!namaPenerima && idxPenerima >= 0) {
       const bPenerima = baris[idxPenerima];
       const mSama = bPenerima.match(/^(?:PENERIMA|NAMA\s*PENERIMA)[:\s]+([^\r\n]{2,35})/i);
       if (mSama && mSama[1].trim() && !/^\d+$/.test(mSama[1].trim())) {
@@ -2192,7 +2210,8 @@ export function uraiTeksOcrTransaksi(
   }
 
   // Fallback: Jika belum terdeteksi nama penyedia, cari baris bersih di awal dokumen
-  if (!namaPenjualPenyedia && baris.length > 0) {
+  // (tiket tanpa nama operator dibiarkan kosong, karena baris atasnya nama penumpang dan rute)
+  if (!namaPenjualPenyedia && jenisBukti !== "Tiket" && baris.length > 0) {
     for (let i = 0; i < Math.min(5, baris.length); i++) {
       const b = baris[i];
       if (!apakahBarisSampah(b)) {
@@ -2257,7 +2276,7 @@ export function uraiTeksOcrTransaksi(
 
   // 7. Penyusunan Deskripsi & Narasi Keterangan Laporan Faktual
   const merchantLabel = namaPenjualPenyedia ? namaPenjualPenyedia : "Penyedia";
-  const deskripsi = deskripsiKustom || `${merchantLabel} - ${kataKunciDeskripsi}`;
+  const deskripsi = deskripsiKustom || (namaPenjualPenyedia ? `${namaPenjualPenyedia} - ${kataKunciDeskripsi}` : kataKunciDeskripsi);
 
   let keteranganLaporan = "";
   if (keteranganLaporanKustom) {
@@ -2296,7 +2315,7 @@ export function uraiTeksOcrTransaksi(
       : "tidak_ditemukan",
     tanggal: tanggalDitemukan ? "terbaca" : "perlu_diperiksa",
     namaPenyedia:
-      namaPenjualPenyedia && !/^(?:Penyedia|Toko|Kasir)$/i.test(namaPenjualPenyedia)
+      namaPenjualPenyedia && !/^(?:Penyedia|Toko|Kasir|Transfer Bank)$/i.test(namaPenjualPenyedia)
         ? "terbaca"
         : "tidak_ditemukan",
     metode:

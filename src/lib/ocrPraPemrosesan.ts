@@ -1,5 +1,5 @@
 /**
- * Pra-pemrosesan gambar berbasis Canvas API untuk meningkatkan akurasi pembacaan OCR lokal (Tesseract.js).
+ * Pra-pemrosesan gambar berbasis Canvas API untuk meningkatkan akurasi pembacaan OCR lokal.
  * Gambar asli transaksi TIDAK diubah, modul ini hanya memproduksi salinan yang dioptimasi
  * (grayscale, peningkatan kontras, orientasi, dan resize adaptif) untuk diumpankan ke OCR.
  */
@@ -9,14 +9,17 @@ import { abuKeRgba, olahCitraOcr, rgbaKeAbu, type CitraAbu } from "./ocrCitra";
 export interface HasilPraPemrosesan {
   /** Citra abu-abu bersih untuk bacaan OCR pertama (sudah diluruskan, cahaya rata, ukuran huruf pas). */
   canvas: HTMLCanvasElement;
+  /** Data abu-abu yang sama dengan `canvas`, untuk mesin OCR Paddle. Kosong bila olah citra gagal. */
+  abu?: CitraAbu;
   /** Foto asli yang hanya diperkecil (untuk membaca kode QR). */
   canvasAsli?: HTMLCanvasElement;
   /** Citra hitam-putih adaptif untuk bacaan kedua bila bacaan pertama meragukan (Tahap 12). */
   buatCanvasBiner?: () => HTMLCanvasElement;
   /** Kemiringan foto yang diluruskan (derajat). */
   kemiringan?: number;
-  blob: Blob;
-  previewUrl: string;
+  /** Tidak dibuat bila opsi `tanpaPratinjau`. */
+  blob?: Blob;
+  previewUrl?: string;
   lebar: number;
   tinggi: number;
 }
@@ -26,6 +29,7 @@ export interface OpsiPraPemrosesan {
   tingkatkanKontras?: boolean; // Default true
   ubahGrayscale?: boolean; // Default true
   deteksiBatasDokumen?: boolean; // Default false (tidak memotong jika ragu)
+  tanpaPratinjau?: boolean; // Lewati pembuatan PNG pratinjau (dua kali kompresi gambar penuh, lambat di HP)
   paksaTanpaPemotongan?: boolean; // Default true: selalu gunakan gambar penuh tanpa pemotongan jika ragu
 }
 
@@ -272,10 +276,12 @@ export async function praProsesGambarStruk(
   let canvas: HTMLCanvasElement;
   let buatCanvasBiner: (() => HTMLCanvasElement) | undefined;
   let kemiringan = 0;
+  let abu: CitraAbu | undefined;
   try {
     const piksel = ctxAsli.getImageData(0, 0, lebarKerja, tinggiKerja);
     const olah = olahCitraOcr(rgbaKeAbu(piksel.data, lebarKerja, tinggiKerja), opsi.maxDimensi || 2200);
     canvas = keCanvas(olah.abu);
+    abu = olah.abu;
     kemiringan = olah.kemiringan;
     buatCanvasBiner = () => keCanvas(olah.biner());
   } catch (err) {
@@ -301,6 +307,9 @@ export async function praProsesGambarStruk(
   const lebar = canvas.width;
   const tinggi = canvas.height;
 
+  const dasar = { canvas, abu, canvasAsli, buatCanvasBiner, kemiringan, lebar, tinggi };
+  if (opsi.tanpaPratinjau) return dasar;
+
   // Buat Blob dan Data URL hasil pra-pemrosesan (gunakan PNG lossless agar tidak timbul artifak kompresi JPEG)
   const blob: Blob = await new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -314,16 +323,7 @@ export async function praProsesGambarStruk(
 
   const previewUrl = canvas.toDataURL("image/png");
 
-  return {
-    canvas,
-    canvasAsli,
-    buatCanvasBiner,
-    kemiringan,
-    blob,
-    previewUrl,
-    lebar,
-    tinggi,
-  };
+  return { ...dasar, blob, previewUrl };
 }
 
 /**

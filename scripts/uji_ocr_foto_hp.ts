@@ -4,11 +4,12 @@
  * Bukti latihan di public/latihan-ocr bersih seperti hasil pindai. Skrip ini membuat salinan yang mirip foto HP:
  * diperbesar ke resolusi kamera, diletakkan di atas meja, miring 2 sampai 8 derajat, bayangan/cahaya tidak rata,
  * sedikit buram, berbintik, dan disimpan sebagai JPEG. Lalu membandingkan:
- *   lama : alur sebelum Tahap 12 (perkecil 1800 px, abu-abu, rentang kontras min-maks + kurva S)
- *   baru : ocrCitra.olahCitraOcr + bacaan kedua hitam-putih bila bacaan pertama meragukan (ocrPilihBacaan)
+ *   lama : mesin cadangan Tesseract (olahCitraOcr + bacaan kedua hitam-putih bila bacaan pertama meragukan)
+ *   baru : mesin utama PaddleOCR (olahCitraOcr + bacaan kedua yang lebih teliti bila meragukan), satu utas
  * Semua acak pakai benih tetap, jadi hasilnya bisa diulang.
  *
  * Jalankan: npx tsx scripts/uji_ocr_foto_hp.ts [jumlah=100] [mulai=0] [bersih]
+ * Dibagi ke beberapa proses: OCR_BAGIAN=1/3 (hasil per bagian ditulis ke /tmp/uji_foto_hp_1.json).
  * "bersih" memakai gambar asli (seperti hasil pindai) untuk memastikan gambar bersih tidak jadi lebih buruk.
  * Hasil ringkas: public/latihan-ocr/ringkasan_uji_foto_hp.json (atau ringkasan_uji_bersih.json)
  */
@@ -17,7 +18,7 @@ import path from "path";
 import sharp from "sharp";
 import { createWorker } from "tesseract.js";
 import { uraiStrukturOcrTransaksi, type DataOcrTerstruktur } from "../src/lib/ocrParser";
-import { terapkanFilterOcr, hitungDimensiAdaptif } from "../src/lib/ocrPraPemrosesan";
+import { bacaDenganPaddle, bukaModel, SISI_DETEKSI, SISI_DETEKSI_TELITI, type MesinPaddle } from "../src/lib/ocrPaddle";
 import { olahCitraOcr, rgbaKeAbu, type CitraAbu } from "../src/lib/ocrCitra";
 import { perluBacaanKedua, pilihBacaanTerbaik, type BacaanOcr } from "../src/lib/ocrPilihBacaan";
 
@@ -95,18 +96,6 @@ async function citraKePng(c: CitraAbu): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Alur lama (sebelum Tahap 12), setara praProsesGambarStruk lama. */
-async function praProsesLama(buf: Buffer): Promise<Buffer> {
-  const meta = await sharp(buf).metadata();
-  const { lebar, tinggi } = hitungDimensiAdaptif(meta.width || 1, meta.height || 1, 1800);
-  const { data, info } = await sharp(buf).resize(lebar, tinggi).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const arr = new Uint8ClampedArray(data.buffer, data.byteOffset, data.length);
-  terapkanFilterOcr({ data: arr, width: info.width, height: info.height } as unknown as ImageData, { grayscale: true, kontras: true });
-  return sharp(Buffer.from(arr.buffer, arr.byteOffset, arr.length), { raw: { width: info.width, height: info.height, channels: 4 } })
-    .png()
-    .toBuffer();
-}
-
 function keDataOcr(ret: any): DataOcrTerstruktur {
   const d = ret?.data || {};
   const lines: any[] = [];
@@ -124,6 +113,19 @@ function keDataOcr(ret: any): DataOcrTerstruktur {
   };
 }
 
+/** Mesin PaddleOCR yang sama dengan aplikasi (model-ocr/), dijalankan di Node satu utas. */
+export async function muatPaddle(akar: string): Promise<MesinPaddle> {
+  const ort: any = await import("onnxruntime-web/wasm");
+  ort.env.wasm.numThreads = 1;
+  const model = (n: string) => fs.readFileSync(path.join(akar, "model-ocr", `paddle-v1-${n}`));
+  return {
+    ort,
+    deteksi: await bukaModel(ort, model("deteksi.onnx")),
+    baca: await bukaModel(ort, model("baca.onnx")),
+    huruf: JSON.parse(model("huruf.json").toString("utf8")),
+  };
+}
+
 async function main() {
   const akar = process.cwd();
   const dir = path.join(akar, "public/latihan-ocr");
@@ -132,17 +134,21 @@ async function main() {
   const mulai = Number(process.argv[3] || 0);
   const bersih = process.argv[4] === "bersih";
   const langkah = Math.max(1, Math.floor((daftar.length - mulai) / jumlah));
-  const contoh = daftar.slice(mulai).filter((_, i) => i % langkah === 0).slice(0, jumlah);
+  const semuaContoh = daftar.slice(mulai).filter((_, i) => i % langkah === 0).slice(0, jumlah);
   const acuanTanggal = new Map<string, string>();
   try {
     for (const x of JSON.parse(fs.readFileSync(path.join(dir, "ringkasan_uji_250.json"), "utf8")))
-      if (x?.parsed?.tanggal) acuanTanggal.set(x.berkas, x.parsed.tanggal);
+      // 2026-11-01 adalah tanggal pengisi untuk bukti yang tanggalnya tidak terbaca saat acuan dibuat, jadi dilewati.
+      if (x?.parsed?.tanggal && x.parsed.tanggal !== "2026-11-01") acuanTanggal.set(x.berkas, x.parsed.tanggal);
   } catch {}
 
   const BAHASA = process.env.OCR_BAHASA || "ind+eng";
   const TINGGI = Number(process.env.OCR_TINGGI || 32);
   const MAKS = Number(process.env.OCR_MAKS || 2200);
+  // Lewati mesin cadangan (Tesseract) supaya uji lebih cepat, atau uji sebagian foto saja: OCR_BAGIAN=1/3
   const LEWATI_LAMA = process.env.OCR_LEWATI_LAMA === "1";
+  const [bagian, dari] = (process.env.OCR_BAGIAN || "1/1").split("/").map(Number);
+  const contoh = semuaContoh.filter((_, i) => i % dari === bagian - 1);
   const worker = await createWorker(BAHASA, 1, { langPath: akar, gzip: false, cachePath: "/tmp/tess-cache" } as any);
   if (process.env.OCR_TANPA_INVERT === "1") await worker.setParameters({ tessedit_do_invert: "0" } as any);
   const baca = async (png: Buffer): Promise<BacaanOcr> => {
@@ -151,10 +157,17 @@ async function main() {
     return { data: dataOcr, hasil: uraiStrukturOcrTransaksi(dataOcr) };
   };
 
+  const paddle = await muatPaddle(akar);
+  const bacaPaddle = async (abu: CitraAbu, sisi: number): Promise<BacaanOcr> => {
+    const data = await bacaDenganPaddle(paddle, abu, sisi);
+    return { data, hasil: uraiStrukturOcrTransaksi(data) };
+  };
+
   const hasil: any[] = [];
   const tally = { lama: 0, baru: 0, lamaTgl: 0, baruTgl: 0, nTgl: 0, bacaanKedua: 0 };
   const t0 = Date.now();
   let waktuBaru = 0;
+  let waktuLama = 0;
   for (const [i, item] of contoh.entries()) {
     const target = parseInt(item.nominalTeks.replace(/[^0-9]/g, ""), 10);
     const foto = bersih
@@ -163,18 +176,26 @@ async function main() {
     const cocok = (h: any) =>
       h?.jumlah === target || h?.rincianTransfer?.nilaiTransfer === target || h?.rincianTransfer?.totalDebit === target;
 
-    const lama = LEWATI_LAMA ? ({ hasil: { jumlah: null }, data: {} } as any) : await baca(await praProsesLama(foto));
     const rgba = await keRgba(foto);
-    const tBaru = Date.now();
+    const tOlah = Date.now();
     const olah = olahCitraOcr(rgbaKeAbu(rgba.data, rgba.width, rgba.height), MAKS, TINGGI);
-    const pertama = await baca(await citraKePng(olah.abu));
-    let pilih = pertama;
-    if (perluBacaanKedua(pertama)) {
-      tally.bacaanKedua++;
-      const kedua = await baca(await citraKePng(olah.biner()));
-      pilih = pilihBacaanTerbaik([pertama, kedua]);
+    const msOlah = Date.now() - tOlah;
+
+    // Lama: Tesseract dengan bacaan kedua hitam-putih. Baru: PaddleOCR satu utas dengan bacaan kedua yang lebih teliti.
+    let lama = { hasil: { jumlah: null }, data: {} } as any;
+    if (!LEWATI_LAMA) {
+      const tLama = Date.now();
+      lama = await baca(await citraKePng(olah.abu));
+      if (perluBacaanKedua(lama)) lama = pilihBacaanTerbaik([lama, await baca(await citraKePng(olah.biner()))]);
+      waktuLama += msOlah + Date.now() - tLama;
     }
-    waktuBaru += Date.now() - tBaru;
+    const tBaru = Date.now();
+    let pilih = await bacaPaddle(olah.abu, SISI_DETEKSI);
+    if (perluBacaanKedua(pilih)) {
+      tally.bacaanKedua++;
+      pilih = pilihBacaanTerbaik([pilih, await bacaPaddle(olah.abu, SISI_DETEKSI_TELITI)]);
+    }
+    waktuBaru += msOlah + Date.now() - tBaru;
     const okLama = cocok(lama.hasil);
     const okBaru = cocok(pilih.hasil);
     if (okLama) tally.lama++;
@@ -191,6 +212,9 @@ async function main() {
       target,
       lama: lama.hasil.jumlah ?? null,
       baru: pilih.hasil.jumlah ?? null,
+      acuanTanggal: acuan ?? null,
+      tanggalLama: lama.hasil.tanggal ?? null,
+      tanggalBaru: pilih.hasil.tanggal ?? null,
       okLama,
       okBaru,
       kemiringan: olah.kemiringan,
@@ -212,6 +236,7 @@ async function main() {
     tanggalLama: persen(tally.lamaTgl, tally.nTgl),
     tanggalBaru: persen(tally.baruTgl, tally.nTgl),
     bacaanKedua: tally.bacaanKedua,
+    msPerFotoLama: Math.round(waktuLama / n),
     msPerFotoBaru: Math.round(waktuBaru / n),
     bahasa: BAHASA,
     tinggiHuruf: TINGGI,
@@ -219,6 +244,10 @@ async function main() {
     detik: Math.round((Date.now() - t0) / 1000),
   };
   console.log(JSON.stringify(ringkas, null, 2));
+  if (dari > 1) {
+    fs.writeFileSync(`/tmp/uji_foto_hp_${bagian}.json`, JSON.stringify({ ringkas, hasil }, null, 2));
+    return;
+  }
   fs.writeFileSync(path.join(dir, bersih ? "ringkasan_uji_bersih.json" : "ringkasan_uji_foto_hp.json"), JSON.stringify({ ringkas, hasil }, null, 2));
 }
 
