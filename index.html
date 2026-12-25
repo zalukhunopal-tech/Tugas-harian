@@ -68,20 +68,14 @@
     </div>
   </div>
   <script>
-    // Tokoh dan fase wajah pilihan terakhir; nama berkasnya sama dengan LARI di src/components/Cuan.tsx.
+    // Tokoh pilihan terakhir; nama berkasnya sama dengan LARI di src/components/Cuan.tsx.
     try {
       const cewek = JSON.parse(localStorage.getItem("keuangan-preferensi-aplikasi") || "{}").tokohCuan === "cewek";
-      const fase = localStorage.getItem("keuangan-fase-cuan") || "2";
-      const lari = document.querySelector(".layar-pembuka__lari");
       if (cewek) {
+        const lari = document.querySelector(".layar-pembuka__lari");
         document.querySelector(".layar-pembuka__banner").src = "/cuan/banner-cewek.webp";
         lari.firstChild.src = "/cuan/lari-cewek.webp";
         lari.style.cssText = "--n:12;width:69px";
-      }
-      if (/^[1-4]$/.test(fase) && fase !== (cewek ? "2" : "1")) {
-        const wajah = lari.firstChild.cloneNode();
-        wajah.src = `/cuan/lari-${cewek ? "cewek" : "jenggot"}-${fase}.webp`;
-        lari.append(wajah);
       }
     } catch (e) {}
   </script>

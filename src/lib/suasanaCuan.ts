@@ -3,26 +3,6 @@ import type { BahasaId } from "./preferensiAplikasi";
 
 export type SuasanaCuan = "senang" | "cemas" | "tidur";
 
-/**
- * Fase wajah Cuan: 1 paling muda dan bersih, 4 paling brewokan (cewek: berkerut dan beruban).
- * Fase 1 dan 2 selalu berpasangan dengan gerak gembira, fase 3 dan 4 dengan gerak cemas.
- */
-export type FaseCuan = 1 | 2 | 3 | 4;
-
-/** Sisa uang bulan ini yang membuat wajah Cuan kembali muda, dibanding uang masuk. */
-const SISA_SEHAT = 0.3;
-/** Uang keluar sebesar ini dibanding uang masuk membuat Cuan brewokan penuh. */
-const TEKOR_BERAT = 1.25;
-
-export function faseKeuangan(k: Pick<KeadaanKeuangan, "keluarHariIni" | "anggaran" | "masukBulanIni" | "keluarBulanIni">): FaseCuan {
-  const lebih = k.anggaran > 0 && k.keluarHariIni > k.anggaran;
-  const tekor = k.keluarBulanIni > k.masukBulanIni;
-  // Sebelum ada uang masuk bulan ini, besarnya tekor belum bisa dinilai.
-  if (tekor && (lebih || (k.masukBulanIni > 0 && k.keluarBulanIni >= k.masukBulanIni * TEKOR_BERAT))) return 4;
-  if (tekor || lebih) return 3;
-  return k.masukBulanIni > 0 && k.masukBulanIni - k.keluarBulanIni >= k.masukBulanIni * SISA_SEHAT ? 1 : 2;
-}
-
 export interface KeadaanKeuangan {
   jam: number;
   jumlahCatatanHariIni: number;
@@ -35,7 +15,7 @@ export interface KeadaanKeuangan {
   bahasa: BahasaId;
 }
 
-export function bacaSuasanaCuan(k: KeadaanKeuangan): { suasana: SuasanaCuan; fase: FaseCuan; kalimat: string[] } {
+export function bacaSuasanaCuan(k: KeadaanKeuangan): { suasana: SuasanaCuan; kalimat: string[] } {
   const en = k.bahasa === "en";
   const lebih = k.anggaran > 0 && k.keluarHariIni > k.anggaran;
   const tekor = k.keluarBulanIni > k.masukBulanIni && k.keluarBulanIni > 0;
@@ -72,5 +52,5 @@ export function bacaSuasanaCuan(k: KeadaanKeuangan): { suasana: SuasanaCuan; fas
   }
   kalimat.push(en ? "Small savings grow. Keep going!" : "Sedikit demi sedikit, lama-lama jadi bukit!");
 
-  return { suasana: lebih || tekor ? "cemas" : malam ? "tidur" : "senang", fase: faseKeuangan(k), kalimat };
+  return { suasana: lebih || tekor ? "cemas" : malam ? "tidur" : "senang", kalimat };
 }

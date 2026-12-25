@@ -19,12 +19,11 @@ import gerakBangkit from "../assets/cuan/gerak/bangkit.webp";
 import gerakSiram from "../assets/cuan/gerak/siram.webp";
 import gerakIntip from "../assets/cuan/gerak/intip.webp";
 import { lamaLangkah, lukisBingkai, muatLembar, putarBingkai, urut, type Bidang, type Langkah, type LembarBingkai, type Pemutaran } from "../lib/bingkaiCuan";
-import { LETAK_JENGGOT, LETAK_WAJAH_CEWEK } from "../lib/letakWajahCuan";
 import { gerakDikurangi } from "../lib/perayaan";
 import { muatPreferensiAplikasi, type TokohCuan } from "../lib/preferensiAplikasi";
-import type { FaseCuan, SuasanaCuan } from "../lib/suasanaCuan";
+import type { SuasanaCuan } from "../lib/suasanaCuan";
 import { bunyikanCuan, type BunyiCuan } from "../lib/suaraCuan";
-import { useTampilanCuan } from "../lib/tampilanCuan";
+import { useTokohCuan } from "../lib/tampilanCuan";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 /**
@@ -209,17 +208,8 @@ const POSE_PANGGUNG: Record<TokohCuan, { bagus: string[]; buruk: string[]; malam
 const PANGGUNG = { l: 400, t: 516 };
 const tempat = (g: Gerak): Bidang => ({ ...PANGGUNG, x: g.kiri, y: PANGGUNG.t - g.t - (g.bawah ?? 0) });
 
-const LEMBAR_JENGGOT = import.meta.glob<string>("../assets/cuan/jenggot/*.webp", { eager: true, query: "?url", import: "default" });
-/** Menambahkan wajah sesuai fase. Fase tanpa lapisan (cowok 1, cewek 2) memakai wajah asli gambarnya. */
-function denganWajah<T extends LembarBingkai>(lembar: T, nama: string, tokoh: TokohCuan, fase: FaseCuan): T {
-  const cewek = tokoh === "cewek";
-  const src = cewek ? LEMBAR_CEWEK[`../assets/cuan/cewek/${nama}-${fase}.webp`] : LEMBAR_JENGGOT[`../assets/cuan/jenggot/${nama}-${fase}.webp`];
-  const letak = (cewek ? LETAK_WAJAH_CEWEK : LETAK_JENGGOT)[nama];
-  return src && letak ? { ...lembar, wajah: { src, ...letak } } : lembar;
-}
-function gerakTokoh(pose: string, tokoh: TokohCuan, fase: FaseCuan): Gerak {
-  const nama = tokoh === "cewek" ? PADANAN_CEWEK[pose as PoseCuan] ?? pose : pose;
-  return denganWajah<Gerak>(tokoh === "cewek" ? GERAK_CEWEK[nama] : GERAK[nama as PoseCuan], nama, tokoh, fase);
+function gerakTokoh(pose: string, tokoh: TokohCuan): Gerak {
+  return tokoh === "cewek" ? GERAK_CEWEK[PADANAN_CEWEK[pose as PoseCuan] ?? pose] : GERAK[pose as PoseCuan];
 }
 
 /** Gerakan penghubung antar pose: tujuh bingkai yang mengubah akhir satu pose menjadi awal pose berikutnya. */
@@ -233,22 +223,22 @@ const ANTAR_CEWEK: Record<string, Omit<Gerak, "src" | "langkah">> = {
 interface Penghubung extends LembarBingkai {
   bidang: Bidang;
 }
-function antar(dari: string, ke: string, tokoh: TokohCuan, fase: FaseCuan): Penghubung | undefined {
+function antar(dari: string, ke: string, tokoh: TokohCuan): Penghubung | undefined {
   const nama = `${dari}-${ke}`;
   if (tokoh === "cewek") {
     const letak = ANTAR_CEWEK[nama];
     if (!letak) return undefined;
     const lembar: Gerak = { ...letak, src: LEMBAR_CEWEK[`../assets/cuan/cewek/${nama}.webp`], langkah: LANGKAH_ANTAR };
-    return denganWajah({ ...lembar, bidang: tempat(lembar) }, nama, tokoh, fase);
+    return { ...lembar, bidang: tempat(lembar) };
   }
   const src = LEMBAR_ANTAR[`../assets/cuan/antar/${nama}.webp`];
-  return src ? denganWajah({ src, ...PANGGUNG, kolom: 7, bidang: { ...PANGGUNG, x: 0, y: 0 } }, nama, tokoh, fase) : undefined;
+  return src ? { src, ...PANGGUNG, kolom: 7, bidang: { ...PANGGUNG, x: 0, y: 0 } } : undefined;
 }
 
 /** Pose yang geraknya singkat diulang sampai sekurang-kurangnya selama ini sebelum berganti. */
 const LAMA_POSE_MIN_MS = 2600;
 
-const siapkan = (lembar?: LembarBingkai) => lembar && void muatLembar(lembar).catch(() => undefined);
+const siapkan = (lembar?: LembarBingkai) => lembar && void muatLembar(lembar.src).catch(() => undefined);
 
 /**
  * Cuan bergerak dan berubah dari satu pose ke pose berikutnya tanpa terputus. Dengan `bersuara`, setiap pose berbunyi pada
@@ -261,9 +251,9 @@ export const CuanBergerak: React.FC<{ daftar: readonly string[]; loncati?: numbe
   const terlihat = useRef(true);
   /** Banyaknya pose yang masih boleh berbunyi. */
   const jatahBunyi = useRef(0);
-  const { tokoh, fase } = useTampilanCuan();
+  const tokoh = useTokohCuan();
   const kunci = daftar.join();
-  const satu: Gerak | null = daftar.length === 1 ? gerakTokoh(daftar[0], tokoh, fase) : null;
+  const satu: Gerak | null = daftar.length === 1 ? gerakTokoh(daftar[0], tokoh) : null;
   const ukuran = satu ?? PANGGUNG;
 
   useEffect(() => {
@@ -280,9 +270,9 @@ export const CuanBergerak: React.FC<{ daftar: readonly string[]; loncati?: numbe
     let batal = false;
     jatahBunyi.current = daftar.length;
     if (gerakDikurangi()) {
-      const pose = gerakTokoh(daftar[0], tokoh, fase);
+      const pose = gerakTokoh(daftar[0], tokoh);
       wadah.dataset.pose = daftar[0];
-      muatLembar(pose).then(
+      muatLembar(pose.src).then(
         (gambar) => !batal && lukisBingkai(k, gambar, pose, pose.diam ?? 0, satu ? undefined : tempat(pose)),
         () => undefined
       );
@@ -297,11 +287,11 @@ export const CuanBergerak: React.FC<{ daftar: readonly string[]; loncati?: numbe
       if (batal) return;
       const nama = daftar[ke % daftar.length];
       const berikut = daftar[(ke + 1) % daftar.length];
-      const pose = gerakTokoh(nama, tokoh, fase);
-      const sambungan = antar(nama, berikut, tokoh, fase);
+      const pose = gerakTokoh(nama, tokoh);
+      const sambungan = antar(nama, berikut, tokoh);
       if (!satu) {
         siapkan(sambungan);
-        siapkan(gerakTokoh(berikut, tokoh, fase));
+        siapkan(gerakTokoh(berikut, tokoh));
       }
       wadah.dataset.pose = nama;
       if (masuk)
@@ -331,7 +321,7 @@ export const CuanBergerak: React.FC<{ daftar: readonly string[]; loncati?: numbe
       batal = true;
       kini.current?.henti();
     };
-  }, [kunci, bersuara, tokoh, fase]);
+  }, [kunci, bersuara, tokoh]);
 
   // Diketuk: pose yang sedang berjalan dituntaskan cepat, lalu berubah ke pose berikutnya.
   useEffect(() => {
@@ -368,11 +358,11 @@ export const CuanMengintip: React.FC<{ adegan: AdeganIntip; onSelesai: () => voi
   const kanvas = useRef<HTMLCanvasElement>(null);
   const selesai = useRef(onSelesai);
   selesai.current = onSelesai;
-  const { tokoh, fase } = useTampilanCuan();
+  const tokoh = useTokohCuan();
   useEffect(() => {
     if (!kanvas.current) return;
     const saatOke = MASUK_INTIP.length + 9;
-    const pemutaran = putarBingkai(kanvas.current, denganWajah(INTIP[tokoh], "intip", tokoh, fase), ADEGAN_INTIP[adegan], {
+    const pemutaran = putarBingkai(kanvas.current, INTIP[tokoh], ADEGAN_INTIP[adegan], {
       putaran: 1,
       padaLangkah: (i) => {
         if (i === 1) bunyikanCuan("muncul");
@@ -381,20 +371,20 @@ export const CuanMengintip: React.FC<{ adegan: AdeganIntip; onSelesai: () => voi
       selesai: () => selesai.current(),
     });
     return pemutaran.henti;
-  }, [adegan, tokoh, fase]);
+  }, [adegan, tokoh]);
   return <canvas ref={kanvas} className="cb-kanvas" width={INTIP[tokoh].l} height={INTIP[tokoh].t} />;
 };
 
 /** Ketukan: Cuan melompat gembira sekali. */
 function useLompat(): [boolean, () => void] {
-  const { tokoh, fase } = useTampilanCuan();
-  const gerak = gerakTokoh("lompat", tokoh, fase);
+  const tokoh = useTokohCuan();
+  const gerak = gerakTokoh("lompat", tokoh);
   const [lompat, setLompat] = useState(false);
   const pewaktu = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!gerakDikurangi()) siapkan(gerak);
     return () => window.clearTimeout(pewaktu.current);
-  }, [tokoh, fase]);
+  }, [tokoh]);
   const mulai = () => {
     mainkanUmpanBalik("ketuk");
     if (gerakDikurangi()) return;
@@ -406,23 +396,21 @@ function useLompat(): [boolean, () => void] {
 }
 
 /**
- * Cuan berlari mengejar koin. Lembarnya di public/cuan karena dipakai juga oleh layar pembuka (index.html), jadi nama berkas,
- * banyak bingkai, dan aturan fasenya harus sama di kedua tempat.
+ * Cuan berlari mengejar koin. Lembarnya di public/cuan karena dipakai juga oleh layar pembuka (index.html), jadi nama berkas
+ * dan banyak bingkainya harus sama di kedua tempat.
  */
-const LARI: Record<TokohCuan, { berkas: string; wajah: string; bingkai: number; l: number; t: number }> = {
-  cowok: { berkas: "lari", wajah: "lari-jenggot", bingkai: 15, l: 308, t: 380 },
-  cewek: { berkas: "lari-cewek", wajah: "lari-cewek", bingkai: 12, l: 284, t: 380 },
+const LARI: Record<TokohCuan, { berkas: string; bingkai: number; l: number; t: number }> = {
+  cowok: { berkas: "lari", bingkai: 15, l: 308, t: 380 },
+  cewek: { berkas: "lari-cewek", bingkai: 12, l: 284, t: 380 },
 };
 export const CuanLari: React.FC = () => {
-  const { tokoh, fase } = useTampilanCuan();
-  const { berkas, wajah, bingkai, l, t } = LARI[tokoh];
-  const polos = fase === (tokoh === "cewek" ? 2 : 1);
+  const tokoh = useTokohCuan();
+  const { berkas, bingkai, l, t } = LARI[tokoh];
   const gaya = { "--cl-bingkai": bingkai, aspectRatio: `${l} / ${t}` } as React.CSSProperties;
   return (
     <span className="cl" aria-hidden="true" style={gaya}>
       <span className="cl-lembar" key={tokoh}>
         <img src={`${import.meta.env.BASE_URL}cuan/${berkas}.webp`} width={l * bingkai} height={t} alt="" draggable={false} />
-        {!polos && <img src={`${import.meta.env.BASE_URL}cuan/${wajah}-${fase}.webp`} width={l * bingkai} height={t} alt="" draggable={false} />}
       </span>
     </span>
   );
@@ -464,7 +452,7 @@ const Balon: React.FC<{ teks: string }> = ({ teks }) => (
 /** Panggung di atas Riwayat: Cuan berganti kegiatan sesuai keadaan uang sambil mengabarkannya. Ketuk untuk kabar berikutnya. */
 export const PanggungCuan: React.FC<{ suasana: SuasanaCuan; kalimat: string[] }> = ({ suasana, kalimat }) => {
   const [urutan, setUrutan] = useState(0);
-  const pose = POSE_PANGGUNG[useTampilanCuan().tokoh];
+  const pose = POSE_PANGGUNG[useTokohCuan()];
   const isi = kalimat[urutan % kalimat.length];
   // Kabar terpenting selalu tampil lagi saat keadaannya berubah.
   useEffect(() => setUrutan(0), [kalimat[0]]);
@@ -520,7 +508,7 @@ export const HalamanCuan: React.FC = () => {
 
 /** Kebun aset: Cuan menyiram pohon koin. Bila sudah ada aset, pohonnya tumbuh dan berbuah koin. */
 export const KebunAset: React.FC<{ jumlahAset: number }> = ({ jumlahAset }) => {
-  const { tokoh } = useTampilanCuan();
+  const tokoh = useTokohCuan();
   const en = muatPreferensiAplikasi().bahasa === "en";
   const teks =
     jumlahAset === 0
@@ -571,9 +559,8 @@ export const PelariTarget: React.FC<{ persen: number; tercapai: boolean }> = ({ 
 
 /** Gambar kecil untuk daftar yang masih kosong. */
 export const CuanKosong: React.FC = () => {
-  const { tokoh, fase } = useTampilanCuan();
-  // Goyang dan mengejar koin hanya digambar untuk fase yang baik.
-  const daftar = fase > 2 ? ["jempol"] : tokoh === "cewek" ? ["tepuk", "kepal", "jempol"] : ["joget", "jempol", "koin"];
+  const tokoh = useTokohCuan();
+  const daftar = tokoh === "cewek" ? ["tepuk", "kepal", "jempol"] : ["joget", "jempol", "koin"];
   return (
     <div className="cuan-kosong" aria-hidden="true">
       <CuanBergerak daftar={daftar} />
