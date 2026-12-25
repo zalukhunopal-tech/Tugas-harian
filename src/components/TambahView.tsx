@@ -1275,7 +1275,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
       <div className="field f-uraian">
         <label htmlFor="deskripsi">Uraian</label>
         <IsianSaran
-          kolom={`uraian|${dana}`}
+          kolom={`${modeTransaksi === "pengeluaran" ? "uraianKeluar" : "uraian"}|${dana}`}
           id="deskripsi"
           placeholder={
             modeTransaksi === "pindah_dana"

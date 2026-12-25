@@ -62,13 +62,20 @@ const otomatis = buatSumberSaran({
 assert.deepEqual(otomatis("uraian|Dana Pribadi"), ["Makan siang"]);
 assert.deepEqual(otomatis("catatan|Dana Pribadi"), []);
 
-// Nama utang piutang ikut disarankan di Sumber / Tujuan dan sebaliknya
+// Nama utang disarankan di Uraian pengeluaran (di situ pembayarannya dikenali), bukan di Sumber / Tujuan
 const utang: ItemHutangPiutang = {
   id: "u1", jenis: "utang", namaOrang: "Kartu Kredit Contoh", jumlah: 1, jatuhTempo: "2026-12-31", cicilan: [], dibuat: "2026-12-01T00:00:00Z",
 };
-const silang = buatSumberSaran({ transaksi: [trx({ kaitan: "Toko Contoh" })], utangPiutang: [utang] });
-assert.equal(cariSaran("kartu", silang("kaitan|Dana Pribadi")), "Kartu Kredit Contoh");
-assert.deepEqual(silang("kaitan|Dana Kegiatan"), []);
+const silang = buatSumberSaran({
+  transaksi: [trx({ kaitan: "Toko Contoh" }), ...[1, 2, 3].map(() => trx({ deskripsi: "Kartu Kredit Contoh Desember" }))],
+  utangPiutang: [utang, { ...utang, id: "u2", jenis: "piutang", namaOrang: "Teman Contoh" }],
+});
+const keluar = silang("uraianKeluar|Dana Pribadi");
+assert.equal(cariSaran("kartu", keluar), "Kartu Kredit Contoh", "nama utang didahulukan dari uraian yang mirip");
+assert.equal(cariSaran("kartu kredit contoh", keluar), null, "nama yang sudah lengkap tidak ditambahi");
+assert.equal(cariSaran("teman", keluar), null, "piutang bukan pengeluaran");
+assert.equal(cariSaran("kartu", silang("kaitan|Dana Pribadi")), null);
+assert.deepEqual(silang("uraianKeluar|Dana Kegiatan"), []);
 assert.equal(cariSaran("tok", silang("namaUtang")), "Toko Contoh");
 
 console.log("uji_saran_isian: semua lolos");

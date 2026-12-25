@@ -332,7 +332,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             <div className="form-group" style={{ marginBottom: "12px" }}>
               <label htmlFor="modal-nama">Nama Transaksi Rutin</label>
               <IsianSaran
-                kolom={`uraian|${dana}`}
+                kolom={`${jenis === "pengeluaran" ? "uraianKeluar" : "uraian"}|${dana}`}
                 id="modal-nama"
                 placeholder="Contoh: Sewa Rumah, Gaji Pokok, Listrik PLN"
                 required

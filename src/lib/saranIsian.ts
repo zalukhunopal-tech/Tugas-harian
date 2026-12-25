@@ -19,6 +19,8 @@ import type {
 export type KolomTransaksi = "uraian" | "kaitan" | "catatan" | "talangan";
 export type KolomSaran =
   | `${KolomTransaksi}|${NamaDana}`
+  /** Uraian pengeluaran: nama utang lebih dulu, lalu riwayat uraian. */
+  | `uraianKeluar|${NamaDana}`
   | "cariTransaksi"
   | "penyedia"
   | "satuan"
@@ -148,8 +150,8 @@ function kumpulkan(d: DataSaran): Map<KolomSaran, string[]> {
     catat("namaUtang", u.namaOrang, w);
     catat("cariUtang", u.namaOrang, w);
     catat("catatanUtang", u.catatan, w);
-    // Nama yang persis sama memudahkan mencocokkan pembayaran dengan utang piutangnya.
-    catat(`kaitan|${u.dana ?? "Dana Pribadi"}`, u.namaOrang, w);
+    // Pembayaran dikenali dari uraian pengeluaran yang sama dengan nama utangnya, jadi namanya disarankan di Uraian.
+    if (u.jenis === "utang") catat(`uraianKeluar|${u.dana ?? "Dana Pribadi"}`, u.namaOrang, w);
     for (const c of u.cicilan ?? []) catat("catatanCicilan", c.catatan, c.tanggal);
   }
   for (const t of d.transaksi) {
@@ -173,7 +175,11 @@ function kumpulkan(d: DataSaran): Map<KolomSaran, string[]> {
     catat("penandatangan", k.penandatangan?.disetujuiOleh, k.tanggalMulai);
   }
 
-  return new Map([...wadah].map(([kolom, p]) => [kolom, p.daftar()]));
+  const hasil = new Map([...wadah].map(([kolom, p]) => [kolom, p.daftar()]));
+  for (const dana of ["Dana Pribadi", "Dana Kegiatan"] as const) {
+    hasil.set(`uraianKeluar|${dana}`, [...(hasil.get(`uraianKeluar|${dana}`) ?? []), ...(hasil.get(`uraian|${dana}`) ?? [])]);
+  }
+  return hasil;
 }
 
 /** Dihitung sekali, baru saat isian pertama membutuhkannya. */
@@ -182,10 +188,14 @@ export function buatSumberSaran(data: DataSaran): SumberSaran {
   return (kolom) => (hasil ??= kumpulkan(data)).get(kolom) ?? [];
 }
 
-/** Isian pertama yang berawalan sama dengan ketikan (besar kecil huruf diabaikan) dan lebih panjang; null bila tidak ada. */
+/**
+ * Isian pertama yang berawalan sama dengan ketikan (besar kecil huruf diabaikan) dan lebih panjang; null bila tidak ada.
+ * Ketikan yang sudah persis sama dengan salah satu isian dianggap selesai, supaya Enter tidak menambahinya.
+ */
 export function cariSaran(ketikan: string, daftar: readonly string[], maksPanjang = Infinity): string | null {
   if (!ketikan.trim()) return null;
   const kunci = ketikan.toLowerCase();
+  if (daftar.some((s) => s.toLowerCase() === kunci)) return null;
   return (
     daftar.find((s) => s.length > ketikan.length && s.length <= maksPanjang && s.slice(0, ketikan.length).toLowerCase() === kunci) ??
     null
