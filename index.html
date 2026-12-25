@@ -68,14 +68,16 @@
     </div>
   </div>
   <script>
-    // Tokoh pilihan terakhir; nama berkasnya sama dengan LARI di src/components/Cuan.tsx.
+    // Tokoh pilihan terakhir dan dandanan Agustus; aturannya sama dengan LARI di src/components/Cuan.tsx dan src/lib/agustus.ts.
     try {
       const cewek = JSON.parse(localStorage.getItem("keuangan-preferensi-aplikasi") || "{}").tokohCuan === "cewek";
-      if (cewek) {
+      const agustus = new Date().getMonth() === 7 || localStorage.getItem("keuangan-uji-agustus") === "1";
+      if (cewek || agustus) {
+        const akhiran = (cewek ? "-cewek" : "") + (agustus ? "-agustus" : "") + ".webp";
         const lari = document.querySelector(".layar-pembuka__lari");
-        document.querySelector(".layar-pembuka__banner").src = "/cuan/banner-cewek.webp";
-        lari.firstChild.src = "/cuan/lari-cewek.webp";
-        lari.style.cssText = "--n:12;width:69px";
+        document.querySelector(".layar-pembuka__banner").src = "/cuan/banner" + akhiran;
+        lari.firstChild.src = "/cuan/lari" + akhiran;
+        if (cewek) lari.style.cssText = "--n:12;width:69px";
       }
     } catch (e) {}
   </script>

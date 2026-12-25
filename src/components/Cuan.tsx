@@ -18,6 +18,7 @@ import gerakTulis from "../assets/cuan/gerak/tulis.webp";
 import gerakBangkit from "../assets/cuan/gerak/bangkit.webp";
 import gerakSiram from "../assets/cuan/gerak/siram.webp";
 import gerakIntip from "../assets/cuan/gerak/intip.webp";
+import { berkasMusim, hiasanAgustus } from "../lib/agustus";
 import { lamaLangkah, lukisBingkai, muatLembar, putarBingkai, urut, type Bidang, type Langkah, type LembarBingkai, type Pemutaran } from "../lib/bingkaiCuan";
 import { gerakDikurangi } from "../lib/perayaan";
 import { muatPreferensiAplikasi, type TokohCuan } from "../lib/preferensiAplikasi";
@@ -209,7 +210,9 @@ const PANGGUNG = { l: 400, t: 516 };
 const tempat = (g: Gerak): Bidang => ({ ...PANGGUNG, x: g.kiri, y: PANGGUNG.t - g.t - (g.bawah ?? 0) });
 
 function gerakTokoh(pose: string, tokoh: TokohCuan): Gerak {
-  return tokoh === "cewek" ? GERAK_CEWEK[PADANAN_CEWEK[pose as PoseCuan] ?? pose] : GERAK[pose as PoseCuan];
+  const nama = tokoh === "cewek" ? PADANAN_CEWEK[pose as PoseCuan] ?? pose : pose;
+  const gerak: Gerak = tokoh === "cewek" ? GERAK_CEWEK[nama] : GERAK[nama as PoseCuan];
+  return { ...gerak, hiasan: hiasanAgustus(`${tokoh}-${nama}`) };
 }
 
 /** Gerakan penghubung antar pose: tujuh bingkai yang mengubah akhir satu pose menjadi awal pose berikutnya. */
@@ -225,20 +228,21 @@ interface Penghubung extends LembarBingkai {
 }
 function antar(dari: string, ke: string, tokoh: TokohCuan): Penghubung | undefined {
   const nama = `${dari}-${ke}`;
+  const hiasan = hiasanAgustus(`${tokoh}-${nama}`);
   if (tokoh === "cewek") {
     const letak = ANTAR_CEWEK[nama];
     if (!letak) return undefined;
-    const lembar: Gerak = { ...letak, src: LEMBAR_CEWEK[`../assets/cuan/cewek/${nama}.webp`], langkah: LANGKAH_ANTAR };
+    const lembar: Gerak = { ...letak, src: LEMBAR_CEWEK[`../assets/cuan/cewek/${nama}.webp`], langkah: LANGKAH_ANTAR, hiasan };
     return { ...lembar, bidang: tempat(lembar) };
   }
   const src = LEMBAR_ANTAR[`../assets/cuan/antar/${nama}.webp`];
-  return src ? { src, ...PANGGUNG, kolom: 7, bidang: { ...PANGGUNG, x: 0, y: 0 } } : undefined;
+  return src ? { src, hiasan, ...PANGGUNG, kolom: 7, bidang: { ...PANGGUNG, x: 0, y: 0 } } : undefined;
 }
 
 /** Pose yang geraknya singkat diulang sampai sekurang-kurangnya selama ini sebelum berganti. */
 const LAMA_POSE_MIN_MS = 2600;
 
-const siapkan = (lembar?: LembarBingkai) => lembar && void muatLembar(lembar.src).catch(() => undefined);
+const siapkan = (lembar?: LembarBingkai) => lembar && void muatLembar(lembar).catch(() => undefined);
 
 /**
  * Cuan bergerak dan berubah dari satu pose ke pose berikutnya tanpa terputus. Dengan `bersuara`, setiap pose berbunyi pada
@@ -272,7 +276,7 @@ export const CuanBergerak: React.FC<{ daftar: readonly string[]; loncati?: numbe
     if (gerakDikurangi()) {
       const pose = gerakTokoh(daftar[0], tokoh);
       wadah.dataset.pose = daftar[0];
-      muatLembar(pose.src).then(
+      muatLembar(pose).then(
         (gambar) => !batal && lukisBingkai(k, gambar, pose, pose.diam ?? 0, satu ? undefined : tempat(pose)),
         () => undefined
       );
@@ -362,7 +366,7 @@ export const CuanMengintip: React.FC<{ adegan: AdeganIntip; onSelesai: () => voi
   useEffect(() => {
     if (!kanvas.current) return;
     const saatOke = MASUK_INTIP.length + 9;
-    const pemutaran = putarBingkai(kanvas.current, INTIP[tokoh], ADEGAN_INTIP[adegan], {
+    const pemutaran = putarBingkai(kanvas.current, { ...INTIP[tokoh], hiasan: hiasanAgustus(`${tokoh}-intip`) }, ADEGAN_INTIP[adegan], {
       putaran: 1,
       padaLangkah: (i) => {
         if (i === 1) bunyikanCuan("muncul");
@@ -410,7 +414,7 @@ export const CuanLari: React.FC = () => {
   return (
     <span className="cl" aria-hidden="true" style={gaya}>
       <span className="cl-lembar" key={tokoh}>
-        <img src={`${import.meta.env.BASE_URL}cuan/${berkas}.webp`} width={l * bingkai} height={t} alt="" draggable={false} />
+        <img src={`${import.meta.env.BASE_URL}cuan/${berkasMusim(berkas)}.webp`} width={l * bingkai} height={t} alt="" draggable={false} />
       </span>
     </span>
   );

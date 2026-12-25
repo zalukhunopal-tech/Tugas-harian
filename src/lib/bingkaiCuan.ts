@@ -8,6 +8,8 @@ export interface LembarBingkai {
   l: number;
   t: number;
   kolom: number;
+  /** Lembar hiasan seukuran `src` yang ditempel di atasnya. */
+  hiasan?: string;
 }
 /** Satu langkah: nomor bingkai dan lamanya tampil (milidetik). */
 export type Langkah = readonly [bingkai: number, ms: number];
@@ -20,22 +22,45 @@ export function urut(a: number, b: number, ms: number): Langkah[] {
 
 export const lamaLangkah = (langkah: readonly Langkah[]): number => langkah.reduce((n, [, ms]) => n + ms, 0);
 
-type Gambar = ImageBitmap | HTMLImageElement;
+type Gambar = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
 /** Hanya beberapa lembar terakhir yang disimpan dalam keadaan terurai, supaya memori HP tidak penuh. */
 const BATAS_LEMBAR = 6;
 const lembarSiap = new Map<string, Promise<Gambar>>();
 
-export function muatLembar(src: string): Promise<Gambar> {
-  let janji = lembarSiap.get(src);
+async function uraikan(src: string): Promise<HTMLImageElement> {
+  const gambar = new Image();
+  gambar.src = src;
+  await gambar.decode();
+  return gambar;
+}
+
+async function susunLembar(src: string, hiasan?: string): Promise<Gambar> {
+  // Hiasan yang gagal dimuat tidak menghentikan gerak; Cuan tampil seperti biasa.
+  const [gambar, atas] = await Promise.all([uraikan(src), hiasan ? uraikan(hiasan).catch(() => null) : null]);
+  if (atas) {
+    const kanvas = document.createElement("canvas");
+    kanvas.width = gambar.naturalWidth;
+    kanvas.height = gambar.naturalHeight;
+    const ctx = kanvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(gambar, 0, 0);
+      ctx.drawImage(atas, 0, 0);
+      return kanvas;
+    }
+  }
+  return typeof createImageBitmap === "function" ? createImageBitmap(gambar).catch(() => gambar) : gambar;
+}
+
+export function muatLembar({ src, hiasan }: Pick<LembarBingkai, "src" | "hiasan">): Promise<Gambar> {
+  const kunci = `${src} ${hiasan ?? ""}`;
+  let janji = lembarSiap.get(kunci);
   if (!janji) {
-    const gambar = new Image();
-    gambar.src = src;
-    janji = gambar.decode().then(() => (typeof createImageBitmap === "function" ? createImageBitmap(gambar).catch(() => gambar) : gambar));
-    janji.catch(() => lembarSiap.delete(src));
+    janji = susunLembar(src, hiasan);
+    janji.catch(() => lembarSiap.delete(kunci));
   }
   // Dipasang ulang di urutan terakhir: yang paling lama tidak dipakai dibuang lebih dulu.
-  lembarSiap.delete(src);
-  lembarSiap.set(src, janji);
+  lembarSiap.delete(kunci);
+  lembarSiap.set(kunci, janji);
   if (lembarSiap.size > BATAS_LEMBAR) lembarSiap.delete(lembarSiap.keys().next().value as string);
   return janji;
 }
@@ -85,7 +110,7 @@ export function putarBingkai(kanvas: HTMLCanvasElement, lembar: LembarBingkai, l
   let cepat = 1;
   let i = 0;
   let putaran = 0;
-  void muatLembar(lembar.src).then(
+  void muatLembar(lembar).then(
     (gambar) => {
       let jatuhTempo = performance.now();
       const maju = () => {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, LogIn } from "lucide-react";
+import { berkasMusim } from "../lib/agustus";
 import {
   AkunTitikTapak,
   URL_DAFTAR_TITIK_TAPAK,
@@ -55,7 +56,7 @@ export const LayarMasukTitikTapak: React.FC<Props> = ({ onMasuk }) => {
     <div className="layar-masuk-tt" role="dialog" aria-modal="true" aria-labelledby="judul-masuk-tt">
       <form className="layar-masuk-tt__kartu" onSubmit={kirim} noValidate>
         <img
-          src={`${import.meta.env.BASE_URL}cuan/banner.webp`}
+          src={`${import.meta.env.BASE_URL}cuan/${berkasMusim("banner")}.webp`}
           alt="Mulai cuan hari ini! Menabung &amp; Investasi Tanpa Ribet"
           width={1280}
           height={720}
