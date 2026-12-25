@@ -16,3 +16,16 @@ export const TeksLayar: React.FC<{ pc: React.ReactNode; hp: React.ReactNode }> =
 export const Nominal: React.FC<{ n: number; tanda?: "+" | "-" }> = ({ n, tanda = "" }) => (
   <TeksLayar pc={`${tanda}${formatRupiah(n)}`} hp={`${tanda}${formatAngka(n)}`} />
 );
+
+/**
+ * Nominal di kotak sempit. Di HP hurufnya mengecil bila teks melebihi `muat` karakter (mis. "-Rp 12.370.678,80"), supaya
+ * angka dan sennya tidak terpotong; di tablet/PC ukurannya tetap.
+ */
+export const NominalMuat: React.FC<{ teks: string; muat: number }> = ({ teks, muat }) =>
+  teks.length <= muat ? (
+    <>{teks}</>
+  ) : (
+    <span className="nominal-muat" style={{ "--nominal-skala": `${(muat / teks.length).toFixed(3)}em` } as React.CSSProperties}>
+      {teks}
+    </span>
+  );

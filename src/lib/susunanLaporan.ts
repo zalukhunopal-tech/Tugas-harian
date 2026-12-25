@@ -1,4 +1,5 @@
 import type { BuktiItem, DataKegiatan, DokumenPendukungItem, FotoPendukung, ProfilPelapor, Transaksi, UkuranKotakTempel } from "../types";
+import { bulatkanUang } from "./angkaIndonesia";
 import { ejaanBakuKuitansi, formatAngka, formatRupiah, hariIni, KELOMPOK_DANA_KEGIATAN, labelKategori } from "./constants";
 import { KETENTUAN_DANA_KEGIATAN } from "./ketentuanKegiatan";
 import { hitungPenyelesaian, KATEGORI_PERDIEM, RingkasanPenyelesaian, transaksiKegiatan } from "./penyelesaianDana";
@@ -387,7 +388,7 @@ function keteranganTransaksi(t: Transaksi, profil: ProfilPelapor): BarisKeterang
   if (t.kategori === "Rental Kendaraan" && d.rentalKendaraan) {
     const rk = d.rentalKendaraan;
     const persen = rk.persenGrossUpPajak ?? 2;
-    const grossUp = persen > 0 ? Math.round(t.jumlah / (1 - persen / 100)) : t.jumlah;
+    const grossUp = persen > 0 ? bulatkanUang(t.jumlah / (1 - persen / 100), t.jumlah) : t.jumlah;
     baris.push([{ teks: `Kendaraan: ${rk.jenisMerk || "Mobil/Motor"} (${rk.tahun || "-"}) · Plat: ${rk.noPolisi || "-"} · Pemilik: ${rk.namaPemilik || "-"}`, kecil: true, warna: "abu" }]);
     baris.push([{ teks: `Durasi Sewa: ${rk.jumlahHari || 1} hari (${formatTanggalIndo(rk.tanggalMulai)} s.d. ${formatTanggalIndo(rk.tanggalSelesai)}) @ ${formatRupiah(rk.tarifPerHari || 0)}/hari`, kecil: true }]);
     baris.push([
@@ -1110,7 +1111,7 @@ export function susunLaporanKegiatan(o: OpsiSusunanLaporan): SusunanLaporan {
     .map((t) => {
       const rk = t.detailKegiatan?.rentalKendaraan;
       const jumlahHari = Math.max(1, rk?.jumlahHari || 1);
-      const hargaPerHari = rk?.tarifPerHari && rk.tarifPerHari > 0 ? rk.tarifPerHari : Math.round(t.jumlah / jumlahHari);
+      const hargaPerHari = rk?.tarifPerHari && rk.tarifPerHari > 0 ? rk.tarifPerHari : bulatkanUang(t.jumlah / jumlahHari, t.jumlah);
       const tglMulaiIso = rk?.tanggalMulai || t.tanggal;
       const tglSelesaiIso = rk?.tanggalSelesai || t.tanggal;
       const tanggalMulaiIndo = formatTanggalIndo(tglMulaiIso);
@@ -1142,7 +1143,7 @@ export function susunLaporanKegiatan(o: OpsiSusunanLaporan): SusunanLaporan {
         },
         hargaPerHari,
         klausul: [
-          `Harga sewa Rp. ${formatAngka(hargaPerHari)},- perhari, harga tersebut harus dibayar tiap hari sewa oleh Pihak Kedua.`,
+          `Harga sewa Rp. ${formatAngka(hargaPerHari)}${Number.isInteger(hargaPerHari) ? ",-" : ""} perhari, harga tersebut harus dibayar tiap hari sewa oleh Pihak Kedua.`,
           "Harga sewa merupakan harga tetap yang tidak akan berubah selama perjanjian sewa ini berlangsung.",
           masaSewaTeks,
           "Bahan bakar, oli motor, dan service tiap bulannya ditanggung oleh Pihak Kedua.",

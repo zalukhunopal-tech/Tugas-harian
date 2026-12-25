@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from "react";
+import { bulatkanSen } from "../lib/angkaIndonesia";
+import { IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
 import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
@@ -41,7 +43,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
   const hitungItem = (item: ItemHutangPiutang) => {
     const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
-    const sisa = Math.max(0, item.jumlah - totalCicilan);
+    const sisa = bulatkanSen(Math.max(0, item.jumlah - totalCicilan));
     const isLunas = sisa === 0;
     const isJatuhTempo = !isLunas && item.jatuhTempo < today;
     const persen = item.jumlah > 0 ? Math.min(100, Math.round((totalCicilan / item.jumlah) * 100)) : 100;
@@ -101,7 +103,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
-    const jml = Number(formJumlah.replace(/\D/g, "")) || 0;
+    const jml = Number(formJumlah) || 0;
     if (!formNamaOrang.trim() || jml <= 0) return;
 
     if (editItem) {
@@ -144,7 +146,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
   const handleSubmitCicilan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalCicilanItem) return;
-    const jml = Number(inputCicilanJumlah.replace(/\D/g, "")) || 0;
+    const jml = Number(inputCicilanJumlah) || 0;
     if (jml <= 0) return;
 
     const cicilanBaru: CicilanItem = {
@@ -426,15 +428,12 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-jumlah-pokok">Jumlah Pokok (Rp)</label>
-                <input
+                <IsianDesimal
                   id="input-jumlah-pokok"
-                  type="text"
-                  inputMode="numeric"
+                  uang
+                  min={0.01}
                   value={formJumlah}
-                  onChange={(e) => {
-                    const angka = e.target.value.replace(/\D/g, "");
-                    setFormJumlah(angka ? Number(angka).toLocaleString("id-ID") : "");
-                  }}
+                  onChange={setFormJumlah}
                   placeholder="0"
                   required
                 />
@@ -487,15 +486,12 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
             <form onSubmit={handleSubmitCicilan} className="neo-modal-form">
               <div className="form-group">
                 <label htmlFor="input-cicilan-jumlah">Nominal Cicilan (Rp)</label>
-                <input
+                <IsianDesimal
                   id="input-cicilan-jumlah"
-                  type="text"
-                  inputMode="numeric"
+                  uang
+                  min={0.01}
                   value={inputCicilanJumlah}
-                  onChange={(e) => {
-                    const angka = e.target.value.replace(/\D/g, "");
-                    setInputCicilanJumlah(angka ? Number(angka).toLocaleString("id-ID") : "");
-                  }}
+                  onChange={setInputCicilanJumlah}
                   required
                   autoFocus
                 />

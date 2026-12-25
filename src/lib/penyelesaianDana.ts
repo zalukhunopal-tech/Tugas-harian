@@ -1,4 +1,5 @@
 import { Transaksi } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { kegiatanDariKaitan } from "./kegiatanSama";
 
 /**
@@ -173,8 +174,12 @@ export function hitungPenyelesaian(daftar: Transaksi[]): RingkasanPenyelesaian {
     }
   }
 
-  const totalDiakui = realisasiOperasional + totalPerdiem;
-  const selisih = danaAwal - totalDiakui;
+  // Dibulatkan ke sen supaya sisa pecahan biner tidak mengubah status "nihil".
+  danaAwal = bulatkanSen(danaAwal);
+  realisasiOperasional = bulatkanSen(realisasiOperasional);
+  totalPerdiem = bulatkanSen(totalPerdiem);
+  const totalDiakui = bulatkanSen(realisasiOperasional + totalPerdiem);
+  const selisih = bulatkanSen(danaAwal - totalDiakui);
   const status: StatusPenyelesaian = selisih > 0 ? "kembalikan" : selisih < 0 ? "reimbursement" : "nihil";
 
   return {

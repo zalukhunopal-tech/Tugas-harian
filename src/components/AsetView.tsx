@@ -1,4 +1,5 @@
 import { BagianLipat } from "./BagianLipat";
+import { bulatkanUang } from "../lib/angkaIndonesia";
 import React, { useEffect, useMemo, useState } from "react";
 import { IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
@@ -9,6 +10,7 @@ import {
   JENIS_ASET,
   hargaEmasEfektif,
   hargaKoin,
+  hargaTampil,
   koinDipakai,
   KOIN_DEFAULT,
   hitungAlokasiAset,
@@ -163,12 +165,12 @@ export const AsetView: React.FC<AsetViewProps> = ({
   const toggleEditorHarga = () => {
     mainkanUmpanBalik("ketuk");
     if (!editorHargaBuka) {
-      setManualEmasJual(emasAktif?.jual ? String(Math.round(emasAktif.jual)) : "");
-      setManualEmasBuyback(emasAktif?.buyback ? String(Math.round(emasAktif.buyback)) : "");
+      setManualEmasJual(emasAktif?.jual ? String(emasAktif.jual) : "");
+      setManualEmasBuyback(emasAktif?.buyback ? String(emasAktif.buyback) : "");
       const kFirst = daftarKoinPantau[0] || "bitcoin";
       setKoinManualPilih(kFirst);
       const hk = hargaKoin(harga, kFirst);
-      setManualKoinIdr(hk?.idr ? String(Math.round(hk.idr)) : "");
+      setManualKoinIdr(hk?.idr ? String(hargaTampil(hk)) : "");
     }
     setEditorHargaBuka((v) => !v);
   };
@@ -185,7 +187,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
   const simpanManualEmas = (e: React.FormEvent) => {
     e.preventDefault();
     const jual = Number(manualEmasJual) || 0;
-    const bb = Number(manualEmasBuyback) || Math.round(jual * 0.91);
+    const bb = Number(manualEmasBuyback) || bulatkanUang(jual * 0.91, jual);
     if (jual <= 0) return;
     onSimpanHargaManual?.(jual, bb);
     mainkanUmpanBalik("simpan");
@@ -510,7 +512,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                   )}
                 </div>
                 <div className="aset-ticker-harga">
-                  {hk ? formatRupiah(hk.idr) : "Belum dimuat"}
+                  {hk ? formatRupiah(hargaTampil(hk)) : "Belum dimuat"}
                 </div>
                 <div className="aset-ticker-sub">
                   {meta ? meta.nama : idKoin} · {hk?.sumber || "Pasar"}
@@ -518,7 +520,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                 {deltaIdr !== null && deltaIdr !== 0 && (
                   <div className={`aset-ticker-delta ${deltaIdr > 0 ? "untung" : "rugi"}`}>
                     {deltaIdr > 0 ? "+" : "−"}
-                    {formatRupiah(Math.abs(deltaIdr))}
+                    {formatRupiah(Math.round(Math.abs(deltaIdr)))}
                   </div>
                 )}
               </div>
@@ -672,7 +674,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                       onChange={(val) => {
                         setKoinManualPilih(val);
                         const hk = hargaKoin(harga, val);
-                        setManualKoinIdr(hk?.idr ? String(Math.round(hk.idr)) : "");
+                        setManualKoinIdr(hk?.idr ? String(hargaTampil(hk)) : "");
                       }}
                       options={daftarKoinPantau.map((id) => {
                         const meta = DAFTAR_KOIN.find((k) => k.id === id);
@@ -688,6 +690,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                     <IsianDesimal
                       id="manual-koin-idr"
                       uang
+                      maksPecahan={8}
                       min={0}
                       value={manualKoinIdr}
                       onChange={setManualKoinIdr}
@@ -906,6 +909,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                     <label htmlFor="aset-koin-beli">Harga beli per koin (Rp, opsional)</label>
                     <IsianDesimal
                       uang
+                      maksPecahan={8}
                       id="aset-koin-beli"
                       min={0}
                       placeholder="900000000"
@@ -920,14 +924,13 @@ export const AsetView: React.FC<AsetViewProps> = ({
                 <>
                   <div className="field">
                     <label htmlFor="aset-jmo-saldo">Saldo JHT di JMO (Rp)</label>
-                    <input
-                      type="number"
+                    <IsianDesimal
+                      uang
                       id="aset-jmo-saldo"
-                      min="0"
-                      step="1"
+                      min={0}
                       placeholder="12500000"
                       value={saldoJmo}
-                      onChange={(e) => setSaldoJmo(e.target.value)}
+                      onChange={setSaldoJmo}
                       required
                     />
                   </div>
@@ -942,14 +945,13 @@ export const AsetView: React.FC<AsetViewProps> = ({
                   </div>
                   <div className="field">
                     <label htmlFor="aset-jmo-gaji">Upah bulanan dasar iuran (Rp)</label>
-                    <input
-                      type="number"
+                    <IsianDesimal
+                      uang
                       id="aset-jmo-gaji"
-                      min="0"
-                      step="1"
+                      min={0}
                       placeholder="5000000"
                       value={gajiJmo}
-                      onChange={(e) => setGajiJmo(e.target.value)}
+                      onChange={setGajiJmo}
                       required
                     />
                   </div>
@@ -975,14 +977,13 @@ export const AsetView: React.FC<AsetViewProps> = ({
                   </div>
                   <div className="field">
                     <label htmlFor="aset-jmo-tambahan">Iuran tambahan per bulan (Rp, opsional)</label>
-                    <input
-                      type="number"
+                    <IsianDesimal
+                      uang
                       id="aset-jmo-tambahan"
-                      min="0"
-                      step="1"
+                      min={0}
                       placeholder="0"
                       value={iuranTambahanJmo}
-                      onChange={(e) => setIuranTambahanJmo(e.target.value)}
+                      onChange={setIuranTambahanJmo}
                     />
                   </div>
                 </>
@@ -992,14 +993,13 @@ export const AsetView: React.FC<AsetViewProps> = ({
                 <>
                   <div className="field">
                     <label htmlFor="aset-modal">Modal (Rp)</label>
-                    <input
-                      type="number"
+                    <IsianDesimal
+                      uang
                       id="aset-modal"
-                      min="0"
-                      step="1"
+                      min={0}
                       placeholder="10000000"
                       value={modalInvestasi}
-                      onChange={(e) => setModalInvestasi(e.target.value)}
+                      onChange={setModalInvestasi}
                       required
                     />
                   </div>

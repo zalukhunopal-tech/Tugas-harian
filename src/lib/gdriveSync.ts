@@ -1,4 +1,5 @@
 import { Transaksi, AsetItem, NamaDana, DataHarga, PengaturanKeuangan, LaporanKegiatanFileContent } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { adalahFileTimesheet } from "./timesheet";
 import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan, satukanItemTerhapus, muatItemTerhapus, muatUtangPiutang, muatTargetTabungan, muatTransaksiBerulang, muatPengaturan, muatAppLock, muatFotoProfil } from "./storage";
 import { gabungDaftarItem, gabungRekamTerhapus, saringTerhapus, type RekamTerhapus } from "./sinkronItem";
@@ -1694,7 +1695,7 @@ export async function kirimSemuaKeDrive(
     const trxDenganSaldo = trxDana.map((t) => {
       const masuk = t.jenis === "pemasukan" ? t.jumlah : 0;
       const keluar = t.jenis === "pengeluaran" ? t.jumlah : 0;
-      saldoKumulatif += masuk - keluar;
+      saldoKumulatif = bulatkanSen(saldoKumulatif + masuk - keluar);
       return {
         ...t,
         saldoBerjalan: saldoKumulatif,

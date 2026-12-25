@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { bulatkanSen } from "../lib/angkaIndonesia";
+import { IsianDesimal } from "./IsianAngka";
 import { Transaksi, NamaDana, AnggaranKategoriMap } from "../types";
 import { formatRupiah, formatAngka, namaBulan, namaBulanPendek, KATEGORI, labelKategori } from "../lib/constants";
 import { RingkasanTahunanView } from "./RingkasanTahunanView";
@@ -363,15 +365,14 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
           <label htmlFor="anggaran" className="budget-form-label">
             Batas per hari (Rp)
           </label>
-          <input
-            type="number"
+          <IsianDesimal
+            uang
             id="anggaran"
             className="budget-form-input"
-            min="0"
-            step="1"
+            min={0}
             placeholder="Belum diatur"
             value={inputBatas}
-            onChange={(e) => setInputBatas(e.target.value)}
+            onChange={setInputBatas}
           />
           <button type="submit" className="btn-secondary budget-form-btn">
             Atur
@@ -419,7 +420,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
 
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           {daftarKategoriPengeluaran.map((kat) => {
-            const terpakai = transaksi
+            const terpakai = bulatkanSen(transaksi
               .filter(
                 (t) =>
                   t.dana === danaAnggaran &&
@@ -427,7 +428,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                   t.kategori === kat &&
                   t.jenis === "pengeluaran"
               )
-              .reduce((sum, t) => sum + t.jumlah, 0);
+              .reduce((sum, t) => sum + t.jumlah, 0));
 
             const batas = anggaranKategori[danaAnggaran]?.[kat] || 0;
             const persen = batas > 0 ? (terpakai / batas) * 100 : 0;
@@ -561,13 +562,12 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
                     <label style={{ fontSize: "0.78rem", fontWeight: 600 }}>
                       Batas bulanan (Rp):
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
-                      placeholder="Contoh: 1500000"
+                    <IsianDesimal
+                      uang
+                      min={0}
+                      placeholder="Contoh: 1.500.000"
                       value={inputBatasKat}
-                      onChange={(e) => setInputBatasKat(e.target.value)}
+                      onChange={setInputBatasKat}
                       autoFocus
                       style={{ width: "140px", padding: "5px 8px", fontSize: "0.82rem" }}
                     />

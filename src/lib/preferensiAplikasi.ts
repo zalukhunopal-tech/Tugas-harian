@@ -1,3 +1,4 @@
+import { bulatkanSen, DESIMAL_UANG } from "./angkaIndonesia";
 /**
  * Preferensi aplikasi terpusat: Tampilan (Siang / Malam / Ikuti Sistem), Bahasa (ID / EN),
  * Kurs & Mata Uang tampilan, Gaya & Ukuran Font, Getar (Haptic), Suara interaksi,
@@ -284,9 +285,11 @@ export function formatUangPreferensi(
   }
 
   const spasi = info.kode === "IDR" || info.kode === "MYR" ? " " : "";
-  const teksAngka = (info.desimal === 0 ? Math.round(abs) : abs).toLocaleString(lokal, {
-    minimumFractionDigits: info.desimal,
-    maximumFractionDigits: info.desimal,
+  // Rupiah bulat tampil tanpa pecahan; sen hanya tampil bila memang ada.
+  const desimal = kode === "IDR" && !Number.isInteger(bulatkanSen(abs)) ? DESIMAL_UANG : info.desimal;
+  const teksAngka = (desimal === 0 ? Math.round(abs) : abs).toLocaleString(lokal, {
+    minimumFractionDigits: desimal,
+    maximumFractionDigits: desimal,
   });
   return `${tanda}${info.simbol}${spasi}${teksAngka}`;
 }

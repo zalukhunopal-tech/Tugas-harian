@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { bulatkanUang } from "../lib/angkaIndonesia";
+import { IsianDesimal } from "./IsianAngka";
 import { ItemPenyusutan } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { tanggalPendek } from "../lib/perdiemOtomatis";
@@ -76,7 +78,7 @@ export const RingkasanUmur: React.FC<{ item: ItemPenyusutan; hasil: HasilPenyusu
     </div>
     <div>
       <dt>Nilai buku saat ini</dt>
-      <dd>{formatRupiah(hasil.nilaiBuku)}</dd>
+      <dd>{formatRupiah(bulatkanUang(hasil.nilaiBuku, item.harga, item.nilaiResidu))}</dd>
     </div>
     <div>
       <dt>Sisa nilai</dt>
@@ -207,7 +209,7 @@ export const KartuUmur: React.FC<KartuUmurProps> = ({ item, onSimpan, onHapus, o
                 {LABEL_SATUAN_PEMAKAIAN[item.satuanPemakaian ?? "km"].toUpperCase()} saat ini
                 <small> (saat ganti: {Number(item.pemakaianAwal ?? 0).toLocaleString("id-ID")})</small>
               </span>
-              <input type="number" inputMode="numeric" min={item.pemakaianAwal ?? 0} value={angkaPemakaian} onChange={(e) => setAngkaPemakaian(e.target.value)} />
+              <IsianDesimal min={item.pemakaianAwal ?? 0} value={angkaPemakaian} onChange={setAngkaPemakaian} />
             </label>
             <button type="submit" className="btn-secondary">
               Perbarui
