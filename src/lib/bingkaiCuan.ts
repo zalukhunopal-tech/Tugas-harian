@@ -8,6 +8,17 @@ export interface LembarBingkai {
   l: number;
   t: number;
   kolom: number;
+  /** Lapisan wajah menurut fase keuangan; nomor bingkainya sama dengan lembar badannya. */
+  wajah?: LembarWajah;
+}
+/** Potongan wajah kecil yang dilukis di atas bingkai, mulai dari titik x,y. */
+export interface LembarWajah {
+  src: string;
+  l: number;
+  t: number;
+  kolom: number;
+  x: number;
+  y: number;
 }
 /** Satu langkah: nomor bingkai dan lamanya tampil (milidetik). */
 export type Langkah = readonly [bingkai: number, ms: number];
@@ -24,20 +35,34 @@ type Gambar = ImageBitmap | HTMLImageElement;
 /** Hanya beberapa lembar terakhir yang disimpan dalam keadaan terurai, supaya memori HP tidak penuh. */
 const BATAS_LEMBAR = 6;
 const lembarSiap = new Map<string, Promise<Gambar>>();
+const wajahSiap = new Map<string, Promise<Gambar>>();
 
-export function muatLembar(src: string): Promise<Gambar> {
-  let janji = lembarSiap.get(src);
+function muat(gudang: Map<string, Promise<Gambar>>, src: string): Promise<Gambar> {
+  let janji = gudang.get(src);
   if (!janji) {
     const gambar = new Image();
     gambar.src = src;
     janji = gambar.decode().then(() => (typeof createImageBitmap === "function" ? createImageBitmap(gambar).catch(() => gambar) : gambar));
-    janji.catch(() => lembarSiap.delete(src));
+    janji.catch(() => gudang.delete(src));
   }
   // Dipasang ulang di urutan terakhir: yang paling lama tidak dipakai dibuang lebih dulu.
-  lembarSiap.delete(src);
-  lembarSiap.set(src, janji);
-  if (lembarSiap.size > BATAS_LEMBAR) lembarSiap.delete(lembarSiap.keys().next().value as string);
+  gudang.delete(src);
+  gudang.set(src, janji);
+  if (gudang.size > BATAS_LEMBAR) gudang.delete(gudang.keys().next().value as string);
   return janji;
+}
+
+export interface GambarLembar {
+  badan: Gambar;
+  wajah?: Gambar;
+}
+/** Memuat badan beserta lapisan wajahnya. Bila wajahnya gagal dimuat, Cuan tetap tampil dengan wajah polos. */
+export async function muatLembar(lembar: LembarBingkai): Promise<GambarLembar> {
+  const [badan, wajah] = await Promise.all([
+    muat(lembarSiap, lembar.src),
+    lembar.wajah && muat(wajahSiap, lembar.wajah.src).catch(() => undefined),
+  ]);
+  return { badan, wajah };
 }
 
 /** Bidang lukis bersama: beberapa lembar yang ukurannya berbeda dilukis di tempatnya masing-masing. */
@@ -49,7 +74,7 @@ export interface Bidang {
 }
 
 /** Melukis satu bingkai. Tanpa bidang, ukuran kanvas mengikuti ukuran bingkainya. */
-export function lukisBingkai(kanvas: HTMLCanvasElement, gambar: Gambar, lembar: LembarBingkai, bingkai: number, bidang?: Bidang): void {
+export function lukisBingkai(kanvas: HTMLCanvasElement, gambar: GambarLembar, lembar: LembarBingkai, bingkai: number, bidang?: Bidang): void {
   const { l, t, x, y } = bidang ?? { l: lembar.l, t: lembar.t, x: 0, y: 0 };
   if (kanvas.width !== l || kanvas.height !== t) {
     kanvas.width = l;
@@ -60,7 +85,10 @@ export function lukisBingkai(kanvas: HTMLCanvasElement, gambar: Gambar, lembar: 
   ctx.clearRect(0, 0, l, t);
   const sx = (bingkai % lembar.kolom) * lembar.l;
   const sy = Math.floor(bingkai / lembar.kolom) * lembar.t;
-  ctx.drawImage(gambar, sx, sy, lembar.l, lembar.t, x, y, lembar.l, lembar.t);
+  ctx.drawImage(gambar.badan, sx, sy, lembar.l, lembar.t, x, y, lembar.l, lembar.t);
+  const w = lembar.wajah;
+  if (w && gambar.wajah)
+    ctx.drawImage(gambar.wajah, (bingkai % w.kolom) * w.l, Math.floor(bingkai / w.kolom) * w.t, w.l, w.t, x + w.x, y + w.y, w.l, w.t);
 }
 
 export interface OpsiPutar {
@@ -85,7 +113,7 @@ export function putarBingkai(kanvas: HTMLCanvasElement, lembar: LembarBingkai, l
   let cepat = 1;
   let i = 0;
   let putaran = 0;
-  void muatLembar(lembar.src).then(
+  void muatLembar(lembar).then(
     (gambar) => {
       let jatuhTempo = performance.now();
       const maju = () => {

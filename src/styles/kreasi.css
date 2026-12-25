@@ -135,15 +135,26 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
 .cl {
   display: block;
   height: 100%;
-  aspect-ratio: 308 / 380;
   overflow: hidden;
 }
 .cl-lembar {
+  position: relative;
   display: block;
-  width: 1500%;
+  width: calc(var(--cl-bingkai) * 100%);
+  height: 100%;
+  animation: cb-ulang 0.63s steps(var(--cl-bingkai)) infinite;
+}
+.cl-lembar img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
   height: 100%;
   max-width: none;
-  animation: cb-ulang 0.63s steps(15) infinite;
+}
+
+.pengaturan-view .pengaturan-seg-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 
 /* Bilah loading */
@@ -368,6 +379,11 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   bottom: 60px;
   animation: kb-tetes-x 0.9s linear infinite;
 }
+/* Corong gembor cewek lebih dekat ke badannya. */
+.kb[data-tokoh="cewek"] .kb-tetes {
+  right: 86px;
+  bottom: 64px;
+}
 .kb-tetes svg {
   display: block;
   animation: kb-tetes-y 0.9s cubic-bezier(0.4, 0, 0.9, 0.6) infinite;
@@ -512,7 +528,9 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   bottom: -6px;
   display: block;
   height: 100%;
-  aspect-ratio: 205 / 387;
+}
+.tamu__intip .cb-kanvas {
+  width: auto;
 }
 .tamu--sapa-kanan .tamu__intip {
   left: auto;

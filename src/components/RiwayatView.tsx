@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { Transaksi, NamaDana, ItemHutangPiutang, ItemPenyusutan, TargetTabunganItem, TransaksiBerulang } from "../types";
 import { BannerUmurBarang, LencanaUmur } from "./UmurBarangUI";
 import { hitungPenyusutan, itemPerluPeringatan } from "../lib/penyusutan";
@@ -24,6 +24,7 @@ import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { formatUangPreferensi, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { bacaSuasanaCuan } from "../lib/suasanaCuan";
+import { aturFaseCuan } from "../lib/tampilanCuan";
 import { CuanKosong, PanggungCuan } from "./Cuan";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
 
@@ -344,6 +345,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     formatUang: (n) => formatRupiah(n, { ringkas: pref.formatRingkas }),
     bahasa: pref.bahasa,
   });
+  useEffect(() => {
+    if (!bacaSaja) aturFaseCuan(kabarCuan.fase);
+  }, [bacaSaja, kabarCuan.fase]);
 
   return (
     <section className="view" id="view-riwayat" data-view="riwayat">

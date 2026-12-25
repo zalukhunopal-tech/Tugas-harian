@@ -6,6 +6,7 @@ import {
   resetPreferensiAplikasi,
   type BahasaId,
   type GayaFont,
+  type TokohCuan,
   type IntensitasGetar,
   type KodeMataUang,
   type ModeTampilan,
@@ -13,6 +14,7 @@ import {
   type ProfilSuara,
   type UkuranTeks,
 } from "../lib/preferensiAplikasi";
+import { panggilCuan } from "../lib/kunjunganCuan";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { PilihanNeo } from "./PilihanNeo";
 import { BagianLipat } from "./BagianLipat";
@@ -25,6 +27,7 @@ import {
   Smartphone,
   Sun,
   Type,
+  UserRound,
   Volume2,
   Coins,
   Monitor,
@@ -112,7 +115,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   };
 
   const resetSemuaPreferensi = () => {
-    if (!window.confirm("Kembalikan seluruh pengaturan tampilan, bahasa, kurs, font, getar, dan suara ke bawaan? Data transaksi Anda tidak dihapus.")) {
+    if (!window.confirm("Kembalikan seluruh pengaturan tampilan, bahasa, kurs, font, karakter, getar, dan suara ke bawaan? Data transaksi Anda tidak dihapus.")) {
       return;
     }
     const def = resetPreferensiAplikasi();
@@ -251,6 +254,33 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
                 onClick={() => {
                   mainkanUmpanBalik("ketuk");
                   onUbahPreferensi({ ukuranTeks: k });
+                }}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </BagianLipat>
+
+        {/* Karakter: cowok atau cewek. Tokoh yang dipilih langsung mengintip untuk menyapa. */}
+        <BagianLipat className="pengaturan-subblok" ikon={UserRound} judul={isEn ? "Character" : "Karakter"}>
+          <div className="pengaturan-seg-3 pengaturan-seg-2" role="radiogroup" aria-label={isEn ? "Choose a character" : "Pilih karakter"}>
+            {(
+              [
+                ["cowok", isEn ? "Boy" : "Cowok"],
+                ["cewek", isEn ? "Girl" : "Cewek"],
+              ] as Array<[TokohCuan, string]>
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={preferensi.tokohCuan === k}
+                className={`pengaturan-seg-btn${preferensi.tokohCuan === k ? " is-active" : ""}`}
+                onClick={() => {
+                  mainkanUmpanBalik("ketuk");
+                  onUbahPreferensi({ tokohCuan: k });
+                  panggilCuan("sapa");
                 }}
               >
                 {lbl}
