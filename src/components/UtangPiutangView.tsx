@@ -1,9 +1,17 @@
 import React, { useState, useMemo } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { bulatkanSen } from "../lib/angkaIndonesia";
-import { IsianDesimal } from "./IsianAngka";
+import { IsianBulat, IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
-import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
+import { ItemHutangPiutang, CicilanItem, JenisHutang, Transaksi, TransaksiBerulang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
+import {
+  buatTransaksiPembayaran,
+  hitungUtangPiutang,
+  namaSebelumnyaSetelahUbah,
+  tambahBulan,
+  tersambungRiwayat,
+} from "../lib/utangPiutang";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { CuanKosong } from "./Cuan";
@@ -13,6 +21,43 @@ interface UtangPiutangViewProps {
   daftar: ItemHutangPiutang[];
   onSimpan: (item: ItemHutangPiutang) => void;
   onHapus: (id: string) => void;
+  /** Sumber pembayaran kartu kredit dan paylater. */
+  transaksi?: Transaksi[];
+  daftarBerulang?: TransaksiBerulang[];
+  onCatatPembayaran?: (t: Transaksi) => void;
+}
+
+/** Dua pilihan sama besar selebar kotak, label di tengah. */
+function PilihanDua<T extends string>({
+  label,
+  nilai,
+  pilihan,
+  onPilih,
+}: {
+  label: string;
+  nilai: T;
+  pilihan: [{ nilai: T; label: string }, { nilai: T; label: string }];
+  onPilih: (nilai: T) => void;
+}) {
+  return (
+    <div className="kotak-pilihan utang-pilihan" role="radiogroup" aria-label={label}>
+      {pilihan.map((p) => (
+        <button
+          key={p.nilai}
+          type="button"
+          role="radio"
+          className="chip"
+          aria-checked={nilai === p.nilai}
+          onClick={() => {
+            mainkanUmpanBalik("ketuk");
+            onPilih(p.nilai);
+          }}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -23,6 +68,9 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
   daftar,
   onSimpan,
   onHapus,
+  transaksi = [],
+  daftarBerulang = [],
+  onCatatPembayaran,
 }) => {
   const [cariTeks, setCariTeks] = useState<string>("");
 
@@ -34,6 +82,16 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
   const [formJumlah, setFormJumlah] = useState<string>("");
   const [formJatuhTempo, setFormJatuhTempo] = useState<string>(hariIni());
   const [formCatatan, setFormCatatan] = useState<string>("");
+  const [formKartu, setFormKartu] = useState<boolean>(false);
+  const [formSifat, setFormSifat] = useState<"tetap" | "berubah">("tetap");
+  const [formNominal, setFormNominal] = useState<string>("");
+  const [formKali, setFormKali] = useState<number>(12);
+  const [formSejak, setFormSejak] = useState<string>(hariIni());
+
+  const [modalTagihanItem, setModalTagihanItem] = useState<ItemHutangPiutang | null>(null);
+  const [tagihanJumlah, setTagihanJumlah] = useState<string>("");
+  const [tagihanTempo, setTagihanTempo] = useState<string>(hariIni());
+  const [tagihanSejak, setTagihanSejak] = useState<string>(hariIni());
 
   const [modalCicilanItem, setModalCicilanItem] = useState<ItemHutangPiutang | null>(null);
   const [inputCicilanJumlah, setInputCicilanJumlah] = useState<string>("");
@@ -42,14 +100,14 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
   const today = hariIni();
 
-  const hitungItem = (item: ItemHutangPiutang) => {
-    const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
-    const sisa = bulatkanSen(Math.max(0, item.jumlah - totalCicilan));
-    const isLunas = sisa === 0;
-    const isJatuhTempo = !isLunas && item.jatuhTempo < today;
-    const persen = item.jumlah > 0 ? Math.min(100, Math.round((totalCicilan / item.jumlah) * 100)) : 100;
-    return { totalCicilan, sisa, isLunas, isJatuhTempo, persen };
-  };
+  const hitungan = useMemo(() => hitungUtangPiutang(daftar, transaksi, today), [daftar, transaksi, today]);
+  const hitungItem = (item: ItemHutangPiutang) => hitungan.get(item.id)!;
+
+  const kartuForm = formJenis === "utang" && formKartu;
+  const angsuranTetap = kartuForm && formSifat === "tetap";
+  const totalAngsuran = bulatkanSen((Number(formNominal) || 0) * formKali);
+  // Jenis tidak bisa diganti selama ada pembayaran dari Riwayat, supaya pembayaran itu tidak lepas dari catatannya.
+  const jenisTerkunci = Boolean(editItem && hitungan.get(editItem.id)?.pembayaran.some((c) => c.dariRiwayat));
 
   const ringkasan = useMemo(() => {
     let totalUtangSisa = 0;
@@ -57,7 +115,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     let jumlahJatuhTempo = 0;
 
     for (const item of daftar) {
-      const { sisa, isLunas, isJatuhTempo } = hitungItem(item);
+      const { sisa, lunas: isLunas, lewatTempo: isJatuhTempo } = hitungItem(item);
       if (!isLunas) {
         if (item.jenis === "utang") totalUtangSisa += sisa;
         else totalPiutangSisa += sisa;
@@ -66,7 +124,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     }
 
     return { totalUtangSisa, totalPiutangSisa, jumlahJatuhTempo };
-  }, [daftar, today]);
+  }, [daftar, hitungan]);
 
   const daftarTersaring = useMemo(() => {
     return daftar.filter((item) => {
@@ -88,6 +146,11 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     setFormJumlah("");
     setFormJatuhTempo(hariIni());
     setFormCatatan("");
+    setFormKartu(false);
+    setFormSifat("tetap");
+    setFormNominal("");
+    setFormKali(12);
+    setFormSejak(hariIni());
     setModalFormBuka(true);
   };
 
@@ -99,36 +162,40 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     setFormJumlah(String(item.jumlah));
     setFormJatuhTempo(item.jatuhTempo);
     setFormCatatan(item.catatan || "");
+    setFormKartu(tersambungRiwayat(item));
+    setFormSifat(item.sifatAngsuran ?? "tetap");
+    setFormNominal(item.nominalAngsuran ? String(item.nominalAngsuran) : "");
+    setFormKali(item.kaliAngsuran ?? 12);
+    // Catatan lama yang dijadikan kartu/paylater: cicilan yang sudah dicatat tetap terhitung.
+    setFormSejak(
+      item.hitungSejak ?? [item.dibuat.slice(0, 10), ...(item.cicilan || []).map((c) => c.tanggal)].sort()[0] ?? hariIni()
+    );
     setModalFormBuka(true);
   };
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
-    const jml = Number(formJumlah) || 0;
-    if (!formNamaOrang.trim() || jml <= 0) return;
+    const jml = angsuranTetap ? totalAngsuran : Number(formJumlah) || 0;
+    const nama = formNamaOrang.trim();
+    if (!nama || jml <= 0) return;
 
+    const isi = {
+      jenis: formJenis,
+      namaOrang: nama,
+      jumlah: jml,
+      jatuhTempo: formJatuhTempo || hariIni(),
+      catatan: formCatatan.trim(),
+      kartuPaylater: kartuForm || undefined,
+      sifatAngsuran: kartuForm ? formSifat : undefined,
+      nominalAngsuran: angsuranTetap ? Number(formNominal) : undefined,
+      kaliAngsuran: angsuranTetap ? formKali : undefined,
+      hitungSejak: kartuForm ? formSejak || hariIni() : undefined,
+      diubah: new Date().toISOString(),
+    };
     if (editItem) {
-      onSimpan({
-        ...editItem,
-        jenis: formJenis,
-        namaOrang: formNamaOrang.trim(),
-        jumlah: jml,
-        jatuhTempo: formJatuhTempo || hariIni(),
-        catatan: formCatatan.trim(),
-        diubah: new Date().toISOString(),
-      });
+      onSimpan({ ...editItem, ...isi, namaSebelumnya: kartuForm ? namaSebelumnyaSetelahUbah(editItem, nama) : undefined });
     } else {
-      onSimpan({
-        id: buatId(),
-        jenis: formJenis,
-        namaOrang: formNamaOrang.trim(),
-        jumlah: jml,
-        jatuhTempo: formJatuhTempo || hariIni(),
-        catatan: formCatatan.trim(),
-        cicilan: [],
-        dibuat: new Date().toISOString(),
-        diubah: new Date().toISOString(),
-      });
+      onSimpan({ ...isi, id: buatId(), cicilan: [], dibuat: new Date().toISOString() });
     }
 
     mainkanUmpanBalik("simpan");
@@ -137,9 +204,8 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
   const handleBukaModalCicilan = (item: ItemHutangPiutang) => {
     mainkanUmpanBalik("ketuk");
-    const { sisa } = hitungItem(item);
     setModalCicilanItem(item);
-    setInputCicilanJumlah(String(sisa));
+    setInputCicilanJumlah(String(hitungItem(item).bayarBerikutnya));
     setInputCicilanTanggal(hariIni());
     setInputCicilanCatatan("");
   };
@@ -149,6 +215,18 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     if (!modalCicilanItem) return;
     const jml = Number(inputCicilanJumlah) || 0;
     if (jml <= 0) return;
+
+    if (tersambungRiwayat(modalCicilanItem) && onCatatPembayaran) {
+      onCatatPembayaran(
+        buatTransaksiPembayaran(
+          modalCicilanItem,
+          { jumlah: jml, tanggal: inputCicilanTanggal || hariIni(), catatan: inputCicilanCatatan.trim() },
+          daftarBerulang
+        )
+      );
+      setModalCicilanItem(null);
+      return;
+    }
 
     const cicilanBaru: CicilanItem = {
       id: buatId(),
@@ -167,6 +245,33 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     setModalCicilanItem(null);
   };
 
+  const handleBukaTagihan = (item: ItemHutangPiutang) => {
+    mainkanUmpanBalik("ketuk");
+    // Pembayaran hari ini masih milik tagihan lama, jadi tagihan baru dihitung mulai besok.
+    const sudahBayarHariIni = hitungItem(item).pembayaran.some((c) => c.tanggal >= today);
+    const besok = new Date(`${today}T00:00:00Z`);
+    besok.setUTCDate(besok.getUTCDate() + 1);
+    setTagihanJumlah("");
+    setTagihanTempo(tambahBulan(item.jatuhTempo, 1));
+    setTagihanSejak(sudahBayarHariIni ? besok.toISOString().slice(0, 10) : today);
+    setModalTagihanItem(item);
+  };
+
+  const handleSubmitTagihan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const jml = Number(tagihanJumlah) || 0;
+    if (!modalTagihanItem || jml <= 0) return;
+    onSimpan({
+      ...modalTagihanItem,
+      jumlah: jml,
+      jatuhTempo: tagihanTempo || hariIni(),
+      hitungSejak: tagihanSejak || hariIni(),
+      diubah: new Date().toISOString(),
+    });
+    mainkanUmpanBalik("simpan");
+    setModalTagihanItem(null);
+  };
+
   const handleHapusSatuCicilan = (item: ItemHutangPiutang, cicilanId: string) => {
     if (!window.confirm("Hapus catatan cicilan ini?")) return;
     mainkanUmpanBalik("hapus");
@@ -180,6 +285,11 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
   const handleTandaiLunas = (item: ItemHutangPiutang) => {
     const { sisa } = hitungItem(item);
     if (sisa <= 0) return;
+    if (tersambungRiwayat(item) && onCatatPembayaran) {
+      if (!window.confirm(`Lunasi ${item.namaOrang}? Sisa ${formatRupiah(sisa)} dicatat sebagai pengeluaran hari ini.`)) return;
+      onCatatPembayaran(buatTransaksiPembayaran(item, { jumlah: sisa, tanggal: hariIni(), catatan: "Pelunasan penuh" }, daftarBerulang));
+      return;
+    }
     if (!window.confirm(`Tandai lunas sisa ${formatRupiah(sisa)} untuk ${item.namaOrang}?`)) return;
 
     const pelunasan: CicilanItem = {
@@ -197,6 +307,10 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
     });
     mainkanUmpanBalik("sukses");
   };
+
+  const bayarBulanIni = modalCicilanItem
+    ? [...(hitungan.get(modalCicilanItem.id)?.pembayaran ?? [])].reverse().find((c) => c.tanggal.startsWith(today.slice(0, 7)))
+    : undefined;
 
   return (
     <div className="utang-piutang-container">
@@ -233,7 +347,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
             type="search"
             value={cariTeks}
             onChange={(e) => setCariTeks(e.target.value)}
-            placeholder="Cari nama orang atau catatan…"
+            placeholder="Cari nama atau catatan…"
             className="riwayat-cari-input"
           />
           <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>
@@ -266,7 +380,9 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
       ) : (
         <div className="riwayat-kartu-daftar">
           {daftarTersaring.map((item) => {
-            const { totalCicilan, sisa, isLunas, isJatuhTempo, persen } = hitungItem(item);
+            const { pembayaran, dibayar, sisa, lunas: isLunas, lewatTempo: isJatuhTempo, persen, jatuhTempo, angsuran } = hitungItem(item);
+            const kartu = tersambungRiwayat(item);
+            const tagihanBerubah = kartu && !angsuran;
             const isUtang = item.jenis === "utang";
 
             return (
@@ -280,18 +396,16 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                   <div>
                     <div className="utang-badge-row">
                       <span className={`dana-tag ${isUtang ? "dana-tag--danger" : "dana-tag--pribadi"}`}>
-                        {isUtang ? "PAY · Utang Saya" : "Piutang (Tagihan)"}
+                        {kartu ? "Kartu / Paylater" : isUtang ? "PAY · Utang Saya" : "Piutang (Tagihan)"}
                       </span>
                       {isLunas ? (
                         <span className="stempel-pop stempel-pop--hijau">LUNAS</span>
                       ) : isJatuhTempo ? (
-                        <span className="dana-tag dana-tag--kuning">Lewat Tempo ({item.jatuhTempo})</span>
+                        <span className="dana-tag dana-tag--kuning">Lewat Tempo ({jatuhTempo})</span>
                       ) : (
-                        <span className="trx-kat-pill">Tempo: {item.jatuhTempo}</span>
+                        <span className="trx-kat-pill">Tempo: {jatuhTempo}</span>
                       )}
                     </div>
-                    <h3 className="utang-item-nama">{item.namaOrang}</h3>
-                    {item.catatan && <p className="help utang-item-catatan">{item.catatan}</p>}
                   </div>
 
                   <div className="utang-item-nominal">
@@ -299,13 +413,64 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                     <strong className={isLunas ? "is-masuk" : isUtang ? "is-keluar" : ""}>
                       {formatRupiah(sisa)}
                     </strong>
-                    <span className="utang-item-pokok">Pokok: {formatRupiah(item.jumlah)}</span>
+                    <span className="utang-item-pokok">{angsuran ? "Total" : tagihanBerubah ? "Tagihan" : "Pokok"}: {formatRupiah(item.jumlah)}</span>
                   </div>
                 </div>
 
+                <div>
+                  <div className="utang-judul">
+                    <h3 className="utang-item-nama">{item.namaOrang}</h3>
+                    <button
+                      type="button"
+                      className="utang-simbol"
+                      onClick={() => handleBukaEdit(item)}
+                      aria-label={`Ubah ${item.namaOrang}`}
+                      title="Ubah"
+                    >
+                      <Pencil size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="utang-simbol utang-simbol--hapus"
+                      aria-label={`Hapus ${item.namaOrang}`}
+                      title="Hapus"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus catatan utang/piutang untuk ${item.namaOrang}?${kartu ? " Pengeluaran di Riwayat tidak ikut terhapus." : ""}`
+                          )
+                        ) {
+                          mainkanUmpanBalik("hapus");
+                          onHapus(item.id);
+                        }
+                      }}
+                    >
+                      <Trash2 size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {item.catatan && <p className="help utang-item-catatan">{item.catatan}</p>}
+                </div>
+
+                {angsuran && (
+                  <div className="utang-angsuran">
+                    <span>
+                      Angsuran <strong>{formatRupiah(angsuran.nominal)}</strong> per bulan
+                    </span>
+                    <strong>
+                      {angsuran.terbayar} dari {angsuran.kali} terbayar
+                    </strong>
+                  </div>
+                )}
+                {tagihanBerubah && (
+                  <div className="utang-angsuran">
+                    <span>Angsuran berubah tiap bulan</span>
+                    <strong>{pembayaran.length} kali dibayar</strong>
+                  </div>
+                )}
+
                 <div className="utang-progres">
                   <div className="utang-progres-meta">
-                    <span>Dicicil: {formatRupiah(totalCicilan)}</span>
+                    <span>{kartu ? "Dibayar" : "Dicicil"}: {formatRupiah(dibayar)}</span>
                     <strong>{persen}%</strong>
                   </div>
                   <div className="bar-track">
@@ -316,11 +481,11 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                   </div>
                 </div>
 
-                {item.cicilan && item.cicilan.length > 0 && (
+                {pembayaran.length > 0 && (
                   <details className="utang-cicilan-details">
-                    <summary>Lihat {item.cicilan.length} riwayat cicilan</summary>
+                    <summary>Lihat {pembayaran.length} riwayat {kartu ? "pembayaran" : "cicilan"}</summary>
                     <div className="utang-cicilan-list">
-                      {item.cicilan.map((c) => (
+                      {pembayaran.map((c) => (
                         <div key={c.id} className="utang-cicilan-row">
                           <div>
                             <strong>{formatRupiah(c.jumlah)}</strong>
@@ -328,50 +493,43 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                               {" "}· {c.tanggal} {c.catatan ? `(${c.catatan})` : ""}
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            className="btn-small btn-delete"
-                            onClick={() => handleHapusSatuCicilan(item, c.id)}
-                          >
-                            Hapus
-                          </button>
+                          {c.dariRiwayat ? (
+                            <span className="utang-dari-riwayat">Dari Riwayat</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-small btn-delete"
+                              onClick={() => handleHapusSatuCicilan(item, c.id)}
+                            >
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
                   </details>
                 )}
 
-                <div className="utang-item-footer">
-                  <div className="utang-item-footer-kiri">
+                {(!isLunas || tagihanBerubah) && (
+                  <div className="utang-item-footer-kiri utang-item-footer-kiri--rata">
                     {!isLunas && (
-                      <>
-                        <button type="button" className="btn-primary" onClick={() => handleBukaModalCicilan(item)}>
-                          Bayar Cicilan
-                        </button>
+                      <button type="button" className="btn-primary" onClick={() => handleBukaModalCicilan(item)}>
+                        {angsuran ? "Bayar Angsuran" : tagihanBerubah ? "Bayar Tagihan" : "Bayar Cicilan"}
+                      </button>
+                    )}
+                    {tagihanBerubah ? (
+                      <button type="button" className={isLunas ? "btn-primary" : "btn-secondary"} onClick={() => handleBukaTagihan(item)}>
+                        Tagihan Baru
+                      </button>
+                    ) : (
+                      !isLunas && (
                         <button type="button" className="btn-secondary" onClick={() => handleTandaiLunas(item)}>
                           Tandai LUNAS
                         </button>
-                      </>
+                      )
                     )}
                   </div>
-                  <div className="utang-item-footer-kanan">
-                    <button type="button" className="btn-small" onClick={() => handleBukaEdit(item)}>
-                      Ubah
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-small btn-delete"
-                      onClick={() => {
-                        if (window.confirm(`Hapus catatan utang/piutang untuk ${item.namaOrang}?`)) {
-                          mainkanUmpanBalik("hapus");
-                          onHapus(item.id);
-                        }
-                      }}
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
             );
           })}
@@ -390,59 +548,101 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
             </div>
 
             <form onSubmit={handleSubmitForm} className="neo-modal-form">
-              <div className="filter-chips">
-                <button
-                  type="button"
-                  className="chip"
-                  aria-checked={formJenis === "utang"}
-                  onClick={() => {
-                    mainkanUmpanBalik("ketuk");
-                    setFormJenis("utang");
-                  }}
-                >
-                  Utang Saya
-                </button>
-                <button
-                  type="button"
-                  className="chip"
-                  aria-checked={formJenis === "piutang"}
-                  onClick={() => {
-                    mainkanUmpanBalik("ketuk");
-                    setFormJenis("piutang");
-                  }}
-                >
-                  Piutang Saya
-                </button>
-              </div>
+              {!jenisTerkunci && (
+                <PilihanDua<JenisHutang>
+                  label="Jenis catatan"
+                  nilai={formJenis}
+                  pilihan={[
+                    { nilai: "utang", label: "Utang Saya" },
+                    { nilai: "piutang", label: "Piutang Saya" },
+                  ]}
+                  onPilih={setFormJenis}
+                />
+              )}
+              {!jenisTerkunci && formJenis === "utang" && (
+                <PilihanDua
+                  label="Jenis utang"
+                  nilai={formKartu ? "kartu" : "biasa"}
+                  pilihan={[
+                    { nilai: "biasa", label: "Pinjaman Biasa" },
+                    { nilai: "kartu", label: "Kartu / Paylater" },
+                  ]}
+                  onPilih={(v) => setFormKartu(v === "kartu")}
+                />
+              )}
 
               <div className="form-group">
-                <label htmlFor="input-nama-orang">Nama Orang / Lembaga</label>
+                <label htmlFor="input-nama-orang">{kartuForm ? "Nama Kartu / Paylater" : "Nama Orang / Lembaga"}</label>
                 <IsianSaran
                   kolom="namaUtang"
                   id="input-nama-orang"
                   value={formNamaOrang}
                   onChange={(e) => setFormNamaOrang(e.target.value)}
-                  placeholder="Contoh: Pak Budi / Bank / Teman Kantor"
+                  placeholder={kartuForm ? "Contoh: Paylater HP" : "Contoh: Pak Budi / Bank / Teman Kantor"}
                   required
                   autoFocus
                 />
+                {kartuForm && (
+                  <p className="help">
+                    Pengeluaran yang uraiannya sama persis dengan nama ini otomatis tercatat sebagai pembayaran.
+                  </p>
+                )}
               </div>
 
-              <div className="form-group">
-                <label htmlFor="input-jumlah-pokok">Jumlah Pokok (Rp)</label>
-                <IsianDesimal
-                  id="input-jumlah-pokok"
-                  uang
-                  min={0.01}
-                  value={formJumlah}
-                  onChange={setFormJumlah}
-                  placeholder="0"
-                  required
-                />
-              </div>
+              {kartuForm && (
+                <div className="form-group">
+                  <span className="utang-label">Jumlah Angsuran</span>
+                  <PilihanDua<"tetap" | "berubah">
+                    label="Jumlah angsuran"
+                    nilai={formSifat}
+                    pilihan={[
+                      { nilai: "tetap", label: "Tetap" },
+                      { nilai: "berubah", label: "Berubah" },
+                    ]}
+                    onPilih={setFormSifat}
+                  />
+                </div>
+              )}
+
+              {angsuranTetap ? (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="input-nominal-angsuran">Angsuran per Bulan (Rp)</label>
+                    <IsianDesimal
+                      id="input-nominal-angsuran"
+                      uang
+                      min={0.01}
+                      value={formNominal}
+                      onChange={setFormNominal}
+                      placeholder="0"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="input-kali-angsuran">Berapa Kali Angsuran</label>
+                    <IsianBulat id="input-kali-angsuran" min={1} max={360} value={formKali} onChange={setFormKali} />
+                    <p className="help">
+                      Total {formatRupiah(totalAngsuran)}. Bila sudah berjalan, isi sisa angsurannya saja.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="form-group">
+                  <label htmlFor="input-jumlah-pokok">{kartuForm ? "Tagihan Saat Ini (Rp)" : "Jumlah Pokok (Rp)"}</label>
+                  <IsianDesimal
+                    id="input-jumlah-pokok"
+                    uang
+                    min={0.01}
+                    value={formJumlah}
+                    onChange={setFormJumlah}
+                    placeholder="0"
+                    required
+                  />
+                </div>
+              )}
 
               <div className="form-group">
-                <label htmlFor="input-jatuh-tempo">Tanggal Jatuh Tempo</label>
+                <label htmlFor="input-jatuh-tempo">{angsuranTetap ? "Jatuh Tempo Angsuran Pertama" : "Tanggal Jatuh Tempo"}</label>
                 <IsianTanggal
                   id="input-jatuh-tempo"
                   value={formJatuhTempo}
@@ -450,6 +650,13 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                   required
                 />
               </div>
+
+              {kartuForm && (
+                <div className="form-group">
+                  <label htmlFor="input-hitung-sejak">Hitung Pembayaran Sejak</label>
+                  <IsianTanggal id="input-hitung-sejak" value={formSejak} onChange={setFormSejak} required />
+                </div>
+              )}
 
               <div className="form-group">
                 <label htmlFor="input-catatan-utang">Catatan / Keterangan (Opsional)</label>
@@ -481,14 +688,22 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
         <div className="modal-backdrop neo-modal-backdrop" onClick={() => setModalCicilanItem(null)}>
           <div className="card neo-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="neo-modal-head">
-              <h3>Bayar Cicilan · {modalCicilanItem.namaOrang}</h3>
+              <h3>{tersambungRiwayat(modalCicilanItem) ? "Bayar" : "Bayar Cicilan"} · {modalCicilanItem.namaOrang}</h3>
               <button type="button" className="btn-small" onClick={() => setModalCicilanItem(null)}>
                 Tutup
               </button>
             </div>
             <form onSubmit={handleSubmitCicilan} className="neo-modal-form">
+              {tersambungRiwayat(modalCicilanItem) && (
+                <p className="help">
+                  Disimpan sebagai pengeluaran di Riwayat.
+                  {bayarBulanIni
+                    ? ` Bulan ini sudah ada pembayaran ${formatRupiah(bayarBulanIni.jumlah)} pada ${bayarBulanIni.tanggal}. Lanjutkan hanya bila ini pembayaran lain.`
+                    : ""}
+                </p>
+              )}
               <div className="form-group">
-                <label htmlFor="input-cicilan-jumlah">Nominal Cicilan (Rp)</label>
+                <label htmlFor="input-cicilan-jumlah">{tersambungRiwayat(modalCicilanItem) ? "Jumlah Dibayar (Rp)" : "Nominal Cicilan (Rp)"}</label>
                 <IsianDesimal
                   id="input-cicilan-jumlah"
                   uang
@@ -523,7 +738,55 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
                   Batal
                 </button>
                 <button type="submit" className="btn-primary">
-                  Simpan Cicilan
+                  {tersambungRiwayat(modalCicilanItem) ? "Simpan" : "Simpan Cicilan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Tagihan baru kartu kredit: total tagihan terakhir menggantikan tagihan sebelumnya */}
+      {modalTagihanItem && (
+        <div className="modal-backdrop neo-modal-backdrop" onClick={() => setModalTagihanItem(null)}>
+          <div className="card neo-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="neo-modal-head">
+              <h3>Tagihan Baru · {modalTagihanItem.namaOrang}</h3>
+              <button type="button" className="btn-small" onClick={() => setModalTagihanItem(null)}>
+                Tutup
+              </button>
+            </div>
+            <form onSubmit={handleSubmitTagihan} className="neo-modal-form">
+              <p className="help">
+                Isi total di lembar tagihan terbaru. Sisa tagihan lama biasanya sudah termasuk di dalamnya, jadi angka lama diganti.
+              </p>
+              <div className="form-group">
+                <label htmlFor="input-tagihan-jumlah">Total Tagihan (Rp)</label>
+                <IsianDesimal
+                  id="input-tagihan-jumlah"
+                  uang
+                  min={0.01}
+                  value={tagihanJumlah}
+                  onChange={setTagihanJumlah}
+                  placeholder="0"
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="input-tagihan-tempo">Tanggal Jatuh Tempo</label>
+                <IsianTanggal id="input-tagihan-tempo" value={tagihanTempo} onChange={setTagihanTempo} required />
+              </div>
+              <div className="form-group">
+                <label htmlFor="input-tagihan-sejak">Hitung Pembayaran Sejak</label>
+                <IsianTanggal id="input-tagihan-sejak" value={tagihanSejak} onChange={setTagihanSejak} required />
+              </div>
+              <div className="neo-modal-actions">
+                <button type="button" className="btn-secondary" onClick={() => setModalTagihanItem(null)}>
+                  Batal
+                </button>
+                <button type="submit" className="btn-primary">
+                  Simpan Tagihan
                 </button>
               </div>
             </form>

@@ -2716,6 +2716,8 @@ export default function App() {
                   daftarUtangPiutang={lihatKeluarga ? [] : daftarUtangPiutang}
                   onSimpanUtangPiutang={handleSimpanUtangPiutang}
                   onHapusUtangPiutang={handleHapusUtangPiutang}
+                  daftarBerulang={lihatKeluarga ? [] : daftarBerulang}
+                  onCatatPembayaranUtang={(t) => handleSimpanTransaksi(t)}
                   daftarTargetTabungan={lihatKeluarga ? [] : daftarTargetTabungan}
                   onSimpanTargetTabungan={handleSimpanTargetTabungan}
                   onHapusTargetTabungan={handleHapusTargetTabungan}
