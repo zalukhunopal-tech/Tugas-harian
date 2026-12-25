@@ -55,6 +55,8 @@ import {
   muatLaporanKegiatanFile,
   muatFotoProfil,
   simpanFotoProfil,
+  muatIdTerhapus,
+  muatItemTerhapus,
 } from "./lib/storage";
 import { adalahPemasukanPerdiemOtomatis, cariPasanganPerdiem } from "./lib/perdiemOtomatis";
 import { apakahJatuhTempo, buatTransaksiDariBerulang, formatTanggalIso, tanggalJadwalSaatIni } from "./lib/transaksiBerulang";
@@ -94,6 +96,10 @@ import {
   pastikanFolderKeuangan,
   kirimSemuaKeDrive,
   tarikSemuaDariDrive,
+  gabungPengaturan,
+  gabungTransaksi,
+  sedangBersama,
+  sidikTarikTerakhir,
   simpanAsetKeDrive,
   dapatkanFolderBuktiTarget,
   unggahBuktiKeDrive,
@@ -154,13 +160,15 @@ import { TransaksiBerulangModal } from "./components/TransaksiBerulangModal";
 import { AppLockModal } from "./components/AppLockModal";
 import { LayarMasukTitikTapak } from "./components/LayarMasukTitikTapak";
 import { perbaruiSemuaSalinan } from "./lib/berbagiSalinanDrive";
+import { denganDataSendiri, hapusTautanBersama, pilihUntukDigabung, simpanTautanBersama, tautanBersamaAktif } from "./lib/dataBersama";
+import { sidikFolder, type UndanganBersama } from "./lib/dataBersamaDrive";
 import type { SalinanBerbagi } from "./lib/berbagiSalinan";
 import { adaDanaTersensor, ringkasDanaDibagikan } from "./lib/berbagiSalinan";
 import { jadwalkanPengingatRutin, pengeluaranRutinBelumDicatat } from "./lib/pengingatRutin";
 import { LABEL_DANA } from "./lib/berbagi";
 import { AkunTitikTapak, bacaAkunTitikTapak, keluarAkunTitikTapak, masukTitikTapakAktif } from "./lib/akunTitikTapak";
 import { hapusTotp } from "./lib/totp";
-import { idYangHilang } from "./lib/sinkronItem";
+import { gabungDaftarItem, idYangHilang } from "./lib/sinkronItem";
 import { IndikatorTarikSegarkan, jalankanPenyegarTerdaftar, useTarikSegarkan } from "./lib/tarikSegarkan";
 
 /** Kegiatan yang selesai sebelum tanggal ini dianggap lama: file timesheet-nya tidak dibuat otomatis. */
@@ -354,9 +362,10 @@ export default function App() {
   }, []);
 
   const perbaruiAset = useCallback((baru: AsetItem[]) => {
-    asetRef.current = baru;
-    setAset(baru);
-    simpanAset(baru);
+    // Yang dipakai adalah versi berwaktu ubah, supaya ubahan di sini tidak kalah oleh versi lama saat menarik dari Drive.
+    const berwaktu = simpanAset(baru);
+    asetRef.current = berwaktu;
+    setAset(berwaktu);
   }, []);
 
   const perbaruiHargaState = useCallback((baru: DataHarga) => {
@@ -488,7 +497,9 @@ export default function App() {
   const segarTimesheetBerjalanRef = React.useRef(false);
   const segarTimesheetTerakhirRef = React.useRef(Date.now());
   // Diisi setelah handleTarikDariDrive dan jadwalkanAutoSync didefinisikan (keduanya dibuat sesudah jalankanAutoKirimKeDrive).
-  const tarikDuluRef = React.useRef<((auto?: boolean) => Promise<void>) | null>(null);
+  const tarikDuluRef = React.useRef<((auto?: boolean, diam?: boolean) => Promise<void>) | null>(null);
+  // Kiriman susulan data bersama yang berturut-turut; dibatasi supaya dua perangkat tidak saling memicu tanpa henti.
+  const kirimSusulanRef = React.useRef(0);
   const jadwalkanAutoSyncRef = React.useRef<(() => void) | null>(null);
 
   const batalkanSemuaTimerSync = useCallback(() => {
@@ -613,6 +624,8 @@ export default function App() {
       void (async () => {
         try {
           if (sesiVersi !== sesiAkunVersionRef.current) return;
+          // Data bersama milik akun lain bukan data saya, jadi tidak disalin ke orang yang terhubung dengan saya.
+          if (tautanBersamaAktif()) return;
           const folder = await cariFolderKeuangan(token!);
           if (sesiVersi !== sesiAkunVersionRef.current) return;
           const u = googleUserRef.current;
@@ -1156,7 +1169,8 @@ export default function App() {
     setFotoProfil(fotoBaru);
   }, []);
 
-  const handleTarikDariDrive = async (isAuto = false) => {
+  /** `diam`: penyegaran data bersama di latar belakang, tanpa pesan status dan tanpa memindahkan bulan yang sedang dilihat. */
+  const handleTarikDariDrive = async (isAuto = false, diam = false) => {
     const sesiVersi = sesiAkunVersionRef.current;
     let token = await getAccessToken({ interactive: !isAuto });
     if (sesiVersi !== sesiAkunVersionRef.current) return;
@@ -1170,8 +1184,11 @@ export default function App() {
       return;
     }
 
+    // Yang dicatat, diubah, atau dihapus selama penarikan berjalan tidak boleh tertimpa hasilnya.
+    const transaksiAwal = transaksiRef.current;
+    const asetAwal = asetRef.current;
     setMemuatDrive(true);
-    setSyncStatus({
+    if (!diam) setSyncStatus({
       pesan: isAuto ? "Menyinkronkan data dari Google Drive…" : "Menarik data dari folder Keuangan Google Drive…",
       status: "kerja",
     });
@@ -1179,11 +1196,33 @@ export default function App() {
     try {
       const res = await tarikSemuaDariDrive(
         token,
-        transaksiRef.current,
-        asetRef.current,
+        transaksiAwal,
+        asetAwal,
         hargaRef.current
       );
       if (sesiVersi !== sesiAkunVersionRef.current) return;
+
+      if (transaksiRef.current !== transaksiAwal) {
+        const lama = new Set(transaksiAwal);
+        res.transaksi = gabungTransaksi(res.transaksi, transaksiRef.current.filter((t) => !lama.has(t)), muatIdTerhapus());
+      }
+      if (asetRef.current !== asetAwal) {
+        const lama = new Set(asetAwal);
+        res.aset = gabungDaftarItem(res.aset, asetRef.current.filter((a) => !lama.has(a)), muatItemTerhapus().aset);
+      }
+      if (res.pengaturan && !res.resetDariDrive) {
+        res.pengaturan = gabungPengaturan(
+          pengaturanRef.current,
+          res.pengaturan,
+          {
+            utangPiutang: muatUtangPiutang(),
+            targetTabungan: muatTargetTabungan(),
+            penyusutan: muatPengaturan().penyusutan ?? [],
+            transaksiBerulang: muatTransaksiBerulang(),
+          },
+          muatItemTerhapus()
+        );
+      }
 
       perbaruiTransaksi(res.transaksi);
       perbaruiAset(res.aset);
@@ -1240,6 +1279,15 @@ export default function App() {
         perbaruiTransaksi(muatTransaksi());
       }
 
+      if (tautanBersamaAktif()?.gabungTertunda && sudahTarikLengkap()) gabungkanDataSendiri();
+      if (res.perluKirim && kirimSusulanRef.current < 3) {
+        kirimSusulanRef.current += 1;
+        jadwalkanAutoSync();
+      } else if (!res.perluKirim) {
+        kirimSusulanRef.current = 0;
+      }
+      if (diam) return;
+
       // Tarik Keterangan/Lokasi dari file timesheet tiap kegiatan & otomatis baca file timesheet baru di Drive (mis. Batch 5).
       let timesheetBaruNama: string[] = [];
       try {
@@ -1294,6 +1342,10 @@ export default function App() {
       }, 4000);
     } catch (err: any) {
       if (sesiVersi !== sesiAkunVersionRef.current) return;
+      if (diam) {
+        console.warn("Penyegaran data bersama gagal:", err);
+        return;
+      }
       const msg = `Gagal menarik dari Drive: ${err.message}`;
       setSyncPesan(msg);
       const is401 = String(err.message || "").includes("401");
@@ -1319,6 +1371,145 @@ export default function App() {
   };
 
   tarikDuluRef.current = handleTarikDariDrive;
+
+  /** Tahap 27: salin catatan milik sendiri ke data bersama (dipilih saat menyambung). Data aslinya tidak diubah. */
+  const gabungkanDataSendiri = () => {
+    const tautan = tautanBersamaAktif();
+    if (!tautan) return;
+    const milik = denganDataSendiri(() => ({
+      transaksi: muatTransaksi(),
+      aset: muatAset(),
+      utang: muatUtangPiutang(),
+      target: muatTargetTabungan(),
+      penyusutan: muatPengaturan().penyusutan ?? [],
+      rutin: muatTransaksiBerulang(),
+      kegiatan: muatDaftarKegiatan(),
+    }));
+    const hapus = muatItemTerhapus();
+    perbaruiTransaksi(
+      [...transaksiRef.current, ...pilihUntukDigabung(milik.transaksi, transaksiRef.current, muatIdTerhapus())].sort((a, b) =>
+        b.tanggal.localeCompare(a.tanggal)
+      )
+    );
+    perbaruiAset([...asetRef.current, ...pilihUntukDigabung(milik.aset, asetRef.current, hapus.aset)]);
+    const utang = [...muatUtangPiutang(), ...pilihUntukDigabung(milik.utang, muatUtangPiutang(), hapus.utang)];
+    const target = [...muatTargetTabungan(), ...pilihUntukDigabung(milik.target, muatTargetTabungan(), hapus.target)];
+    const pantauan = pengaturanRef.current.penyusutan ?? [];
+    const pengaturanBaru: PengaturanKeuangan = {
+      ...pengaturanRef.current,
+      utangPiutang: utang,
+      targetTabungan: target,
+      penyusutan: [...pantauan, ...pilihUntukDigabung(milik.penyusutan, pantauan, hapus.penyusutan)],
+    };
+    pengaturanRef.current = pengaturanBaru;
+    setPengaturan(pengaturanBaru);
+    simpanPengaturan(pengaturanBaru);
+    setDaftarUtangPiutang(utang);
+    setDaftarTargetTabungan(target);
+    const rutin = [...muatTransaksiBerulang(), ...pilihUntukDigabung(milik.rutin, muatTransaksiBerulang(), hapus.rutin)];
+    daftarBerulangRef.current = rutin;
+    setDaftarBerulang(rutin);
+    simpanTransaksiBerulang(rutin);
+    // Berkas laporan dan timesheet milik sendiri ada di Drive sendiri, jadi kaitannya tidak ikut disalin.
+    const kegiatan = [
+      ...daftarKegiatanRef.current,
+      ...pilihUntukDigabung(milik.kegiatan, daftarKegiatanRef.current).map((k) => ({
+        ...k,
+        docxDriveId: undefined,
+        timesheetId: undefined,
+        timesheetNama: undefined,
+        timesheetSinkron: undefined,
+        timesheetDibuatApp: undefined,
+      })),
+    ];
+    daftarKegiatanRef.current = kegiatan;
+    setDaftarKegiatan(kegiatan);
+    simpanDaftarKegiatan(kegiatan);
+    simpanTautanBersama({ ...tautan, gabungTertunda: false });
+    jadwalkanAutoSync();
+  };
+
+  /** Pindah antara data sendiri dan data bersama: muat partisi yang sesuai lalu tarik dari folder yang sesuai. */
+  const muatSesudahPindahData = async () => {
+    muatUlangSemuaState();
+    setDriveContents(null);
+    kirimSusulanRef.current = 0;
+    const token = await getAccessToken();
+    if (!token) {
+      setSyncStatus({ pesan: "Akses Drive kedaluwarsa — Ketuk untuk perbarui", status: "gagal" });
+      return;
+    }
+    const folderBaru = await periksaDriveOtomatis(token);
+    if (!folderBaru) await tarikDuluRef.current?.(true);
+  };
+
+  const handleSambungkanBersama = async (u: UndanganBersama, gabungkan: boolean) => {
+    simpanStateAkunSaatIni();
+    // Ubahan sendiri yang belum terkirim dikirim dulu; bila gagal tetap tersimpan di perangkat dan dikirim saat kembali.
+    if (syncPendingRef.current) await handleKirimSebelumKeluar();
+    batalkanSemuaTimerSync();
+    simpanTautanBersama({ ...u, sejak: new Date().toISOString(), gabungTertunda: gabungkan });
+    await muatSesudahPindahData();
+  };
+
+  /** Mengembalikan false bila pengguna batal memutuskan karena masih ada ubahan yang belum terkirim. */
+  const handlePutuskanBersama = async (): Promise<boolean> => {
+    if (syncPendingRef.current) {
+      await tarikDuluRef.current?.(true, true);
+      const kirim = await handleKirimSebelumKeluar();
+      if (
+        !kirim.ok &&
+        !window.confirm("Ada catatan yang belum terkirim ke data bersama. Bila diputuskan sekarang, catatan itu hilang. Tetap putuskan?")
+      ) {
+        jadwalkanAutoSync();
+        return false;
+      }
+    }
+    batalkanSemuaTimerSync();
+    // PIN dan foto profil bisa berubah selama tersambung; keduanya milik akun ini, jadi dibawa kembali.
+    const kunci = muatAppLock();
+    const foto = muatFotoProfil();
+    hapusTautanBersama();
+    const p = muatPengaturan();
+    if (JSON.stringify(p.appLock) !== JSON.stringify(kunci) || (p.fotoProfil ?? null) !== foto) {
+      simpanPengaturan({ ...p, appLock: kunci, fotoProfil: foto ?? undefined, diubah: new Date().toISOString() });
+    }
+    await muatSesudahPindahData();
+    jadwalkanAutoSync();
+    return true;
+  };
+
+  // Tahap 27: selama data dipakai dua akun, periksa tiap 30 detik (dan saat aplikasi dibuka lagi) apakah akun lain
+  // mengirim sesuatu. Yang dibaca hanya daftar berkas; isinya baru ditarik bila memang berubah.
+  useEffect(() => {
+    if (!googleUser) return;
+    let berjalan = false;
+    const periksa = async () => {
+      if (berjalan || !sedangBersama() || document.visibilityState !== "visible" || !navigator.onLine || memuatDriveRef.current) return;
+      const folderId = folderKeuanganIdRef.current;
+      if (!folderId) return;
+      berjalan = true;
+      const sesiVersi = sesiAkunVersionRef.current;
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const sidik = await sidikFolder(token, folderId);
+        if (sesiVersi !== sesiAkunVersionRef.current || memuatDriveRef.current) return;
+        if (sidik !== sidikTarikTerakhir()) await tarikDuluRef.current?.(true, true);
+      } catch (err) {
+        console.warn("Gagal memeriksa data bersama:", err);
+      } finally {
+        berjalan = false;
+      }
+    };
+    const pewaktu = setInterval(() => void periksa(), 30 * 1000);
+    const saatTerlihat = () => void periksa();
+    document.addEventListener("visibilitychange", saatTerlihat);
+    return () => {
+      clearInterval(pewaktu);
+      document.removeEventListener("visibilitychange", saatTerlihat);
+    };
+  }, [googleUser]);
 
   // Timesheet di folder Keuangan dibaca ulang otomatis selama aplikasi terbuka: setiap 10 menit dan saat aplikasi dibuka
   // lagi dari latar belakang. Hanya file yang berubah sejak tarikan terakhir yang dibaca isinya; file timesheet batch baru
@@ -1629,6 +1820,7 @@ export default function App() {
       const token = await getAccessToken();
       if (!token) return { ok: false, pesan: "Sambungan ke Google Drive tidak aktif." };
       if (!navigator.onLine) return { ok: false, pesan: "Perangkat sedang tidak terhubung ke internet." };
+      if (!sudahTarikLengkap() && sedangBersama()) await tarikDuluRef.current?.(true, true);
       if (!sudahTarikLengkap()) {
         return { ok: false, pesan: "Isi Drive belum ditarik lengkap di sesi ini, jadi data tidak dikirim supaya isi Drive tidak tertimpa. Tekan Tarik Data dulu." };
       }
@@ -1719,6 +1911,12 @@ export default function App() {
       return true;
     } catch (err: any) {
       if (sesiVersi !== sesiAkunVersionRef.current) return false;
+      if (err instanceof GalatBelumTarik) {
+        // Akun lain baru saja mengirim: tarik dulu lalu kirim berjalan sendiri.
+        setSyncPesan("Ada perubahan baru di Drive. Data ditarik dulu, lalu dikirim otomatis.");
+        jadwalkanAutoSync();
+        return true;
+      }
       setSyncPesan(`Gagal menyimpan ke Google Drive: ${err.message}`);
       setSyncStatus({ pesan: `Simpan ke Drive gagal: ${err.message}`, status: "gagal" });
       return false;
@@ -1954,8 +2152,9 @@ export default function App() {
         const status = cekStatusSesiGoogle();
         if (!status.aktif) return;
 
-        // Jangan menimpa Aset.json di Drive sebelum tarik lengkap di sesi ini selesai
-        if (!sudahTarikLengkap()) {
+        // Jangan menimpa Aset.json di Drive sebelum tarik lengkap di sesi ini selesai. Data bersama selalu lewat tarik
+        // lalu kirim, karena akun lain bisa saja baru mengubah asetnya.
+        if (!sudahTarikLengkap() || sedangBersama()) {
           jadwalkanAutoSync();
           return;
         }
@@ -2428,6 +2627,11 @@ export default function App() {
 
           <IndikatorTarikSegarkan jarak={tarikLayar.jarak} keadaan={tarikLayar.keadaan} />
           <main className="container" data-geser={arahGeser ?? undefined}>
+            {!lihatKeluarga && tautanBersamaAktif() && (
+              <div className="banner-data-bersama no-print" role="status" data-testid="banner-data-bersama">
+                Data bersama {tautanBersamaAktif()!.pemilikNama}
+              </div>
+            )}
             {lihatKeluarga && (
               <div className="banner-lihat-keluarga no-print" role="status">
                 <span>
@@ -2662,6 +2866,9 @@ export default function App() {
                       window.location.reload();
                     }
                   }}
+                  onSambungkanBersama={handleSambungkanBersama}
+                  onPutuskanBersama={handlePutuskanBersama}
+                  onTarikBersama={async () => tarikDuluRef.current?.(true)}
                   driveContents={driveContents}
                   memuatDrive={memuatDrive}
                   onPeriksaDrive={async () => {

@@ -42,6 +42,15 @@ import {
   tulisSalinan,
 } from "../lib/berbagiSalinanDrive";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
+import { tautanBersamaAktif } from "../lib/dataBersama";
+import {
+  AnggotaBersama,
+  UndanganBersama,
+  cabutKelolaBersama,
+  daftarAnggotaBersama,
+  daftarUndanganBersama,
+  izinkanKelolaBersama,
+} from "../lib/dataBersamaDrive";
 import { KodeQR } from "./KodeQR";
 import { usePenutupKembali } from "../lib/tombolKembali";
 import { PemindaiKode } from "./PemindaiKode";
@@ -60,6 +69,12 @@ interface KeluargaViewProps {
   onLihatAplikasi?: (data: { salinan: SalinanBerbagi; transaksi: Transaksi[] }) => void;
   /** Tahap 14: perbarui akses Drive (1 jam dari Google) langsung dari menu Keluarga. Mengembalikan token baru atau null. */
   onPerbaruiAksesDrive?: () => Promise<string | null | void>;
+  /** Tahap 27: pakai data milik akun lain; `gabungkan` = salin juga catatan saya ke sana. */
+  onSambungkanBersama?: (undangan: UndanganBersama, gabungkan: boolean) => Promise<void>;
+  /** Kembali ke data sendiri. False bila dibatalkan. */
+  onPutuskanBersama?: () => Promise<boolean>;
+  /** Tarik ulang sesudah folder mulai dipakai bersama. */
+  onTarikBersama?: () => Promise<void>;
 }
 
 const KUNCI_NAMA = "keuangan_nama_tampil";
@@ -133,7 +148,16 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
   transaksi,
   onLihatAplikasi,
   onPerbaruiAksesDrive,
+  onSambungkanBersama,
+  onPutuskanBersama,
+  onTarikBersama,
 }) => {
+  // Tahap 27: kelola data bersama.
+  const [tautan, setTautan] = useState(() => tautanBersamaAktif());
+  const [anggotaBersama, setAnggotaBersama] = useState<AnggotaBersama[]>([]);
+  const [undangan, setUndangan] = useState<UndanganBersama[]>([]);
+  const [undanganDipilih, setUndanganDipilih] = useState<UndanganBersama | null>(null);
+  const [caraHubung, setCaraHubung] = useState<"lihat" | "bersama">("lihat");
   const [perluAkses, setPerluAkses] = useState(false);
   const [memperbarui, setMemperbarui] = useState(false);
   const [salinanSaya, setSalinanSaya] = useState<SalinanSaya[] | null>(null);
@@ -184,6 +208,22 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
         return;
       }
       setPerluAkses(false);
+      const terhubung = tautanBersamaAktif();
+      setTautan(terhubung);
+      // Sedang memakai data akun lain: folder yang terbuka bukan milik saya, jadi tidak ada yang bisa dibagikan dari sini.
+      if (terhubung) return;
+      if (driveContents) {
+        try {
+          setAnggotaBersama(await daftarAnggotaBersama(token, driveContents.folder.id));
+        } catch (err) {
+          setGalatBerkas(`Daftar kelola bersama tidak bisa dibaca. ${pesanGalat(err)}`);
+        }
+      }
+      try {
+        setUndangan(await daftarUndanganBersama(token));
+      } catch (err) {
+        setGalatDibagikan(`Undangan kelola bersama tidak bisa dibaca. ${pesanGalat(err)}`);
+      }
       try {
         setBerkas(driveContents ? await muatBerkasKeuangan(token, driveContents) : []);
       } catch (err) {
@@ -239,8 +279,11 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     [berkas, emailSaya, namaAnggota]
   );
   const anggotaLama = useMemo(
-    () => anggota.filter((a) => !(salinanSaya ?? []).some((x) => x.untuk === a.email)),
-    [anggota, salinanSaya]
+    () =>
+      anggota.filter(
+        (a) => !(salinanSaya ?? []).some((x) => x.untuk === a.email) && !anggotaBersama.some((b) => b.email === a.email)
+      ),
+    [anggota, salinanSaya, anggotaBersama]
   );
   const publik = useMemo(() => (berkas ? berkasTautanPublik(berkas) : []), [berkas]);
   const adaBerkas = (berkas?.length ?? 0) > 0;
@@ -305,6 +348,83 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
       await muat();
     } catch (err) {
       setPesan(`Gagal menghubungkan. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  /** Tahap 27: orang ini memakai folder Keuangan yang sama dan boleh mengubah isinya. */
+  const izinkanBersama = async (orang: { email: string; nama: string }) => {
+    if (!driveContents) return;
+    setSibuk(true);
+    setPesan("");
+    try {
+      // Tanpa akses penuh, berkas yang dibuat akun lain di folder ini tidak terlihat oleh aplikasi saya.
+      if (aksesDriveAkunAktif() === "dasar") {
+        const ok = await mintaAksesDrivePenuh();
+        setAksesDasar(!ok);
+        if (!ok) throw new Error("Akses Drive penuh diperlukan supaya catatan dari kedua akun terbaca.");
+      }
+      const token = await ambilToken();
+      if (!token) throw new Error("Belum masuk Google.");
+      await izinkanKelolaBersama(token, driveContents.folder.id, orang.email);
+      const ada = salinanSaya?.find((x) => x.untuk === orang.email);
+      if (ada) await hapusSalinan(token, ada.id);
+      await onTarikBersama?.();
+      setPesan(`${orang.nama} sudah diizinkan. Minta ${orang.nama} membuka menu Keluarga di HP-nya lalu mengetuk Sambungkan.`);
+      await muat();
+    } catch (err) {
+      setPesan(`Gagal memberi izin. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const cabutBersama = async (a: AnggotaBersama) => {
+    if (!driveContents) return;
+    if (!window.confirm(`Putuskan ${a.nama}? ${a.nama} tidak bisa lagi melihat atau mengubah data Anda. Catatan yang sudah ada tetap tersimpan.`)) return;
+    setSibuk(true);
+    setPesan("");
+    try {
+      const token = await ambilToken();
+      if (!token) throw new Error("Belum masuk Google.");
+      await cabutKelolaBersama(token, driveContents.folder.id, a);
+      await onTarikBersama?.();
+      setPesan(`${a.nama} diputus dan tidak bisa membuka data Anda lagi.`);
+      await muat();
+    } catch (err) {
+      setPesan(`Gagal memutus. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const sambungkan = async (u: UndanganBersama, gabungkan: boolean) => {
+    if (!onSambungkanBersama) return;
+    setSibuk(true);
+    setPesan("");
+    try {
+      await onSambungkanBersama(u, gabungkan);
+      setUndanganDipilih(null);
+      setTautan(tautanBersamaAktif());
+    } catch (err) {
+      setPesan(`Gagal menyambungkan. ${pesanGalat(err)}`);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const kembaliKeDataSaya = async () => {
+    if (!onPutuskanBersama) return;
+    setSibuk(true);
+    setPesan("");
+    try {
+      if (await onPutuskanBersama()) {
+        setTautan(null);
+        setPesan("Sambungan diputus. Aplikasi memakai data Anda sendiri lagi.");
+      }
+    } catch (err) {
+      setPesan(`Gagal memutus. ${pesanGalat(err)}`);
     } finally {
       setSibuk(false);
     }
@@ -430,6 +550,7 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
           : { pribadi: false, kegiatan: true }
     );
     setPesan("");
+    setCaraHubung("lihat");
     setTamu(kode);
   };
 
@@ -450,10 +571,41 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
     );
   }
 
+  if (tautan) {
+    return (
+      <div className="keluarga keluarga--baru">
+        <section className="kel-hero" id="keluarga-data-bersama">
+          <div className="kel-hero__kepala">
+            <span className="keluarga-avatar kel-hero__avatar" aria-hidden="true">
+              {tautan.pemilikNama[0]?.toUpperCase()}
+            </span>
+            <div className="kel-hero__teks">
+              <strong>Memakai data {tautan.pemilikNama}</strong>
+              <small>{tautan.pemilikEmail}</small>
+            </div>
+          </div>
+          <p className="kel-ket">
+            Yang Anda tambah, ubah, dan hapus ikut berubah di akun {tautan.pemilikNama}, begitu juga sebaliknya. Data Anda
+            sendiri tetap tersimpan dan kembali tampil setelah diputuskan.
+          </p>
+          <button type="button" className="btn-secondary tombol-penuh" id="keluarga-putuskan-bersama" disabled={sibuk} onClick={() => void kembaliKeDataSaya()}>
+            {sibuk ? "Memproses…" : "Putuskan"}
+          </button>
+        </section>
+        {pesan && (
+          <p className="keluarga-pesan" role="status">
+            {pesan}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   // Tahap 15: jumlah orang yang terhubung, ke dua arah (saya bagikan ke dan dibagikan kepada saya).
   const jumlahTerhubung = new Set([
     ...(salinanSaya ?? []).map((x) => x.untuk),
     ...anggotaLama.map((a) => a.email),
+    ...anggotaBersama.map((a) => a.email),
     ...(salinanUntukSaya ?? []).map((x) => x.pemilikEmail),
     ...(kelompok ?? []).map((p) => p.email),
   ]).size;
@@ -601,21 +753,47 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
               <small>{tamu.email}</small>
             </span>
           </div>
-          <p className="kel-ket">Pilih dana yang boleh dilihatnya. Angka dana lain tampil *****.</p>
-          {SEMUA_DANA.map((d) => (
-            <Saklar key={d} label={LABEL_DANA[d]} nilai={pilihan[d]} onUbah={() => setPilihan({ ...pilihan, [d]: !pilihan[d] })} nonaktif={sibuk} />
-          ))}
+          <div className="kel-cara" role="radiogroup" aria-label="Cara menghubungkan">
+            {(["lihat", "bersama"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={caraHubung === c}
+                className={`kel-cara__pilihan ${caraHubung === c ? "aktif" : ""}`}
+                disabled={sibuk || anggotaBersama.some((a) => a.email === tamu.email)}
+                onClick={() => setCaraHubung(c)}
+              >
+                {c === "lihat" ? "Hanya melihat" : "Kelola bersama"}
+              </button>
+            ))}
+          </div>
+          {anggotaBersama.some((a) => a.email === tamu.email) ? (
+            <p className="kel-ket">{tamu.nama} sudah mengelola data ini bersama Anda.</p>
+          ) : caraHubung === "lihat" ? (
+            <>
+              <p className="kel-ket">Pilih dana yang boleh dilihatnya. Angka dana lain tampil *****.</p>
+              {SEMUA_DANA.map((d) => (
+                <Saklar key={d} label={LABEL_DANA[d]} nilai={pilihan[d]} onUbah={() => setPilihan({ ...pilihan, [d]: !pilihan[d] })} nonaktif={sibuk} />
+              ))}
+            </>
+          ) : (
+            <p className="kel-ket" id="keluarga-ket-bersama">
+              {`${tamu.nama} akan memakai data yang sama dengan Anda, tanpa sensor. Semua isinya bisa ia lihat, ubah, dan hapus: kedua dana, aset, utang, target, laporan, dan foto bukti. PIN Anda tidak ikut dibagikan.`}
+            </p>
+          )}
           <div className="keluarga-aksi">
             <button
               type="button"
               className="btn-primary"
-              disabled={sibuk}
+              disabled={sibuk || anggotaBersama.some((a) => a.email === tamu.email)}
               onClick={async () => {
-                await hubungkan(tamu, pilihan);
+                if (caraHubung === "bersama") await izinkanBersama(tamu);
+                else await hubungkan(tamu, pilihan);
                 setTamu(null);
               }}
             >
-              {sibuk ? "Memproses…" : "Hubungkan"}
+              {sibuk ? "Memproses…" : caraHubung === "bersama" ? "Izinkan" : "Hubungkan"}
             </button>
             <button type="button" className="btn-secondary" disabled={sibuk} onClick={() => setTamu(null)}>
               Batal
@@ -630,12 +808,72 @@ export const KeluargaView: React.FC<KeluargaViewProps> = ({
         </p>
       )}
 
+      {(undangan.length > 0 || anggotaBersama.length > 0) && <h3 className="kel-judul">Kelola bersama</h3>}
+      {undangan.length > 0 && (
+        <ul className="kel-daftar" id="keluarga-undangan">
+          {undangan.map((u) => (
+            <li key={u.folderId} className="kel-kartu keluarga-anggota" data-pemilik={u.pemilikEmail}>
+              <div className="kel-baris">
+                <span className="keluarga-avatar" aria-hidden="true">
+                  {u.pemilikNama[0]?.toUpperCase()}
+                </span>
+                <span className="keluarga-anggota-nama">
+                  <strong>{u.pemilikNama}</strong>
+                  <small>Mengajak kelola bersama</small>
+                </span>
+                {undanganDipilih?.folderId !== u.folderId && (
+                  <button type="button" className="btn-primary kel-lihat" disabled={sibuk} onClick={() => setUndanganDipilih(u)}>
+                    Sambungkan
+                  </button>
+                )}
+              </div>
+              {undanganDipilih?.folderId === u.folderId && (
+                <div className="kel-pilih-data">
+                  <p className="kel-ket">
+                    {`Aplikasi ini akan memakai data ${u.pemilikNama}. Data Anda tidak dihapus dan tampil lagi setelah diputuskan. Catatan Anda yang sekarang mau disimpan terpisah atau ikut disalin?`}
+                  </p>
+                  <button type="button" className="btn-primary tombol-penuh" disabled={sibuk} onClick={() => void sambungkan(u, false)}>
+                    {sibuk ? "Menyambungkan…" : "Simpan terpisah"}
+                  </button>
+                  <button type="button" className="btn-secondary tombol-penuh" disabled={sibuk} onClick={() => void sambungkan(u, true)}>
+                    Salin ke data bersama
+                  </button>
+                  <button type="button" className="btn-secondary tombol-penuh" disabled={sibuk} onClick={() => setUndanganDipilih(null)}>
+                    Batal
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {anggotaBersama.length > 0 && (
+        <ul className="kel-daftar" id="keluarga-anggota-bersama">
+          {anggotaBersama.map((a) => (
+            <li key={a.idIzin} className="kel-kartu keluarga-anggota" data-email={a.email}>
+              <div className="kel-baris">
+                <span className="keluarga-avatar" aria-hidden="true">
+                  {(namaAnggota[a.email] || a.nama)[0]?.toUpperCase()}
+                </span>
+                <span className="keluarga-anggota-nama">
+                  <strong>{namaAnggota[a.email] || a.nama}</strong>
+                  <small>Bisa mengubah data</small>
+                </span>
+                <button type="button" className="btn-secondary kel-lihat" disabled={sibuk} onClick={() => void cabutBersama({ ...a, nama: namaAnggota[a.email] || a.nama })}>
+                  Putuskan
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h3 className="kel-judul">Dibagikan kepada saya</h3>
       <div id="keluarga-dibagikan">
         {aksesDasar && (
           <div className="sinkron-akses-penuh" data-testid="keluarga-perlu-akses-penuh">
             <p className="help" style={{ margin: 0 }}>
-              Untuk melihat data yang dibagikan keluarga, aplikasi perlu akses Drive penuh. Google akan menampilkan
+              Untuk melihat atau mengelola data yang dibagikan keluarga, aplikasi perlu akses Drive penuh. Google akan menampilkan
               peringatan karena aplikasi ini belum diverifikasi.
             </p>
             <button

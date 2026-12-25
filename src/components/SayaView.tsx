@@ -18,6 +18,7 @@ import { PanelDrive } from "./PanelDrive";
 import { DepresiasiAsetView } from "./DepresiasiAsetView";
 import { itemPerluPeringatan } from "../lib/penyusutan";
 import { KeluargaView } from "./KeluargaView";
+import type { UndanganBersama } from "../lib/dataBersamaDrive";
 import { HasilKirim, KeluarDriveModal } from "./KeluarDriveModal";
 import { adaDataDiPerangkat } from "../lib/bersihkanPerangkat";
 import { AkunView } from "./AkunView";
@@ -109,6 +110,10 @@ interface SayaViewProps {
   /** True bila layar Akun diminta terbuka dari luar (mis. ketuk profil di Topbar); dibalas lewat onAkunDibuka. */
   bukaAkun?: boolean;
   onAkunDibuka?: () => void;
+  /** Tahap 27: kelola data bersama dengan akun lain (menu Keluarga). */
+  onSambungkanBersama?: (undangan: UndanganBersama, gabungkan: boolean) => Promise<void>;
+  onPutuskanBersama?: () => Promise<boolean>;
+  onTarikBersama?: () => Promise<void>;
   /** Buka tampilan aplikasi milik anggota keluarga yang terhubung (baca saja). */
   onLihatAplikasiKeluarga?: (data: { salinan: SalinanBerbagi; transaksi: Transaksi[] }) => void;
 }
@@ -170,6 +175,9 @@ export const SayaView: React.FC<SayaViewProps> = ({
   appLockConfig = { enabled: false, pinHash: "", salt: "", webAuthnEnabled: false },
   onSimpanAppLockConfig,
   profilPelapor,
+  onSambungkanBersama,
+  onPutuskanBersama,
+  onTarikBersama,
   onSimpanProfilPelapor,
   daftarKegiatan = [],
   onUpdateKegiatan,
@@ -683,6 +691,9 @@ export const SayaView: React.FC<SayaViewProps> = ({
                     onPeriksaDrive={onPeriksaDrive}
                     transaksi={transaksi}
                     onLihatAplikasi={onLihatAplikasiKeluarga}
+                    onSambungkanBersama={onSambungkanBersama}
+                    onPutuskanBersama={onPutuskanBersama}
+                    onTarikBersama={onTarikBersama}
                     onPerbaruiAksesDrive={onPerbaruiAksesDrive}
                   />
                 )}

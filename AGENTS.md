@@ -66,6 +66,10 @@ memeriksa ini; keduanya harus lolos.
 ## 7. Aturan aplikasi yang wajib dijaga
 
 - **Sinkron Drive**: tarik dulu baru kirim (`GalatBelumTarik`); profil pelapor kosong tidak menimpa yang terisi.
+- **Data bersama** (Tahap 27, `src/lib/dataBersama.ts`): akun yang menyambung memakai folder Keuangan milik akun lain dan
+  partisi lokal terpisah. Jangan membuat folder pengganti saat folder itu gagal dibuka, jangan menulis PIN ke folder
+  bersama, dan kunci penyimpanan baru yang berisi data keuangan harus didaftarkan di `KUNCI_BERSAMA`. Uji:
+  `npx tsx scripts/uji_data_bersama.ts`.
 - **Timesheet**: berkas timesheet milik pengguna di folder Keuangan hanya **dibaca**; aplikasi menulis hanya ke
   berkas yang ia buat sendiri (`timesheetDibuatApp`). Bila cara membaca berubah, naikkan
   `VERSI_PEMBACA_TIMESHEET` di `src/lib/timesheetDrive.ts`.

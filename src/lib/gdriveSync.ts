@@ -1,8 +1,9 @@
 import { Transaksi, AsetItem, NamaDana, DataHarga, PengaturanKeuangan, LaporanKegiatanFileContent } from "../types";
 import { adalahFileTimesheet } from "./timesheet";
-import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan, satukanItemTerhapus, muatItemTerhapus, muatUtangPiutang, muatTargetTabungan, muatTransaksiBerulang, muatPengaturan } from "./storage";
+import { buatId, normalisasiTransaksi, muatIdTerhapus, simpanIdTerhapus, muatLaporanKegiatanFile, simpanLaporanKegiatanFile, muatProfilPelapor, muatDaftarKegiatan, satukanItemTerhapus, muatItemTerhapus, muatUtangPiutang, muatTargetTabungan, muatTransaksiBerulang, muatPengaturan, muatAppLock, muatFotoProfil } from "./storage";
 import { gabungDaftarItem, gabungRekamTerhapus, saringTerhapus, type RekamTerhapus } from "./sinkronItem";
 import { ambilIdAkunAktif } from "./multiAkun";
+import { adaYangBelumTerkirim, tautanBersamaAktif } from "./dataBersama";
 import { lindungiProfil, profilKosong } from "./profilPelapor";
 import { gabungDaftarKegiatan } from "./kegiatanSama";
 import { muatResetTerlihat, simpanResetTerlihat, perluTerapkanReset, saringSetelahReset, namaFileCadanganReset } from "./resetDrive";
@@ -11,6 +12,8 @@ export interface GDriveFolder {
   id: string;
   name: string;
   webViewLink?: string;
+  /** Tahap 27: folder ini dipakai bersama akun lain (sebagai pemilik maupun yang menyambung). */
+  bersama?: boolean;
 }
 
 export interface GDriveFileInfo {
@@ -29,6 +32,18 @@ export interface SinkronMeta {
   terakhirSinkron?: string;
   /** Tahap 26: waktu (ISO) isi folder Keuangan direset. Perangkat yang belum melihatnya membuang data lama saat tarik. */
   resetPada?: string;
+  /** Tahap 27: isian transaksi yang tidak punya kolom di spreadsheet, supaya tidak hilang di akun atau HP lain. */
+  tambahan?: Record<string, TambahanTransaksi>;
+}
+
+/** Isian transaksi yang tidak punya kolom di spreadsheet. */
+const ISIAN_TAMBAHAN = ["pasanganId", "isTalangan", "statusTalangan", "talanganUntuk", "targetTabunganId", "kegiatanId", "detailKegiatan"] as const;
+export type TambahanTransaksi = Partial<Pick<Transaksi, (typeof ISIAN_TAMBAHAN)[number]>>;
+
+export function ambilTambahan(t: Transaksi): TambahanTransaksi {
+  const hasil: Record<string, unknown> = {};
+  for (const k of ISIAN_TAMBAHAN) if (t[k]) hasil[k] = t[k];
+  return hasil as TambahanTransaksi;
 }
 
 export interface KeuanganDriveContents {
@@ -47,15 +62,40 @@ export interface KeuanganDriveContents {
   filePengaturan?: GDriveFileInfo;
   fileLaporanKegiatan?: GDriveFileInfo;
   allFiles: GDriveFileInfo[];
+  /** Tahap 27: penanda versi berkas JSON di folder; berubah setiap kali ada yang mengirim. */
+  sidik?: string;
 }
 
 /**
  * Dari beberapa folder bernama sama pilih yang milik akun ini; urutan createdTime (terlama dulu) membuat pilihannya
  * stabil: tanpa itu, dua folder "Keuangan" bisa bergantian terpilih dan data terbelah di antara keduanya.
  */
-function pilihFolderKeuangan(files: Array<GDriveFolder & { ownedByMe?: boolean }> | undefined): GDriveFolder | null {
-  return (files ?? []).find((f) => f.ownedByMe !== false) ?? null;
+function pilihFolderKeuangan(files: Array<GDriveFolder & { ownedByMe?: boolean; shared?: boolean }> | undefined): GDriveFolder | null {
+  const f = (files ?? []).find((x) => x.ownedByMe !== false);
+  return f ? { id: f.id, name: f.name, webViewLink: f.webViewLink, bersama: f.shared === true } : null;
 }
+
+/** Folder milik orang lain yang sedang disambungkan. Teks = alasan tidak bisa dibuka (tidak pernah dianggap "belum ada"). */
+async function bukaFolderBersama(token: string, folderId: string, pemilik: string): Promise<GDriveFolder | string> {
+  try {
+    const { res } = await panggilApiGoogle(
+      `https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,webViewLink,trashed,capabilities(canAddChildren)`,
+      {},
+      token
+    );
+    if (res.status === 401) return "Sesi akses Google Drive telah kedaluwarsa (401). Silakan perbarui akses Drive.";
+    if (res.status === 403 || res.status === 404) return pesanSambunganPutus(pemilik);
+    if (!res.ok) return `Data bersama belum bisa dibuka (${res.status})`;
+    const f = await res.json();
+    if (f.trashed || f.capabilities?.canAddChildren === false) return pesanSambunganPutus(pemilik);
+    return { id: f.id, name: f.name, webViewLink: f.webViewLink, bersama: true };
+  } catch (err: any) {
+    return `Data bersama belum bisa dibuka: ${err?.message ?? err}`;
+  }
+}
+
+const pesanSambunganPutus = (pemilik: string) =>
+  `Data bersama milik ${pemilik} tidak bisa dibuka. Mungkin izinnya sudah dicabut, atau akses Drive penuh belum aktif. Buka menu Keluarga untuk memutuskan dan kembali ke data Anda.`;
 
 let onTokenExpiredRefresher: (() => Promise<string | null>) | null = null;
 
@@ -104,7 +144,12 @@ export async function panggilApiGoogle(
 }
 
 export async function cariFolderKeuangan(token: string): Promise<GDriveFolder | null> {
-  const lapangan = "fields=files(id,name,webViewLink,ownedByMe)&orderBy=createdTime";
+  const tautan = tautanBersamaAktif();
+  if (tautan) {
+    const f = await bukaFolderBersama(token, tautan.folderId, tautan.pemilikNama);
+    return typeof f === "string" ? null : f;
+  }
+  const lapangan = "fields=files(id,name,webViewLink,ownedByMe,shared)&orderBy=createdTime";
   // 1. Cari folder bernama "Keuangan"
   const urlCariNama = `https://www.googleapis.com/drive/v3/files?q=name%3D'Keuangan'+and+mimeType%3D'application%2Fvnd.google-apps.folder'+and+trashed%3Dfalse&${lapangan}`;
   try {
@@ -163,6 +208,12 @@ export async function cariFolderDrive(token: string, q: string): Promise<GDriveF
  * ada": hanya yang kedua boleh berujung pembuatan folder, supaya gangguan sesaat tidak menghasilkan folder Keuangan kedua.
  */
 export async function periksaKeberadaanFolder(token: string): Promise<KeberadaanFolder> {
+  // Data bersama: folder milik orang lain tidak pernah dibuatkan penggantinya, jadi gagal dibuka selalu berarti galat.
+  const tautan = tautanBersamaAktif();
+  if (tautan) {
+    const f = await bukaFolderBersama(token, tautan.folderId, tautan.pemilikNama);
+    return typeof f === "string" ? { status: "galat", pesan: f } : { status: "ada", folder: f };
+  }
   const tipe = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
   for (const q of [`name = 'Keuangan' and ${tipe}`, `name contains 'Keuangan' and ${tipe}`]) {
     const hasil = await cariFolderDrive(token, q);
@@ -178,6 +229,8 @@ const BATAS_INDEKS_DRIVE_MS = 2 * 60 * 1000;
 
 function kunciCacheDrive(token: string): string {
   const akunId = ambilIdAkunAktif();
+  const tautan = tautanBersamaAktif();
+  if (tautan) return `bersama:${akunId}:${tautan.folderId}`;
   return akunId ? `akun:${akunId}` : `token:${token}`;
 }
 
@@ -278,6 +331,9 @@ export async function ambilIsiFolderKeuangan(
     if (!pageToken) break;
   }
 
+  // Dua akun bisa sama-sama membuat spreadsheet tahun yang sama; urutan tetap membuat keduanya menulis ke berkas yang sama.
+  if (tautanBersamaAktif() || folderDipakaiBersama === folderId) files.sort((a, b) => a.id.localeCompare(b.id));
+
   const spreadsheets: GDriveFileInfo[] = [];
   const timesheets: GDriveFileInfo[] = [];
 
@@ -323,6 +379,9 @@ export async function ambilIsiFolderKeuangan(
       if (lebihBaru(f, contents.fileLaporanKegiatan)) contents.fileLaporanKegiatan = f;
     }
   }
+  contents.sidik = [contents.fileAset, contents.fileSinkron, contents.filePengaturan, contents.fileLaporanKegiatan]
+    .map((f) => (f ? `${f.id}@${f.modifiedTime ?? ""}` : "-"))
+    .join("|");
   contents.semuaSinkron = salinanSinkron.sort((a, b) => (b.modifiedTime ?? "").localeCompare(a.modifiedTime ?? ""));
 
   return contents;
@@ -366,6 +425,10 @@ export function gabungSinkronMeta(daftar: SinkronMeta[]): SinkronMeta {
   }
   const terhapusItem = gabungRekamTerhapus(...daftar.map((m) => m?.terhapusItem));
   const hasil: SinkronMeta = { terhapus: Array.from(terhapus), terhapusItem, diubah, terakhirSinkron };
+  // Salinan terbaru ada di depan, jadi isian tambahannya yang dipakai.
+  const tambahan: Record<string, TambahanTransaksi> = {};
+  for (const m of daftar) for (const [id, isi] of Object.entries(m?.tambahan ?? {})) if (!tambahan[id]) tambahan[id] = isi;
+  if (Object.keys(tambahan).length > 0) hasil.tambahan = tambahan;
   if (resetPada) hasil.resetPada = resetPada;
   return hasil;
 }
@@ -1008,7 +1071,9 @@ export async function bacaSemuaTransaksiDariFolder(
 export function gabungTransaksi(
   lokal: Transaksi[],
   remote: Transaksi[],
-  idTerhapus: Set<string>
+  idTerhapus: Set<string>,
+  /** Tahap 27: ikuti foto bukti versi pemenang, supaya foto yang dihapus di akun lain tidak muncul lagi. */
+  ikutiBuktiPemenang = false
 ): Transaksi[] {
   const map = new Map<string, Transaksi>();
 
@@ -1028,6 +1093,12 @@ export function gabungTransaksi(
         }
       } else if (r.diubah) {
         pemenang = r;
+      }
+
+      if (ikutiBuktiPemenang) {
+        const belumTerunggah = pemenang === r ? (existing.bukti || []).filter((b) => !b.driveLink) : [];
+        map.set(r.id, { ...pemenang, bukti: [...(pemenang.bukti || []), ...belumTerunggah] });
+        continue;
       }
 
       // Gabungkan bukti tanpa duplikasi
@@ -1504,6 +1575,9 @@ export async function temukanAtauBuatSpreadsheetTahun(
  * menimpa isi Drive. Karena itu kirim ditolak sampai satu tarik selesai TANPA galat baca di sesi ini.
  */
 let tarikLengkapSesi = false;
+/** Tahap 27: folder yang terakhir ditarik memang dipakai bersama akun lain, dan sidik isinya saat ditarik. */
+let folderDipakaiBersama: string | null = null;
+let sidikTarik: string | null = null;
 
 export class GalatBelumTarik extends Error {
   constructor() {
@@ -1514,10 +1588,16 @@ export class GalatBelumTarik extends Error {
   }
 }
 
+/** Folder Keuangan yang sedang dipakai juga dipakai akun lain (diketahui sesudah tarik pertama). */
+export const sedangBersama = (): boolean => Boolean(tautanBersamaAktif()) || folderDipakaiBersama !== null;
+export const sidikTarikTerakhir = (): string | null => sidikTarik;
+
 export const sudahTarikLengkap = (): boolean => tarikLengkapSesi;
 /** Dipanggil saat keluar atau ganti akun: data lokal tidak boleh dikirim ke Drive akun lain sebelum ditarik, dan cache folder dibersihkan. */
 export const resetStatusTarik = (): void => {
   tarikLengkapSesi = false;
+  folderDipakaiBersama = null;
+  sidikTarik = null;
   folderBaruDibuat = null;
   pastikanFolderBerjalan = null;
 };
@@ -1545,7 +1625,16 @@ export async function kirimSemuaKeDrive(
     folder = (await pastikanFolderKeuangan(token)).folder;
   }
 
+  const bersama = folder.bersama === true;
+  if (bersama) folderDipakaiBersama = folder.id;
   const contents = await ambilIsiFolderKeuangan(token, folder.id);
+
+  // Tahap 27: kirim menulis ulang seluruh sheet. Bila akun lain mengirim sesudah tarik terakhir di sini, tarik dulu supaya
+  // catatannya ikut dan tidak tertimpa.
+  if (bersama && contents.sidik !== sidikTarik) {
+    tarikLengkapSesi = false;
+    throw new GalatBelumTarik();
+  }
 
   // 2. Sinkronkan daftar ID terhapus dengan Sinkron.json
   const idTerhapusLokal = muatIdTerhapus();
@@ -1722,8 +1811,15 @@ export async function kirimSemuaKeDrive(
     }
   }
 
+  const tambahan: Record<string, TambahanTransaksi> = {};
+  for (const t of transaksiAktif) {
+    const isi = ambilTambahan(t);
+    if (Object.keys(isi).length > 0) tambahan[t.id] = isi;
+  }
+
   const metaSinkron: SinkronMeta = {
     terhapus: Array.from(idTerhapusLokal),
+    tambahan,
     terhapusItem: itemTerhapus,
     diubah: mapDiubah,
     terakhirSinkron: new Date().toISOString(),
@@ -1744,7 +1840,7 @@ export async function kirimSemuaKeDrive(
         token,
         folder.id,
         contents.filePengaturan ? contents.filePengaturan.id : null,
-        pengaturan
+        bersama ? await pengaturanUntukBersama(token, contents.filePengaturan?.id ?? null, pengaturan) : pengaturan
       );
     } catch (e: any) {
       console.warn("Gagal menyimpan Pengaturan.json ke Drive:", e.message);
@@ -1764,10 +1860,26 @@ export async function kirimSemuaKeDrive(
     console.warn("Gagal menyimpan Laporan Kegiatan.json ke Drive:", e.message);
   }
 
+  // Data bersama: kirim berikutnya selalu didahului tarik, karena akun lain bisa menulis kapan saja.
+  if (bersama) tarikLengkapSesi = false;
+
   return {
     jumlahTrx: transaksiAktif.length,
     jumlahAset: asetList.length,
   };
+}
+
+/**
+ * Pengaturan.json di folder bersama bisa dibaca akun lain, jadi PIN tidak ikut ditulis. Foto profil di berkas itu milik
+ * pemilik folder: akun yang menyambung mempertahankannya, bukan menggantinya dengan fotonya sendiri.
+ */
+async function pengaturanUntukBersama(token: string, fileId: string | null, p: PengaturanKeuangan): Promise<PengaturanKeuangan> {
+  const { appLock: _pin, fotoProfil, ...sisa } = p;
+  if (!tautanBersamaAktif()) return { ...sisa, fotoProfil } as PengaturanKeuangan;
+  if (!fileId) return sisa as PengaturanKeuangan;
+  const ada = await bacaPengaturanDariDrive(token, fileId);
+  if (!ada) throw new Error("Pengaturan bersama belum bisa dibaca, jadi tidak ditulis ulang");
+  return { ...sisa, fotoProfil: ada.fotoProfil } as PengaturanKeuangan;
 }
 
 /**
@@ -1793,6 +1905,8 @@ export async function tarikSemuaDariDrive(
   contents: KeuanganDriveContents;
   totalTrxDitarik: number;
   totalAsetDitarik: number;
+  /** Tahap 27 (data bersama): ada isi di perangkat ini yang belum ada di Drive, mis. tertimpa kiriman bersamaan. */
+  perluKirim: boolean;
 }> {
   const folder = await cariFolderKeuangan(token);
   if (!folder) {
@@ -1804,7 +1918,10 @@ export async function tarikSemuaDariDrive(
     throw new Error("Folder 'Keuangan' tidak ditemukan di Google Drive Anda.");
   }
 
+  const bersama = folder.bersama === true;
+  folderDipakaiBersama = bersama ? folder.id : null;
   const contents = await ambilIsiFolderKeuangan(token, folder.id);
+  let perluKirim = false;
   // Bacaan yang gagal membuat tarik tidak lengkap: data lokal belum boleh dikirim menimpa Drive.
   let galatBaca = 0;
 
@@ -1813,11 +1930,17 @@ export async function tarikSemuaDariDrive(
   let mapDiubahDrive: Record<string, string> | undefined;
   let terhapusItemDrive: RekamTerhapus | undefined;
   let resetDrive: string | undefined;
+  let tambahanDrive: Record<string, TambahanTransaksi> | undefined;
 
   if (contents.fileSinkron) {
     const { meta: metaDrive, terbacaTerbaru } = await bacaSinkronGabungan(token, contents);
     if (!terbacaTerbaru) galatBaca++;
     if (metaDrive) {
+      tambahanDrive = metaDrive.tambahan;
+      if (bersama) {
+        const diDrive = new Set(metaDrive.terhapus);
+        perluKirim = [...idTerhapusLokal].some((id) => !diDrive.has(id));
+      }
       for (const id of metaDrive.terhapus) {
         idTerhapusLokal.add(id);
       }
@@ -1828,6 +1951,12 @@ export async function tarikSemuaDariDrive(
     }
   }
   const itemTerhapus = satukanItemTerhapus(terhapusItemDrive);
+  if (bersama) {
+    for (const [jenis, ids] of Object.entries(itemTerhapus)) {
+      const diDrive = new Set(terhapusItemDrive?.[jenis as keyof RekamTerhapus] ?? []);
+      if (ids.some((id) => !diDrive.has(id))) perluKirim = true;
+    }
+  }
 
   // Tahap 26: isi Drive direset dari perangkat lain. Yang terakhir diubah di sini sebelum reset ikut dibuang, supaya tidak
   // ditulis balik ke Drive; yang dibuat sesudah reset tetap.
@@ -1838,16 +1967,26 @@ export async function tarikSemuaDariDrive(
   }
 
   // 2. Baca seluruh transaksi dari semua file spreadsheet di folder
-  const { transaksi: remoteTrx, jumlahGalat } = await bacaSemuaTransaksiDariFolder(
+  const { transaksi: remoteMentah, jumlahGalat } = await bacaSemuaTransaksiDariFolder(
     token,
     contents,
     idTerhapusLokal,
     mapDiubahDrive
   );
   galatBaca += jumlahGalat;
+  const lokalPerId = new Map(transaksiLokal.map((t) => [t.id, t]));
+  const remoteTrx = remoteMentah.map((r) => {
+    // Baris yang waktunya belum tercatat di Sinkron.json (akun lain sedang mengirim, atau diketik di Sheets) tidak boleh
+    // tampak paling baru, supaya tidak mengalahkan ubahan yang sungguhan.
+    const diubah = bersama && !mapDiubahDrive?.[r.id] ? "1970-01-01T00:00:00.000Z" : r.diubah;
+    // Berkas dari versi aplikasi lama tidak memuat isian tambahan: yang ada di perangkat ini dipertahankan.
+    const lokal = lokalPerId.get(r.id);
+    const isi = tambahanDrive ? tambahanDrive[r.id] : lokal ? ambilTambahan(lokal) : undefined;
+    return { ...r, diubah, ...(isi ?? {}) };
+  });
 
   // 3. Gabungkan transaksi lokal dan remote berdasarkan `diubah` terbaru
-  const hasilGabungTrx = gabungTransaksi(transaksiLokal, remoteTrx, idTerhapusLokal);
+  const hasilGabungTrx = gabungTransaksi(transaksiLokal, remoteTrx, idTerhapusLokal, bersama);
 
   // 4. Tarik Aset.json jika ada dan satukan secara aman dengan aset lokal
   let asetBaru = saringTerhapus(asetLokal, itemTerhapus.aset);
@@ -1857,6 +1996,7 @@ export async function tarikSemuaDariDrive(
       const asetDrive = await bacaAsetDariDrive(token, contents.fileAset.id);
       if (Array.isArray(asetDrive)) {
         asetBaru = gabungAset(asetLokal, asetDrive, itemTerhapus.aset);
+        if (bersama && adaYangBelumTerkirim(asetBaru, asetDrive)) perluKirim = true;
         totalAsetDitarik = asetDrive.length;
       }
     } catch (e: any) {
@@ -1899,6 +2039,20 @@ export async function tarikSemuaDariDrive(
               transaksiBerulang: saringSetelahReset(daftarLokal.transaksiBerulang, resetBaru),
             }, itemTerhapus)
           : gabungPengaturan(muatPengaturan(), pDrive, daftarLokal, itemTerhapus);
+        if (tautanBersamaAktif()) {
+          // PIN dan foto profil di berkas itu milik pemilik folder; akun ini memakai miliknya sendiri.
+          pengaturanBaru.appLock = muatAppLock();
+          pengaturanBaru.fotoProfil = muatFotoProfil() ?? undefined;
+        }
+        if (
+          bersama &&
+          ((pengaturanBaru.diubah ?? "") > (pDrive.diubah ?? "") ||
+            (["utangPiutang", "targetTabungan", "penyusutan", "transaksiBerulang"] as const).some((k) =>
+              adaYangBelumTerkirim(pengaturanBaru![k], pDrive[k])
+            ))
+        ) {
+          perluKirim = true;
+        }
       }
     } catch (e: any) {
       console.warn("Gagal membaca Pengaturan.json dari Drive:", e.message);
@@ -1914,12 +2068,18 @@ export async function tarikSemuaDariDrive(
       if (lDrive) {
         // Profil kosong di Drive tidak boleh menghapus profil yang sudah terisi di perangkat ini; pengiriman berikutnya memulihkan Drive.
         // Sesudah reset dari perangkat lain profil di HP ini ikut dibuang, jadi tidak dilindungi.
-        const profil = resetBaru ? null : lindungiProfil(lDrive.profilPelapor, muatProfilPelapor());
+        const profilLokal = muatProfilPelapor();
+        // Data bersama selalu ditarik sebelum dikirim, jadi profil yang baru diubah di sini tidak boleh kalah oleh yang lama.
+        const profilLebihBaru = bersama && !profilKosong(profilLokal) && (profilLokal.diubah ?? "") > (lDrive.profilPelapor?.diubah ?? "");
+        const profil = resetBaru ? null : profilLebihBaru ? profilLokal : lindungiProfil(lDrive.profilPelapor, profilLokal);
+        const kegiatanDrive = Array.isArray(lDrive.daftarKegiatan) ? lDrive.daftarKegiatan : [];
+        if (!resetBaru && profilLebihBaru) perluKirim = true;
         if (profil) lDrive.profilPelapor = profil;
         // Daftar kegiatan Drive digabung dengan yang ada di perangkat ini, bukan menimpanya: kegiatan yang baru dibuat di
         // perangkat ini dan belum terkirim tidak boleh hilang. Kembaran disatukan oleh aplikasi sesudahnya.
         const kegiatanLokal = resetBaru ? saringSetelahReset(muatDaftarKegiatan(), resetBaru) : muatDaftarKegiatan();
-        lDrive.daftarKegiatan = gabungDaftarKegiatan(Array.isArray(lDrive.daftarKegiatan) ? lDrive.daftarKegiatan : [], kegiatanLokal);
+        lDrive.daftarKegiatan = gabungDaftarKegiatan(kegiatanDrive, kegiatanLokal);
+        if (bersama && adaYangBelumTerkirim(lDrive.daftarKegiatan, kegiatanDrive)) perluKirim = true;
         laporanKegiatanBaru = lDrive;
         simpanLaporanKegiatanFile(lDrive);
       }
@@ -1930,8 +2090,20 @@ export async function tarikSemuaDariDrive(
   }
 
   // Tarik lengkap tanpa galat baca: sekarang data lokal memuat isi Drive, jadi kirim aman dibuka untuk sesi ini.
+  // Transaksi tanpa nominal tidak terbaca dari sheet, jadi tidak dihitung sebagai belum terkirim.
+  if (
+    bersama &&
+    adaYangBelumTerkirim(
+      hasilGabungTrx.filter((t) => t.jumlah > 0),
+      remoteMentah.map((r) => ({ id: r.id, diubah: mapDiubahDrive?.[r.id] }))
+    )
+  ) {
+    perluKirim = true;
+  }
+
   if (galatBaca === 0) {
     tarikLengkapSesi = true;
+    sidikTarik = contents.sidik ?? null;
     if (resetDrive) simpanResetTerlihat(folder.id, resetDrive);
   }
 
@@ -1945,6 +2117,7 @@ export async function tarikSemuaDariDrive(
     contents,
     totalTrxDitarik: remoteTrx.length,
     totalAsetDitarik,
+    perluKirim: perluKirim && galatBaca === 0,
   };
 }
 
@@ -2104,6 +2277,10 @@ async function buatBerkasJsonDrive(token: string, folderId: string, nama: string
  */
 export async function resetIsiDrive(token: string, sekarang: Date = new Date()): Promise<HasilResetDrive> {
   const resetPada = sekarang.toISOString();
+  const tautan = tautanBersamaAktif();
+  if (tautan) {
+    throw new Error(`Data yang dipakai sekarang milik ${tautan.pemilikNama}, jadi tidak bisa direset dari sini. Putuskan dulu di menu Keluarga.`);
+  }
   const folder = await cariFolderKeuangan(token);
   if (!folder) {
     const ada = await periksaKeberadaanFolder(token);
