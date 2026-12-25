@@ -7,6 +7,7 @@ import { tandaiLewatJatuhTempoSaatDibuat } from "../lib/transaksiBerulang";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
 import { Repeat, Banknote, House, Wifi, Clapperboard } from "lucide-react";
+import { IsianSaran } from "./IsianSaran";
 
 interface TransaksiBerulangModalProps {
   isOpen: boolean;
@@ -266,10 +267,10 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {/* Template Cepat (Hanya saat tambah baru) */}
             {modeForm === "tambah" && (
               <div style={{ marginBottom: "14px" }}>
-                <span className="help" style={{ display: "block", marginBottom: "6px" }}>
+                <span className="help" style={{ display: "block", marginBottom: "10px" }}>
                   <Simbol e="💡" /> Contoh Cepat:
                 </span>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <div className="kotak-pilihan">
                   <button
                     type="button"
                     className="chip"
@@ -330,8 +331,8 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {/* Nama / Deskripsi */}
             <div className="form-group" style={{ marginBottom: "12px" }}>
               <label htmlFor="modal-nama">Nama Transaksi Rutin</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom={`${jenis === "pengeluaran" ? "uraianKeluar" : "uraian"}|${dana}`}
                 id="modal-nama"
                 placeholder="Contoh: Sewa Rumah, Gaji Pokok, Listrik PLN"
                 required
@@ -450,8 +451,8 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {/* Catatan */}
             <div className="form-group" style={{ marginBottom: "16px" }}>
               <label htmlFor="modal-catatan">Catatan / Keterangan (Opsional)</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom={`catatan|${dana}`}
                 id="modal-catatan"
                 placeholder="Contoh: No. Pelanggan 0812..., Jatuh tempo tgl 20"
                 value={catatan}
@@ -460,7 +461,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             </div>
 
             {/* Tombol Simpan */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+            <div className="kotak-pilihan">
               <button
                 type="button"
                 className="btn-secondary"

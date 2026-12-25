@@ -20,6 +20,7 @@ import {
 } from "../lib/timesheetDrive";
 import { CalendarDays, Download } from "lucide-react";
 import { Simbol } from "./Simbol";
+import { IsianSaran } from "./IsianSaran";
 
 interface KartuTimesheetProps {
   kegiatan: DataKegiatan;
@@ -214,8 +215,8 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
         </label>
         <label className="kartu-timesheet__field">
           <span>Dilaporkan oleh</span>
-          <input
-            type="text"
+          <IsianSaran
+            kolom="penandatangan"
             value={draftDilaporkan !== null ? draftDilaporkan : nilaiDilaporkan}
             placeholder="Nama pelapor di timesheet"
             onChange={(e) => setDraftDilaporkan(e.target.value)}
@@ -236,8 +237,8 @@ export const KartuTimesheet: React.FC<KartuTimesheetProps> = ({
         </label>
         <label className="kartu-timesheet__field">
           <span>Disetujui oleh</span>
-          <input
-            type="text"
+          <IsianSaran
+            kolom="penandatangan"
             value={draftPenyetuju !== null ? draftPenyetuju : nilaiDisetujui}
             placeholder="Nama penyetuju di timesheet"
             onChange={(e) => setDraftPenyetuju(e.target.value)}

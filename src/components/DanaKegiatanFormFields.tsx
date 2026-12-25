@@ -61,6 +61,7 @@ import {
   KETENTUAN_DANA_KEGIATAN,
 } from "../lib/ketentuanKegiatan";
 import { cariKegiatanSama, satukanKegiatanKembar } from "../lib/kegiatanSama";
+import { IsianSaran, IsianSaranArea } from "./IsianSaran";
 
 interface DanaKegiatanFormFieldsProps {
   kategori: string;
@@ -718,8 +719,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
 
         {/* Unggah dokumen pendukung tambahan bebas */}
         <div className="dkf-dok-extra">
-          <input
-            type="text"
+          <IsianSaran
+            kolom="labelDokumen"
             className="dkf-dok-extra__input"
             placeholder="Label dokumen lain (mis. Surat Tugas, Kuitansi Tambahan, Resi)…"
             value={labelDokumenLainnya}
@@ -783,8 +784,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
         />
       </div>
       <div>
-        <input
-          type="text"
+        <IsianSaran
+          kolom="satuan"
           placeholder="Satuan (kg, hari, liter, porsi)"
           value={rincianSatuan}
           onChange={(e) => onUpdateRincianSatuan(e.target.value)}
@@ -804,8 +805,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
     </div>
 
     {/* Quick Satuan Chips */}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "6px", alignItems: "center" }}>
-      <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Pilih satuan:</span>
+    <span style={{ display: "block", margin: "10px 0", fontSize: "0.72rem", color: "var(--muted)" }}>Pilih satuan:</span>
+    <div className="kotak-pilihan">
       {["kg", "hari", "liter", "porsi", "orang", "unit", "lembar", "malam", "paket"].map((sat) => (
         <button
           key={sat}
@@ -996,9 +997,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <label htmlFor="nama-penjual" style={{ fontSize: "0.8rem", fontWeight: 700 }}>
               Nama penjual / penyedia / rekanan di bukti:
             </label>
-            <input
+            <IsianSaran
+              kolom="penyedia"
               id="nama-penjual"
-              type="text"
               placeholder="Contoh: Toko Berkah, RM Padang, Pak Joko"
               value={namaPenjualPenyedia}
               onChange={(e) => onUpdateNamaPenjualPenyedia(e.target.value)}
@@ -1029,9 +1030,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <label htmlFor="nama-penjual" style={{ fontSize: "0.8rem", fontWeight: 700 }}>
               Nama Penjual / Penyedia / Rekanan:
             </label>
-            <input
+            <IsianSaran
+              kolom="penyedia"
               id="nama-penjual"
-              type="text"
               placeholder="Contoh: Toko Berkah, RM Padang, Pak Joko"
               value={namaPenjualPenyedia}
               onChange={(e) => onUpdateNamaPenjualPenyedia(e.target.value)}
@@ -1056,7 +1057,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <label htmlFor="ket-laporan">Keterangan untuk Laporan SPJ</label>
             <span className="dkf-hint">1–2 kalimat baku</span>
           </div>
-          <textarea
+          <IsianSaranArea
+            kolom="keteranganLaporan"
             id="ket-laporan"
             rows={2}
             placeholder="Contoh: Perjalanan dari Kota A ke Kota B dengan speedboat reguler."
@@ -1066,9 +1068,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <details className="dkf-disclosure" open={Boolean(catatanOverBudget.trim())}>
             <summary>Catatan Over Budget / Variansi Biaya (opsional)</summary>
             <div className="dkf-disclosure__body">
-              <input
+              <IsianSaran
+                kolom="overBudget"
                 id="catatan-over-budget"
-                type="text"
                 placeholder="Isi bila nominal melebihi pagu/anggaran kegiatan, mis. kenaikan tarif speedboat di musim hujan"
                 value={catatanOverBudget}
                 onChange={(e) => onUpdateCatatanOverBudget(e.target.value)}
@@ -1113,9 +1115,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               <label htmlFor="alasan-justifikasi" style={{ fontSize: "0.78rem", fontWeight: 600, display: "block", marginBottom: "3px" }}>
                 Alasan Singkat Justifikasi:
               </label>
-              <input
+              <IsianSaran
+                kolom="alasanJustifikasi"
                 id="alasan-justifikasi"
-                type="text"
                 placeholder="Contoh: Pembelian di pedalaman tidak ada toko formal/nota resmi, kuitansi ditandatangani kepala desa."
                 value={alasanJustifikasi}
                 onChange={(e) => onUpdateAlasanJustifikasi(e.target.value)}
@@ -1161,9 +1163,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               <label htmlFor="moda-lain" style={{ fontSize: "0.8rem", fontWeight: 700 }}>
                 Moda transportasi
               </label>
-              <input
+              <IsianSaran
+                kolom="moda"
                 id="moda-lain"
-                type="text"
                 placeholder="Contoh: Longboat, ketinting"
                 value={transportasi.moda || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, moda: e.target.value })}
@@ -1174,9 +1176,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             <div className="bertahap-dua-kolom">
               <div className="field">
                 <label htmlFor="trans-dari">Dari (asal)</label>
-                <input
+                <IsianSaran
+                  kolom="kota"
                   id="trans-dari"
-                  type="text"
                   placeholder="Kota asal"
                   value={transportasi.dari || ""}
                   onChange={(e) => onUpdateTransportasi({ ...transportasi, dari: e.target.value })}
@@ -1184,9 +1186,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               </div>
               <div className="field">
                 <label htmlFor="trans-ke">Ke (tujuan)</label>
-                <input
+                <IsianSaran
+                  kolom="kota"
                   id="trans-ke"
-                  type="text"
                   placeholder="Tarakan"
                   value={transportasi.ke || ""}
                   onChange={(e) => onUpdateTransportasi({ ...transportasi, ke: e.target.value })}
@@ -1199,9 +1201,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
               <p className="help">Kendaraan sewaan: ketentuan SPJ mewajibkan data sopir dan nomor polisi.</p>
               <div className="field">
                 <label htmlFor="trans-sopir">Nama sopir</label>
-                <input
+                <IsianSaran
+                  kolom="orang"
                   id="trans-sopir"
-                  type="text"
                   placeholder="Nama pengemudi"
                   value={transportasi.namaSopir || ""}
                   onChange={(e) => onUpdateTransportasi({ ...transportasi, namaSopir: e.target.value })}
@@ -1220,9 +1222,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 </div>
                 <div className="field">
                   <label htmlFor="trans-nopol">No. polisi</label>
-                  <input
+                  <IsianSaran
+                    kolom="noPolisi"
                     id="trans-nopol"
-                    type="text"
                     placeholder="KU 1234 XX"
                     value={transportasi.noPolisi || ""}
                     onChange={(e) => onUpdateTransportasi({ ...transportasi, noPolisi: e.target.value })}
@@ -1241,8 +1243,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 120px", gap: "8px", marginBottom: "8px" }}>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Dari (Asal)</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="kota"
                 placeholder="Kota asal"
                 value={transportasi.dari || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, dari: e.target.value })}
@@ -1251,8 +1253,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Ke (Tujuan)</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="kota"
                 placeholder="Tarakan"
                 value={transportasi.ke || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, ke: e.target.value })}
@@ -1261,8 +1263,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Moda</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="moda"
                 placeholder="Speedboat/Ojek"
                 value={transportasi.moda || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, moda: e.target.value })}
@@ -1274,8 +1276,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Nama Sopir (Travel/Ojek)</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="orang"
                 placeholder="Nama Pengemudi"
                 value={transportasi.namaSopir || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, namaSopir: e.target.value })}
@@ -1294,8 +1296,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>No. Polisi / Plat</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="noPolisi"
                 placeholder="KU 1234 XX"
                 value={transportasi.noPolisi || ""}
                 onChange={(e) => onUpdateTransportasi({ ...transportasi, noPolisi: e.target.value })}
@@ -1314,8 +1316,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Jenis &amp; Merk</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="kendaraan"
                 placeholder="Toyota Hilux 4x4"
                 value={rentalKendaraan.jenisMerk || ""}
                 onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, jenisMerk: e.target.value })}
@@ -1334,8 +1336,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>No. Polisi / Plat</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="noPolisi"
                 placeholder="KU 8899 AB"
                 value={rentalKendaraan.noPolisi || ""}
                 onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, noPolisi: e.target.value })}
@@ -1344,8 +1346,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Nama Pemilik</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="orang"
                 placeholder="Nama Rental/Pemilik"
                 value={rentalKendaraan.namaPemilik || ""}
                 onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, namaPemilik: e.target.value })}
@@ -1434,8 +1436,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "8px" }}>
                   <div>
                     <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Pekerjaan Pemilik (Pihak I)</label>
-                    <input
-                      type="text"
+                    <IsianSaran
+                      kolom="pekerjaan"
                       placeholder="Contoh: Wiraswasta / Petani"
                       value={rentalKendaraan.pekerjaanPemilik || ""}
                       onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, pekerjaanPemilik: e.target.value })}
@@ -1444,8 +1446,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                   </div>
                   <div>
                     <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Alamat KTP Pemilik (Pihak I)</label>
-                    <input
-                      type="text"
+                    <IsianSaran
+                      kolom="alamat"
                       placeholder="Alamat sesuai KTP pemilik"
                       value={rentalKendaraan.alamatKtpPemilik || ""}
                       onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, alamatKtpPemilik: e.target.value })}
@@ -1454,8 +1456,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                   </div>
                   <div className="isi-penuh">
                     <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Alamat Penyewa / Basecamp (Pihak II)</label>
-                    <input
-                      type="text"
+                    <IsianSaran
+                      kolom="alamat"
                       placeholder={kegiatanTerpilih?.lokasi || "Alamat penyewa di lokasi kegiatan"}
                       value={rentalKendaraan.alamatPenyewa || ""}
                       onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, alamatPenyewa: e.target.value })}
@@ -1512,8 +1514,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       }}
                       style={{ fontSize: "0.75rem", padding: "4px" }}
                     />
-                    <input
-                      type="text"
+                    <IsianSaran
+                      kolom="ruteRental"
                       placeholder="Basecamp / Rute"
                       value={item.lokasiBasecampRute}
                       onChange={(e) => {
@@ -1523,8 +1525,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                       }}
                       style={{ fontSize: "0.75rem", padding: "4px" }}
                     />
-                    <input
-                      type="text"
+                    <IsianSaran
+                      kolom="aktivitasRental"
                       placeholder="Cakupan Aktivitas"
                       value={item.cakupanAktivitas}
                       onChange={(e) => {
@@ -1627,8 +1629,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>No. Polisi Kendaraan</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="noPolisi"
                 placeholder="KU 1234 XX"
                 value={bbm.noPolisi || ""}
                 onChange={(e) => onUpdateBBM({ ...bbm, noPolisi: e.target.value })}
@@ -1655,8 +1657,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Nama Penginapan / Rumah Singgah</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="lokasi"
                 placeholder="Hotel Harmoni / Rumah Pak Kades"
                 value={akomodasi.lokasi || ""}
                 onChange={(e) => onUpdateAkomodasi({ ...akomodasi, lokasi: e.target.value })}
@@ -1695,8 +1697,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Nama Pemilik / Resepsionis</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="orang"
                 placeholder="Nama Pemilik"
                 value={akomodasi.namaPemilik || ""}
                 onChange={(e) => onUpdateAkomodasi({ ...akomodasi, namaPemilik: e.target.value })}
@@ -1733,8 +1735,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>{kudapan ? "Toko / Warung Pembelian" : "Penyedia / Rumah Makan"}</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="penyedia"
                 placeholder={kudapan ? "Alfamart, Toko Sinar" : "Catering Berkah / RM Selera"}
                 value={konsumsi.penyedia || ""}
                 onChange={(e) => onUpdateKonsumsi({ ...konsumsi, penyedia: e.target.value })}
@@ -1753,8 +1755,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>{kudapan ? "Rute / Lokasi Perjalanan" : "Lokasi Pertemuan/Makan"}</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="lokasi"
                 placeholder={kudapan ? "Pelabuhan - Desa Tujuan" : "Balai Desa / Kantor Desa"}
                 value={konsumsi.lokasi || ""}
                 onChange={(e) => onUpdateKonsumsi({ ...konsumsi, lokasi: e.target.value })}
@@ -1876,9 +1878,9 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label htmlFor="perdiem-ket" style={{ fontSize: "0.75rem", fontWeight: 600 }}>Keterangan (wilayah / rentang tanggal)</label>
-              <input
+              <IsianSaran
+                kolom="ketPerdiem"
                 id="perdiem-ket"
-                type="text"
                 placeholder="Contoh: Kalimantan, 20-24 Sep 2026"
                 value={perdiem.keterangan || ""}
                 onChange={(e) => ubahPerdiem({ keterangan: e.target.value })}
@@ -1938,8 +1940,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "10px" }}>
             <div className="isi-penuh">
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Nama Lengkap Penerima</label>
-              <input
-                type="text"
+              <IsianSaran
+                kolom="orang"
                 placeholder="Nama Penerima"
                 value={honorarium.namaPenerima || ""}
                 onChange={(e) => onUpdateHonorarium({ ...honorarium, namaPenerima: e.target.value })}
@@ -2216,7 +2218,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             >
               <div className="input-field">
                 <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Nama Kegiatan</label>
-                <textarea
+                <IsianSaranArea
+                  kolom="namaKegiatan"
                   rows={2}
                   maxLength={500}
                   placeholder="Contoh: Survei Batas Hutan Desa Long Belaka"
@@ -2228,8 +2231,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
 
               <div className="input-field">
                 <label style={{ fontSize: "0.8rem", fontWeight: 700 }}>Lokasi Kegiatan</label>
-                <input
-                  type="text"
+                <IsianSaran
+                  kolom="lokasiKegiatan"
                   placeholder="Contoh: Desa X, Kec. Y"
                   value={lokasiBaru}
                   onChange={(e) => setLokasiBaru(e.target.value)}
@@ -2283,7 +2286,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 </p>
               )}
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "8px" }}>
+              <div className="kotak-pilihan" style={{ marginTop: "8px" }}>
                 <button
                   type="button"
                   className="btn-secondary"

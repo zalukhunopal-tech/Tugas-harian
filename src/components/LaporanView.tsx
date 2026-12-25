@@ -38,6 +38,7 @@ import {
 } from "../lib/gdriveSync";
 import { getAccessToken } from "../lib/googleAuth";
 import { tarikTimesheetSemuaKegiatan } from "../lib/timesheetDrive";
+import { IsianSaran } from "./IsianSaran";
 
 interface LaporanViewProps {
   transaksi: Transaksi[];
@@ -681,7 +682,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginBottom: "6px" }}>
           {dana === "Dana Kegiatan" && daftarKegiatan.length > 0 && (
             <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "6px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
                 <label htmlFor="lap-kegiatan-select" style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, margin: 0 }}>
                   Pilih Kegiatan Lapangan
                 </label>
@@ -956,9 +957,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                       terapkanAgenda();
                     }}
                   >
-                    <input
+                    <IsianSaran
+                      kolom="kaitan|Dana Kegiatan"
                       id="lap-agenda-input"
-                      type="text"
                       value={draftAgenda}
                       onChange={(e) => setDraftAgenda(e.target.value)}
                       placeholder={agendaOtomatis}

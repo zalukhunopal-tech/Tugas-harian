@@ -163,6 +163,8 @@ import { perbaruiSemuaSalinan } from "./lib/berbagiSalinanDrive";
 import { denganDataSendiri, hapusTautanBersama, pilihUntukDigabung, simpanTautanBersama, tautanBersamaAktif } from "./lib/dataBersama";
 import { sidikFolder, type UndanganBersama } from "./lib/dataBersamaDrive";
 import type { SalinanBerbagi } from "./lib/berbagiSalinan";
+import { buatSumberSaran } from "./lib/saranIsian";
+import { PenyediaSaran } from "./components/IsianSaran";
 import { adaDanaTersensor, ringkasDanaDibagikan } from "./lib/berbagiSalinan";
 import { jadwalkanPengingatRutin, pengeluaranRutinBelumDicatat } from "./lib/pengingatRutin";
 import { LABEL_DANA } from "./lib/berbagi";
@@ -2430,6 +2432,20 @@ export default function App() {
   /* ---------- Saran keuangan (Tahap 10, Des 2026) ---------- */
   const [dialogSaranBuka, setDialogSaranBuka] = useState(false);
   usePenutupKembali(dialogSaranBuka, () => setDialogSaranBuka(false));
+  // Riwayat untuk saran samar di kotak isian; selalu data sendiri, tidak pernah data keluarga yang sedang dilihat.
+  const sumberSaran = React.useMemo(
+    () =>
+      buatSumberSaran({
+        transaksi,
+        aset,
+        utangPiutang: pengaturan.utangPiutang,
+        targetTabungan: pengaturan.targetTabungan,
+        penyusutan: pengaturan.penyusutan,
+        berulang: daftarBerulang,
+        kegiatan: daftarKegiatan,
+      }),
+    [transaksi, aset, pengaturan.utangPiutang, pengaturan.targetTabungan, pengaturan.penyusutan, daftarBerulang, daftarKegiatan]
+  );
   const saranKeuangan = React.useMemo(
     () =>
       susunSaranKeuangan({
@@ -2561,7 +2577,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <PenyediaSaran value={sumberSaran}>
       <div className={`app-layout${lihatKeluarga ? " app-layout--lihat-keluarga" : ""}`}>
         <aside className="sidebar" aria-label="Bilah navigasi samping">
           <Sidebar
@@ -2700,6 +2716,8 @@ export default function App() {
                   daftarUtangPiutang={lihatKeluarga ? [] : daftarUtangPiutang}
                   onSimpanUtangPiutang={handleSimpanUtangPiutang}
                   onHapusUtangPiutang={handleHapusUtangPiutang}
+                  daftarBerulang={lihatKeluarga ? [] : daftarBerulang}
+                  onCatatPembayaranUtang={(t) => handleSimpanTransaksi(t)}
                   daftarTargetTabungan={lihatKeluarga ? [] : daftarTargetTabungan}
                   onSimpanTargetTabungan={handleSimpanTargetTabungan}
                   onHapusTargetTabungan={handleHapusTargetTabungan}
@@ -3162,6 +3180,6 @@ export default function App() {
           }}
         />
       )}
-    </>
+    </PenyediaSaran>
   );
 }

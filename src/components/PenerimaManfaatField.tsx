@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { UkuranKotakTempel } from "../types";
 import { hapusPenerima, muatDaftarStaf, tambahPenerima } from "../lib/penerimaManfaat";
+import { IsianSaran } from "./IsianSaran";
 import { DAFTAR_UKURAN_KOTAK, UKURAN_KOTAK } from "../lib/lembarTempel";
 
 interface PenerimaManfaatFieldProps {
@@ -12,14 +13,14 @@ interface PenerimaManfaatFieldProps {
 }
 
 /**
- * Daftar nama staf sebagai tag (chips): ketik nama lalu Enter atau koma; nama yang pernah dicatat muncul sebagai saran
- * sekali ketuk. Satu baris input kecil, jadi tidak melebarkan formulir yang sudah ada.
+ * Daftar nama staf sebagai tag (chips): ketik nama lalu Enter atau koma; nama yang pernah dicatat muncul samar di
+ * dalam kotak dan Enter langsung menambahkannya. Satu baris input kecil, jadi tidak melebarkan formulir yang sudah ada.
  */
 export const PenerimaManfaatField: React.FC<PenerimaManfaatFieldProps> = ({ id, judul, petunjuk, nilai, onUbah }) => {
   const [teks, setTeks] = useState("");
   // Daftar saran dibaca sekali per tampilan field; nama baru baru masuk daftar saat transaksi disimpan.
   const staf = useMemo(() => muatDaftarStaf(), []);
-  const saran = staf.filter((n) => !nilai.some((x) => x.toLowerCase() === n.toLowerCase())).slice(0, 8);
+  const saran = staf.filter((n) => !nilai.some((x) => x.toLowerCase() === n.toLowerCase()));
 
   const tambah = (masukan: string) => {
     const baru = tambahPenerima(nilai, masukan);
@@ -49,9 +50,10 @@ export const PenerimaManfaatField: React.FC<PenerimaManfaatFieldProps> = ({ id, 
       )}
 
       <div className="penerima-manfaat__input">
-        <input
+        <IsianSaran
           id={id}
-          type="text"
+          saran={saran}
+          onPilihSaran={tambah}
           value={teks}
           placeholder="Ketik nama staf, lalu Enter"
           autoComplete="off"
@@ -78,17 +80,6 @@ export const PenerimaManfaatField: React.FC<PenerimaManfaatFieldProps> = ({ id, 
           Tambah
         </button>
       </div>
-
-      {saran.length > 0 && (
-        <div className="penerima-manfaat__saran">
-          <span>Pernah dicatat:</span>
-          {saran.map((n) => (
-            <button key={n} type="button" onClick={() => tambah(n)}>
-              + {n}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

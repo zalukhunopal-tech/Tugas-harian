@@ -7838,30 +7838,6 @@ button {
   font-size: 0.8rem;
 }
 
-.penerima-manfaat__saran {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.penerima-manfaat__saran button {
-  padding: 3px 9px;
-  border: 1px dashed var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.74rem;
-  cursor: pointer;
-}
-
-.penerima-manfaat__saran button:hover {
-  border-color: var(--accent);
-}
-
 /* Konsumsi kegiatan atau kudapan perjalanan */
 .konsumsi-jenis {
   display: flex;
@@ -14619,4 +14595,35 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   .nominal-muat {
     font-size: var(--nominal-skala);
   }
+}
+
+/* Saran samar di dalam kotak isian (components/IsianSaran.tsx). Ukuran, posisi, dan huruf disalin dari kotaknya. */
+.isian-samar {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0 solid transparent;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  background: none;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+textarea + .isian-samar {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.isian-samar__ketikan {
+  visibility: hidden;
+}
+
+.isian-samar__sisa {
+  opacity: 0.75;
+  pointer-events: auto;
+  cursor: pointer;
 }

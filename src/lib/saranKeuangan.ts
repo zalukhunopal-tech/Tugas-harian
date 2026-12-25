@@ -1,6 +1,7 @@
 import type { ItemHutangPiutang, TargetTabunganItem, Transaksi } from "../types";
 import { bulatkanSen } from "./angkaIndonesia";
 import { formatRupiah, labelKategori } from "./constants";
+import { hitungUtangPiutang } from "./utangPiutang";
 
 /**
  * SARAN KEUANGAN (Tahap 10, Des 2026)
@@ -143,14 +144,12 @@ export function susunSaranKeuangan(m: MasukanSaran): SaranKeuangan[] {
   }
 
   // 6. Utang yang lewat jatuh tempo
-  const lewatTempo = (m.utangPiutang ?? []).filter((u) => {
-    const sudah = (u.cicilan ?? []).reduce((s, c) => s + c.jumlah, 0);
-    return bulatkanSen(u.jumlah - sudah) > 0 && u.jatuhTempo < m.hariIni;
-  });
+  const hitunganUtang = hitungUtangPiutang(m.utangPiutang ?? [], m.transaksi, m.hariIni);
+  const lewatTempo = (m.utangPiutang ?? []).filter((u) => hitunganUtang.get(u.id)?.lewatTempo);
   const utangLewat = lewatTempo.filter((u) => u.jenis === "utang");
   const piutangLewat = lewatTempo.filter((u) => u.jenis === "piutang");
   if (utangLewat.length > 0) {
-    const sisa = utangLewat.reduce((s, u) => s + (u.jumlah - (u.cicilan ?? []).reduce((a, c) => a + c.jumlah, 0)), 0);
+    const sisa = bulatkanSen(utangLewat.reduce((s, u) => s + (hitunganUtang.get(u.id)?.sisa ?? 0), 0));
     hasil.push({
       id: `utang-lewat:${utangLewat.map((u) => u.id).sort().join(",")}`,
       tingkat: "perhatian",
