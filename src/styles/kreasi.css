@@ -182,15 +182,11 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
 /* Riwayat: balon kabar di kiri, Cuan di kanan */
 .pg-tokoh {
   position: absolute;
-  right: 8px;
+  right: 0;
   bottom: 5px;
   display: block;
-  width: 124px;
+  width: 134px;
   height: 172px;
-}
-.pg-tokoh .cb-pose--rapat {
-  margin-left: auto;
-  margin-right: -8px;
 }
 .pg-stiker {
   position: absolute;

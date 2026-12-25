@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import gambarCelengan from "../assets/cuan/celengan.webp";
 import gambarPohon from "../assets/cuan/gerak/pohon.webp";
 import gerakTepuk from "../assets/cuan/gerak/tepuk.webp";
@@ -18,10 +18,11 @@ import gerakTulis from "../assets/cuan/gerak/tulis.webp";
 import gerakBangkit from "../assets/cuan/gerak/bangkit.webp";
 import gerakSiram from "../assets/cuan/gerak/siram.webp";
 import gerakIntip from "../assets/cuan/gerak/intip.webp";
-import { lamaLangkah, lukisBingkai, muatLembar, putarBingkai, urut, type Langkah, type LembarBingkai } from "../lib/bingkaiCuan";
+import { lamaLangkah, lukisBingkai, muatLembar, putarBingkai, urut, type Bidang, type Langkah, type LembarBingkai, type Pemutaran } from "../lib/bingkaiCuan";
 import { gerakDikurangi } from "../lib/perayaan";
 import { muatPreferensiAplikasi } from "../lib/preferensiAplikasi";
 import type { SuasanaCuan } from "../lib/suasanaCuan";
+import { bunyikanCuan, type BunyiCuan } from "../lib/suaraCuan";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 /**
@@ -47,34 +48,79 @@ interface Gerak extends LembarBingkai {
   putaran?: number;
   /** Bingkai yang mewakili pose ini saat Hemat Gerak menyala (bawaan 0). */
   diam?: number;
-  /** Gambar acuannya terpotong di sisi kanan, jadi Cuan berdiri rapat ke tepi kanan panggung. */
-  rapat?: boolean;
+  /** Jarak dari tepi kiri panggung bersama, supaya badannya sejajar dengan pose lain. */
+  kiri: number;
+  /** Bunyi pada langkah ke sekian. */
+  bunyi?: Record<number, BunyiCuan[]>;
+  /** Bunyinya cukup pada putaran pertama. */
+  bunyiSekali?: boolean;
 }
 const GERAK = {
-  tepuk: { src: gerakTepuk, l: 302, t: 467, kolom: 11, langkah: urut(0, 10, 45), putaran: 7, diam: 6 },
+  tepuk: { src: gerakTepuk, l: 302, t: 467, kolom: 11, kiri: 67, langkah: urut(0, 10, 45), putaran: 7, diam: 6, bunyi: { 0: ["tepuk"] } },
   jempol: {
-    src: gerakJempol, l: 292, t: 464, kolom: 7, diam: 6,
+    src: gerakJempol, l: 292, t: 464, kolom: 7, kiri: 79, diam: 6,
     langkah: [...urut(0, 1, 90), ...urut(1, 0, 90), ...urut(0, 5, 65), [6, 420], [5, 90], [4, 110], [5, 90], [6, 420], [5, 90], [4, 110], [5, 90], [6, 620]],
+    bunyi: { 0: ["tepuk"], 8: ["oke"] },
   },
-  lompat: { src: gerakLompat, l: 275, t: 513, kolom: 10, langkah: [[0, 110], ...urut(1, 6, 48), [6, 60], ...urut(7, 9, 48), ...urut(3, 1, 45)], putaran: 4, diam: 6 },
-  nabung: { src: gerakNabung, l: 302, t: 471, kolom: 6, langkah: [...urut(0, 2, 85), [3, 130], [4, 160], [5, 280], [4, 150], [3, 150]], putaran: 3, diam: 5 },
-  joget: { src: gerakJoget, l: 344, t: 512, kolom: 11, langkah: [...urut(0, 11, 55), ...urut(10, 1, 55)], putaran: 3, diam: 5 },
-  koin: { src: gerakKoin, l: 372, t: 483, kolom: 10, langkah: [...urut(0, 11, 60), ...urut(12, 15, 90), [15, 500], [14, 110], [13, 110], [14, 110], [15, 900]], diam: 15 },
-  tangkap: { src: gerakTangkap, l: 337, t: 374, kolom: 11, langkah: [...urut(0, 9, 52), ...urut(10, 14, 85), ...urut(13, 10, 85), ...urut(11, 14, 85), [14, 260]], diam: 12 },
-  syok: { src: gerakSyok, l: 302, t: 471, kolom: 11, langkah: [...urut(0, 10, 75), ...urut(9, 7, 85), ...urut(8, 10, 85), ...urut(9, 7, 85), ...urut(8, 10, 85)], putaran: 2, diam: 10 },
-  kaget: { src: gerakKaget, l: 306, t: 478, kolom: 5, langkah: [[0, 260], ...urut(1, 4, 85), [4, 240], [3, 90], [4, 90], [3, 90], [4, 420], ...urut(3, 1, 70)], putaran: 2, diam: 4 },
-  dompet: { src: gerakDompet, l: 353, t: 428, kolom: 11, rapat: true, langkah: [...urut(0, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80)], diam: 8 },
+  lompat: {
+    src: gerakLompat, l: 275, t: 513, kolom: 10, kiri: 90, putaran: 4, diam: 6,
+    langkah: [[0, 110], ...urut(1, 6, 48), [6, 60], ...urut(7, 9, 48), ...urut(3, 1, 45)],
+    bunyi: { 1: ["lompat"], 13: ["mendarat"] },
+  },
+  nabung: { src: gerakNabung, l: 302, t: 471, kolom: 6, kiri: 73, langkah: [...urut(0, 2, 85), [3, 130], [4, 160], [5, 280], [4, 150], [3, 150]], putaran: 3, diam: 5, bunyi: { 3: ["celengan"] } },
+  joget: { src: gerakJoget, l: 344, t: 512, kolom: 11, kiri: 52, langkah: [...urut(0, 11, 55), ...urut(10, 1, 55)], putaran: 3, diam: 5, bunyi: { 0: ["joget"] }, bunyiSekali: true },
+  koin: {
+    src: gerakKoin, l: 373, t: 483, kolom: 10, kiri: 25, diam: 15,
+    // Bingkai 16 sampai 20 menyambung larinya dengan berhenti menghadap depan.
+    langkah: [...urut(0, 11, 60), ...urut(16, 20, 50), ...urut(12, 15, 90), [15, 500], [14, 110], [13, 110], [14, 110], [15, 900]],
+    bunyi: { 0: ["lempar"], 2: ["langkah"], 6: ["langkah"], 10: ["langkah"], 17: ["celengan"] },
+  },
+  tangkap: {
+    src: gerakTangkap, l: 337, t: 374, kolom: 11, kiri: 60, diam: 12,
+    langkah: [...urut(0, 9, 52), ...urut(10, 14, 85), ...urut(13, 10, 85), ...urut(11, 14, 85), [14, 260]],
+    bunyi: { 1: ["langkah"], 5: ["langkah"], 10: ["kilau"] },
+  },
+  syok: {
+    src: gerakSyok, l: 302, t: 471, kolom: 11, kiri: 75, putaran: 2, diam: 10,
+    langkah: [...urut(0, 10, 75), ...urut(9, 7, 85), ...urut(8, 10, 85), ...urut(9, 7, 85), ...urut(8, 10, 85)],
+    bunyi: { 0: ["lempar"], 5: ["gemetar"] },
+  },
+  kaget: {
+    src: gerakKaget, l: 306, t: 478, kolom: 5, kiri: 71, putaran: 2, diam: 4,
+    langkah: [[0, 260], ...urut(1, 4, 85), [4, 240], [3, 90], [4, 90], [3, 90], [4, 420], ...urut(3, 1, 70)],
+    bunyi: { 0: ["kaget"], 1: ["kertas"] },
+  },
+  dompet: {
+    src: gerakDompet, l: 353, t: 428, kolom: 11, kiri: 47, diam: 8,
+    langkah: [...urut(0, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80)],
+    bunyi: { 0: ["kertas"], 5: ["lalat"], 16: ["lalat"] },
+  },
   garuk: {
-    src: gerakGaruk, l: 212, t: 438, kolom: 7, rapat: true, diam: 6,
+    src: gerakGaruk, l: 212, t: 438, kolom: 7, kiri: 188, diam: 6,
     langkah: [[0, 160], ...urut(1, 6, 80), ...urut(5, 3, 75), ...urut(4, 6, 75), ...urut(5, 3, 75), ...urut(4, 6, 75), [6, 380], ...urut(5, 3, 75), ...urut(4, 6, 75), [6, 420]],
+    bunyi: { 0: ["hmm"], 7: ["garuk"], 20: ["garuk"] },
   },
-  cari: { src: gerakCari, l: 282, t: 399, kolom: 11, rapat: true, langkah: [...urut(0, 10, 95), [10, 260], ...urut(9, 4, 95), ...urut(5, 10, 95), [10, 260]], diam: 8 },
-  lemas: { src: gerakLemas, l: 311, t: 483, kolom: 7, langkah: [[0, 320], ...urut(1, 5, 95), [6, 1300]], diam: 6 },
-  tulis: { src: gerakTulis, l: 270, t: 358, kolom: 4, langkah: [...urut(0, 3, 105), ...urut(2, 1, 105)], putaran: 5 },
-  bangkit: { src: gerakBangkit, l: 354, t: 515, kolom: 10, langkah: [...urut(0, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80)], putaran: 2, diam: 9 },
+  cari: {
+    src: gerakCari, l: 282, t: 399, kolom: 11, kiri: 118, diam: 8,
+    langkah: [...urut(0, 10, 95), [10, 260], ...urut(9, 4, 95), ...urut(5, 10, 95), [10, 260]],
+    bunyi: { 0: ["kertas"], 4: ["hmm"] },
+  },
+  lemas: {
+    src: gerakLemas, l: 311, t: 483, kolom: 12, kiri: 69, diam: 6,
+    // Bingkai 7 sampai 11 menyambung berdiri goyah dengan jatuh berlutut.
+    langkah: [[0, 320], ...urut(1, 5, 95), ...urut(7, 11, 50), [6, 1300]],
+    bunyi: { 0: ["sedih"], 11: ["mendarat"] },
+  },
+  tulis: { src: gerakTulis, l: 270, t: 358, kolom: 4, kiri: 89, langkah: [...urut(0, 3, 105), ...urut(2, 1, 105)], putaran: 5, bunyi: { 0: ["tulis"] } },
+  bangkit: {
+    src: gerakBangkit, l: 354, t: 515, kolom: 10, kiri: 31, putaran: 2, diam: 9,
+    langkah: [...urut(0, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80)],
+    bunyi: { 0: ["bangkit"] }, bunyiSekali: true,
+  },
   siram: {
-    src: gerakSiram, l: 263, t: 432, kolom: 12, diam: 8,
+    src: gerakSiram, l: 263, t: 432, kolom: 12, kiri: 0, diam: 8,
     langkah: [[0, 180], ...urut(1, 6, 75), ...[1, 2, 3, 4].flatMap(() => [...urut(7, 11, 105), ...urut(10, 8, 105)]), ...urut(6, 1, 80)],
+    bunyi: { 6: ["air"], 22: ["air"] },
   },
 } satisfies Record<string, Gerak>;
 export type PoseCuan = keyof typeof GERAK;
@@ -84,74 +130,116 @@ const POSE_BAGUS: PoseCuan[] = ["tepuk", "lompat", "nabung", "joget", "jempol", 
 /** Diakhiri dengan mencatat dan BANGKIT, supaya kabar buruk pun ditutup dengan semangat. */
 const POSE_BURUK: PoseCuan[] = ["kaget", "syok", "dompet", "garuk", "cari", "lemas", "tulis", "bangkit"];
 
-/** Tinggi bingkai (piksel) yang memenuhi kotak pembungkus; semua pose memakai skala yang sama supaya besar Cuan tetap. */
-const TINGGI_PENUH = 513;
+/** Bidang tempat semua pose dilukis dengan skala dan lantai yang sama; pose hanya berpindah gerak, tidak berpindah ukuran. */
+const PANGGUNG = { l: 400, t: 516 };
+const tempat = (g: Gerak): Bidang => ({ ...PANGGUNG, x: g.kiri, y: PANGGUNG.t - g.t });
+
+/** Gerakan penghubung antar pose: tujuh bingkai yang mengubah akhir satu pose menjadi awal pose berikutnya. */
+const LEMBAR_ANTAR = import.meta.glob<string>("../assets/cuan/antar/*.webp", { eager: true, query: "?url", import: "default" });
+const LANGKAH_ANTAR = urut(0, 6, 46);
+function antar(dari: PoseCuan, ke: PoseCuan): LembarBingkai | undefined {
+  const src = LEMBAR_ANTAR[`../assets/cuan/antar/${dari}-${ke}.webp`];
+  return src ? { src, ...PANGGUNG, kolom: 7 } : undefined;
+}
+
 /** Pose yang geraknya singkat diulang sampai sekurang-kurangnya selama ini sebelum berganti. */
 const LAMA_POSE_MIN_MS = 2600;
 
-/** Cuan bergerak dan berganti pose sendiri. Dengan Hemat Gerak, pose pertama tampil sebagai gambar diam. */
-export const CuanBergerak: React.FC<{ daftar: PoseCuan[]; loncati?: number }> = ({ daftar, loncati = 0 }) => {
-  const [ke, setKe] = useState(0);
-  const [siap, setSiap] = useState<PoseCuan | null>(null);
+const siapkan = (lembar?: LembarBingkai) => lembar && void muatLembar(lembar.src).catch(() => undefined);
+
+/**
+ * Cuan bergerak dan berubah dari satu pose ke pose berikutnya tanpa terputus. Dengan `bersuara`, setiap pose berbunyi pada
+ * giliran pertamanya dan setelah diketuk, lalu bergerak tanpa suara. Dengan Hemat Gerak, pose pertama tampil sebagai gambar diam.
+ */
+export const CuanBergerak: React.FC<{ daftar: PoseCuan[]; loncati?: number; bersuara?: boolean }> = ({ daftar, loncati = 0, bersuara = false }) => {
   const kotak = useRef<HTMLSpanElement>(null);
   const kanvas = useRef<HTMLCanvasElement>(null);
+  const kini = useRef<Pemutaran | null>(null);
+  const terlihat = useRef(true);
+  /** Banyaknya pose yang masih boleh berbunyi. */
+  const jatahBunyi = useRef(0);
   const kunci = daftar.join();
-  const kini = daftar[ke % daftar.length];
-  // Pose lama tetap tampil sampai gambar pose baru siap, jadi tidak pernah ada kotak kosong.
-  const tampil = siap ?? kini;
-  const g: Gerak = GERAK[tampil];
-
-  useEffect(() => setKe(0), [kunci]);
-  useEffect(() => {
-    if (loncati > 0) setKe((n) => n + 1);
-  }, [loncati]);
+  const satu: Gerak | null = daftar.length === 1 ? GERAK[daftar[0]] : null;
+  const ukuran = satu ?? PANGGUNG;
 
   useEffect(() => {
-    let batal = false;
-    let pewaktu: number | undefined;
-    muatLembar(GERAK[kini].src).then(
-      () => !batal && setSiap(kini),
-      () => {
-        // Gambarnya gagal dimuat: lewati, supaya Cuan tidak berhenti di pose sebelumnya.
-        if (!batal && daftar.length > 1) pewaktu = window.setTimeout(() => setKe((n) => n + 1), 1500);
-      }
-    );
-    return () => {
-      batal = true;
-      window.clearTimeout(pewaktu);
-    };
-  }, [kini, kunci]);
+    if (!bersuara || !kotak.current || typeof IntersectionObserver !== "function") return;
+    const pengamat = new IntersectionObserver(([e]) => (terlihat.current = e.isIntersecting), { threshold: 0.4 });
+    pengamat.observe(kotak.current);
+    return () => pengamat.disconnect();
+  }, [bersuara]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const k = kanvas.current;
-    if (!k || siap === null) return;
-    const pose: Gerak = GERAK[siap];
+    const wadah = kotak.current;
+    if (!k || !wadah) return;
+    let batal = false;
+    jatahBunyi.current = daftar.length;
     if (gerakDikurangi()) {
-      let batal = false;
-      void muatLembar(pose.src).then((gambar) => !batal && lukisBingkai(k, gambar, pose, pose.diam ?? 0));
+      const pose: Gerak = GERAK[daftar[0]];
+      wadah.dataset.pose = daftar[0];
+      muatLembar(pose.src).then(
+        (gambar) => !batal && lukisBingkai(k, gambar, pose, pose.diam ?? 0, satu ? undefined : tempat(pose)),
+        () => undefined
+      );
       return () => {
         batal = true;
       };
     }
-    if (daftar.length < 2) return putarBingkai(k, pose, pose.langkah);
-    void muatLembar(GERAK[daftar[(ke + 1) % daftar.length]].src).catch(() => undefined);
-    const putaran = Math.max(pose.putaran ?? 1, Math.ceil(LAMA_POSE_MIN_MS / lamaLangkah(pose.langkah)));
-    const semua = Array.from({ length: putaran }, () => pose.langkah).flat();
-    return putarBingkai(k, pose, semua, () => setKe((n) => n + 1));
-  }, [siap, kunci]);
+    const bunyikan = (nama: BunyiCuan) => {
+      if (bersuara && terlihat.current && jatahBunyi.current > 0) bunyikanCuan(nama);
+    };
+    const mainkan = (ke: number, masuk: boolean) => {
+      if (batal) return;
+      const nama = daftar[ke % daftar.length];
+      const berikut = daftar[(ke + 1) % daftar.length];
+      const pose: Gerak = GERAK[nama];
+      const sambungan = antar(nama, berikut);
+      if (!satu) {
+        siapkan(sambungan);
+        siapkan(GERAK[berikut]);
+      }
+      wadah.dataset.pose = nama;
+      if (masuk)
+        wadah.animate?.([{ opacity: 0, transform: "translateY(6px) scale(0.94)" }, { opacity: 1, transform: "none" }], {
+          duration: 240,
+          easing: "cubic-bezier(0.22, 1.3, 0.36, 1)",
+        });
+      kini.current = putarBingkai(k, pose, pose.langkah, {
+        bidang: satu ? undefined : tempat(pose),
+        putaran: satu ? undefined : Math.max(pose.putaran ?? 1, Math.ceil(LAMA_POSE_MIN_MS / lamaLangkah(pose.langkah))),
+        padaLangkah: (i, putaran) => {
+          if (putaran === 0 || !pose.bunyiSekali) pose.bunyi?.[i]?.forEach(bunyikan);
+          // Pose tunggal yang diulang terus cukup berbunyi pada dua putaran pertama.
+          if (satu && putaran === 1 && i === pose.langkah.length - 1) jatahBunyi.current = 0;
+        },
+        selesai: () => {
+          jatahBunyi.current -= 1;
+          if (!sambungan) return mainkan(ke + 1, true);
+          bunyikan("wus");
+          wadah.dataset.pose = `${nama}-${berikut}`;
+          kini.current = putarBingkai(k, sambungan, LANGKAH_ANTAR, { putaran: 1, selesai: () => mainkan(ke + 1, false) });
+        },
+      });
+    };
+    mainkan(0, false);
+    return () => {
+      batal = true;
+      kini.current?.henti();
+    };
+  }, [kunci, bersuara]);
 
-  useLayoutEffect(() => {
-    if (siap === null || gerakDikurangi()) return;
-    kotak.current?.animate?.([{ opacity: 0, transform: "translateY(6px) scale(0.94)" }, { opacity: 1, transform: "none" }], {
-      duration: 240,
-      easing: "cubic-bezier(0.22, 1.3, 0.36, 1)",
-    });
-  }, [siap]);
+  // Diketuk: pose yang sedang berjalan dituntaskan cepat, lalu berubah ke pose berikutnya.
+  useEffect(() => {
+    if (loncati < 1) return;
+    jatahBunyi.current = daftar.length;
+    kini.current?.tuntaskan();
+  }, [loncati]);
 
   return (
     <span className="cb" aria-hidden="true">
-      <span ref={kotak} className={`cb-pose${g.rapat ? " cb-pose--rapat" : ""}`} data-pose={tampil} style={{ height: `${(g.t / TINGGI_PENUH) * 100}%`, aspectRatio: `${g.l} / ${g.t}` }}>
-        <canvas ref={kanvas} className="cb-kanvas" width={g.l} height={g.t} />
+      <span ref={kotak} className="cb-pose" style={{ height: `${(ukuran.t / PANGGUNG.t) * 100}%`, aspectRatio: `${ukuran.l} / ${ukuran.t}` }}>
+        <canvas ref={kanvas} className="cb-kanvas" width={ukuran.l} height={ukuran.t} />
       </span>
     </span>
   );
@@ -173,7 +261,19 @@ export const CuanMengintip: React.FC<{ adegan: AdeganIntip; onSelesai: () => voi
   const kanvas = useRef<HTMLCanvasElement>(null);
   const selesai = useRef(onSelesai);
   selesai.current = onSelesai;
-  useEffect(() => (kanvas.current ? putarBingkai(kanvas.current, INTIP, ADEGAN_INTIP[adegan], () => selesai.current()) : undefined), [adegan]);
+  useEffect(() => {
+    if (!kanvas.current) return;
+    const saatOke = MASUK_INTIP.length + 9;
+    const pemutaran = putarBingkai(kanvas.current, INTIP, ADEGAN_INTIP[adegan], {
+      putaran: 1,
+      padaLangkah: (i) => {
+        if (i === 1) bunyikanCuan("muncul");
+        if (adegan === "oke" && i === saatOke) bunyikanCuan("oke");
+      },
+      selesai: () => selesai.current(),
+    });
+    return pemutaran.henti;
+  }, [adegan]);
   return <canvas ref={kanvas} className="cb-kanvas" width={INTIP.l} height={INTIP.t} />;
 };
 
@@ -258,14 +358,14 @@ export const PanggungCuan: React.FC<{ suasana: SuasanaCuan; kalimat: string[] }>
       <span className="pg-tokoh" aria-hidden="true">
         {suasana === "tidur" ? (
           <>
-            <CuanBergerak daftar={["tulis"]} />
+            <CuanBergerak daftar={["tulis"]} bersuara />
             <span className="pg-stiker pg-stiker--zzz">
               <span>z</span>
               <span>Z</span>
             </span>
           </>
         ) : (
-          <CuanBergerak daftar={suasana === "cemas" ? POSE_BURUK : POSE_BAGUS} loncati={urutan} />
+          <CuanBergerak daftar={suasana === "cemas" ? POSE_BURUK : POSE_BAGUS} loncati={urutan} bersuara />
         )}
       </span>
     </button>
@@ -282,7 +382,7 @@ export const HalamanCuan: React.FC = () => {
           <span className="pg-arah">
             <img className="pg-celengan" src={gambarCelengan} width={215} height={200} alt="" />
             <span className="pg-pelari">
-              {lompat ? <CuanBergerak daftar={["lompat"]} /> : <CuanLari />}
+              {lompat ? <CuanBergerak daftar={["lompat"]} bersuara /> : <CuanLari />}
             </span>
           </span>
         </span>
@@ -309,7 +409,7 @@ export const KebunAset: React.FC<{ jumlahAset: number }> = ({ jumlahAset }) => {
           <img src={gambarPohon} width={476} height={584} alt="" draggable={false} />
         </span>
         <span className="kb-cuan">
-          <CuanBergerak daftar={["siram"]} />
+          <CuanBergerak daftar={["siram"]} bersuara />
         </span>
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <span key={i} className="kb-tetes" style={{ animationDelay: `${i * -0.15}s` }}>
@@ -344,6 +444,6 @@ export const PelariTarget: React.FC<{ persen: number; tercapai: boolean }> = ({ 
 /** Gambar kecil untuk daftar yang masih kosong. */
 export const CuanKosong: React.FC = () => (
   <div className="cuan-kosong" aria-hidden="true">
-    <CuanBergerak daftar={["joget", "koin", "jempol"]} />
+    <CuanBergerak daftar={["joget", "jempol", "koin"]} />
   </div>
 );
