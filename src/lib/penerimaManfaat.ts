@@ -1,4 +1,5 @@
 import { DataKhususKegiatan, Transaksi } from "../types";
+import { bulatkanUang } from "./angkaIndonesia";
 import { formatRupiah } from "./constants";
 import { bacaJsonStorage, tulisStorage } from "./storage";
 
@@ -94,7 +95,7 @@ export function barisPenerimaManfaat(t: Pick<Transaksi, "kategori" | "jumlah" | 
   const nama = (t.detailKegiatan?.penerimaManfaat ?? []).map(rapikanNama).filter(Boolean);
   if (adalahKudapanPerjalanan(t.kategori, t.detailKegiatan, t.deskripsi)) {
     if (nama.length === 0) return "Kudapan/Snack Perjalanan — Penerima Manfaat: belum dicatat";
-    const perOrang = t.jumlah > 0 ? Math.round(t.jumlah / nama.length) : PLAFON_KUDAPAN_PER_ORANG;
+    const perOrang = t.jumlah > 0 ? bulatkanUang(t.jumlah / nama.length, t.jumlah) : PLAFON_KUDAPAN_PER_ORANG;
     return `Kudapan/Snack Perjalanan — Penerima Manfaat: ${nama.length} orang (${nama.join(", ")} @ ${rupiahRapat(perOrang)})`;
   }
   if (nama.length === 0) return null;

@@ -10,6 +10,7 @@
  * Modul ini logika murni (mudah diuji); pemanggilan Google ada di berbagiSalinanDrive.ts.
  */
 import { NamaDana, Transaksi } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { DanaBerbagi } from "./berbagi";
 
 export const VERSI_SALINAN = 1;
@@ -144,7 +145,7 @@ export function ringkasDanaDibagikan(transaksi: Transaksi[], izin: Record<DanaBe
     let saldo = 0;
     for (const t of transaksi) {
       if (t.tersensor || danaKeBerbagi(t.dana) !== dana || !t.tanggal.startsWith(bulan) || t.kategori === "Pindah Dana") continue;
-      saldo += t.jenis === "pemasukan" ? t.jumlah : -t.jumlah;
+      saldo = bulatkanSen(saldo + (t.jenis === "pemasukan" ? t.jumlah : -t.jumlah));
     }
     return { dana, saldo };
   });

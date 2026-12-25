@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { bulatkanSen, bulatkanUang } from "../lib/angkaIndonesia";
 import { IsianBulat, IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
 import { Simbol } from "./Simbol";
@@ -270,7 +271,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
   // Hitung subtotal rincian otomatis
   const subtotalRincian =
     Number(rincianBanyaknya) > 0 && Number(rincianHargaSatuan) > 0
-      ? Math.round(Number(rincianBanyaknya) * Number(rincianHargaSatuan))
+      ? bulatkanUang(Number(rincianBanyaknya) * Number(rincianHargaSatuan), Number(rincianHargaSatuan))
       : 0;
 
   // Auto-update jumlah bila user mengisi rincian
@@ -308,7 +309,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
     const tarif = Number(baru.tarifPerHari) || 0;
     if (tarif > 0 && berubah.tarifPerHari !== undefined) simpanTarifPerdiemTerakhir(tarif);
     // Pada pengisian sekaligus, kolom Jumlah diatur oleh efek di bawah, bukan oleh jumlah hari manual.
-    if (!rentangAktif && hari > 0 && tarif > 0) onUpdateJumlah(String(Math.round(hari * tarif)));
+    if (!rentangAktif && hari > 0 && tarif > 0) onUpdateJumlah(String(bulatkanUang(hari * tarif, tarif)));
   };
 
   // Pengisian sekaligus: kolom Jumlah mengikuti hitungan rentang (per hari = tarif sehari, gabungan = total),
@@ -317,7 +318,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
     if (!rentangAktif) return;
     const tarif = Number(perdiem.tarifPerHari) || 0;
     const hitung = hitungRentangPerdiem(rentangPerdiem, tarif);
-    const nilai = rentangPerdiem.satuPerHari ? Math.round(tarif) : hitung.total;
+    const nilai = rentangPerdiem.satuPerHari ? bulatkanSen(tarif) : hitung.total;
     onUpdateJumlah(nilai > 0 && !hitung.galat ? String(nilai) : "");
   }, [rentangAktif, rentangPerdiem, perdiem.tarifPerHari]);
 
@@ -437,7 +438,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
       }
     }
 
-    const netto = Math.max(0, bruto - potongan);
+    const netto = bulatkanSen(Math.max(0, bruto - potongan));
     return { bruto, potongan, netto, tarifPersen: tarif * 100 };
   };
 
@@ -791,13 +792,12 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
         />
       </div>
       <div>
-        <input
-          type="number"
-          min="0"
-          step="1"
-          placeholder="Harga (17000)"
+        <IsianDesimal
+          uang
+          min={0}
+          placeholder="Harga (17.000)"
           value={rincianHargaSatuan}
-          onChange={(e) => onUpdateRincianHargaSatuan(e.target.value)}
+          onChange={onUpdateRincianHargaSatuan}
           style={{ width: "100%", padding: "7px 8px", fontSize: "0.82rem" }}
         />
       </div>
@@ -1384,13 +1384,12 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             </div>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Tarif / Hari (Rp)</label>
-              <input
-                type="number"
-                min="0"
-                step="1000"
-                placeholder="150000"
-                value={rentalKendaraan.tarifPerHari || ""}
-                onChange={(e) => onUpdateRentalKendaraan({ ...rentalKendaraan, tarifPerHari: Number(e.target.value) })}
+              <IsianDesimal
+                uang
+                min={0}
+                placeholder="150.000"
+                value={rentalKendaraan.tarifPerHari ? String(rentalKendaraan.tarifPerHari) : ""}
+                onChange={(v) => onUpdateRentalKendaraan({ ...rentalKendaraan, tarifPerHari: Number(v) })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -1593,11 +1592,10 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           <div className="kartu-detail__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "8px", marginBottom: "8px" }}>
             <div>
               <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>KM Saat Isi</label>
-              <input
-                type="number"
+              <IsianDesimal
                 placeholder="45210"
-                value={bbm.kmSaatIsi ?? ""}
-                onChange={(e) => onUpdateBBM({ ...bbm, kmSaatIsi: Number(e.target.value) })}
+                value={bbm.kmSaatIsi ? String(bbm.kmSaatIsi) : ""}
+                onChange={(v) => onUpdateBBM({ ...bbm, kmSaatIsi: Number(v) })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -1866,14 +1864,13 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
             {/* Di HP tarif selebar kartu bila Jumlah Hari disembunyikan (isi sekaligus). */}
             <div className={rentangAktif ? "isi-penuh" : undefined}>
               <label htmlFor="perdiem-tarif" style={{ fontSize: "0.75rem", fontWeight: 600 }}>Tarif per Hari (Rp)</label>
-              <input
+              <IsianDesimal
                 id="perdiem-tarif"
-                type="number"
-                min="0"
-                inputMode="numeric"
-                placeholder="200000"
-                value={perdiem.tarifPerHari || ""}
-                onChange={(e) => ubahPerdiem({ tarifPerHari: Number(e.target.value) })}
+                uang
+                min={0}
+                placeholder="200.000"
+                value={perdiem.tarifPerHari ? String(perdiem.tarifPerHari) : ""}
+                onChange={(v) => ubahPerdiem({ tarifPerHari: Number(v) })}
                 style={{ width: "100%", padding: "6px 8px", fontSize: "0.82rem" }}
               />
             </div>
@@ -1903,7 +1900,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
           {!rentangAktif && Number(perdiem.jumlahHari) > 0 && Number(perdiem.tarifPerHari) > 0 && (
             <div style={{ fontSize: "0.82rem", marginBottom: "10px" }}>
               {perdiem.jumlahHari} hari × {formatRupiah(Number(perdiem.tarifPerHari))} ={" "}
-              <strong>{formatRupiah(Math.round(Number(perdiem.jumlahHari) * Number(perdiem.tarifPerHari)))}</strong>{" "}
+              <strong>{formatRupiah(Number(perdiem.jumlahHari) * Number(perdiem.tarifPerHari))}</strong>{" "}
               <span style={{ color: "var(--muted)" }}>(mengisi kolom Jumlah)</span>
             </div>
           )}

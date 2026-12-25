@@ -1,4 +1,5 @@
 import { AsetItem, DataHarga, HasilHitungAset, RingkasanAset, HargaEmas, HargaKoin } from "../types";
+import { bulatkanSen, bulatkanUang } from "./angkaIndonesia";
 import { formatRupiah, formatGram, formatKoin } from "./constants";
 import type { ModeValuasiEmas } from "./preferensiAplikasi";
 
@@ -71,6 +72,11 @@ export function hargaKoin(harga?: DataHarga, koin?: string): (HargaKoin & { adal
   return otomatis && otomatis.idr > 0 ? { ...otomatis, adalahManual: false } : null;
 }
 
+/** Harga pasar otomatis ditampilkan dalam rupiah utuh; harga yang diketik sendiri tampil persis dengan sennya. */
+export function hargaTampil(k: { idr: number; adalahManual?: boolean }): number {
+  return k.adalahManual ? k.idr : Math.round(k.idr);
+}
+
 export function proyeksiJmo(a: AsetItem, kini: Date = new Date()) {
   const bulan = bulanAntara(a.tanggalSaldo, kini);
   const iuran = (Number(a.gaji) || 0) * ((Number(a.iuranPersen) || 0) / 100) + (Number(a.iuranTambahan) || 0);
@@ -81,10 +87,10 @@ export function proyeksiJmo(a: AsetItem, kini: Date = new Date()) {
   }
   const modal = (Number(a.saldoAwal) || 0) + iuran * bulan;
   return {
-    nilai: Math.round(saldo),
-    modal: Math.round(modal),
+    nilai: bulatkanUang(saldo, a.saldoAwal, a.gaji, a.iuranTambahan),
+    modal: bulatkanUang(modal, a.saldoAwal, a.gaji, a.iuranTambahan),
     bulan,
-    iuranBulanan: Math.round(iuran),
+    iuranBulanan: bulatkanUang(iuran, a.gaji, a.iuranTambahan),
   };
 }
 
@@ -133,7 +139,7 @@ export function nilaiInvestasi(a: AsetItem, kini: Date = new Date()) {
     // majemuk-bulanan
     nilai = modal * Math.pow(1 + r / 12, bulan);
   }
-  return { nilai: Math.round(nilai), modal: Math.round(modal), bulan };
+  return { nilai: bulatkanUang(nilai, modal), modal: bulatkanSen(modal), bulan };
 }
 
 export function hitungAset(
@@ -159,14 +165,14 @@ export function hitungAset(
       hasil.keterangan = "harga emas belum tersedia";
     } else {
       const hargaSatuan = modeValuasiEmas === "buyback" && h.buyback && h.buyback > 0 ? h.buyback : h.jual;
-      hasil.nilai = Math.round(gram * hargaSatuan);
+      hasil.nilai = bulatkanUang(gram * hargaSatuan, hargaSatuan);
       const labelMode = modeValuasiEmas === "buyback" && h.buyback ? "buyback" : "jual";
       hasil.keterangan = `${formatGram(gram)} gr × ${formatRupiah(hargaSatuan)}/gr (${labelMode})${
         modeValuasiEmas === "jual" && h.buyback ? ` · buyback ${formatRupiah(h.buyback)}/gr` : ""
       }${h.adalahManual ? " · manual" : ""}`;
     }
     if (Number(a.hargaBeli) && Number(a.hargaBeli)! > 0) {
-      hasil.modal = Math.round(gram * Number(a.hargaBeli));
+      hasil.modal = bulatkanUang(gram * Number(a.hargaBeli), a.hargaBeli);
     }
   } else if (a.jenis === "crypto") {
     const k = hargaKoin(harga, a.koin);
@@ -175,17 +181,17 @@ export function hitungAset(
       hasil.tersedia = false;
       hasil.keterangan = `harga ${a.koin || "koin"} belum tersedia`;
     } else {
-      hasil.nilai = Math.round(jumlah * k.idr);
+      hasil.nilai = k.adalahManual ? bulatkanUang(jumlah * k.idr, k.idr) : Math.round(jumlah * k.idr);
       const ub =
         typeof k.perubahan24 === "number"
           ? ` · 24 jam ${k.perubahan24 >= 0 ? "+" : ""}${k.perubahan24.toFixed(2)}%`
           : "";
       hasil.keterangan = `${formatKoin(jumlah)} ${(a.simbol || a.koin || "").toUpperCase()} × ${formatRupiah(
-        k.idr
+        hargaTampil(k)
       )}${ub}${k.adalahManual ? " · manual" : ""}`;
     }
     if (Number(a.hargaBeli) && Number(a.hargaBeli)! > 0) {
-      hasil.modal = Math.round(jumlah * Number(a.hargaBeli));
+      hasil.modal = bulatkanUang(jumlah * Number(a.hargaBeli), a.hargaBeli);
     }
   } else if (a.jenis === "jmo") {
     const p = proyeksiJmo(a, kini);

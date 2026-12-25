@@ -104,17 +104,16 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
 
         <div className="penyusutan-kolom">
           <label htmlFor="penyusutan-harga">Harga beli (Rp)</label>
-          <input
+          <IsianDesimal
             id="penyusutan-harga"
-            type="number"
-            inputMode="numeric"
-            min="0"
+            uang
+            min={0}
             placeholder="0"
             value={onUbahHarga ? hargaTeks ?? "" : String(harga)}
             readOnly={!onUbahHarga}
             aria-readonly={!onUbahHarga}
             title={onUbahHarga ? undefined : "Mengikuti jumlah pada transaksi"}
-            onChange={(e) => onUbahHarga?.(e.target.value)}
+            onChange={(v) => onUbahHarga?.(v)}
           />
         </div>
 
@@ -178,7 +177,7 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
 
         <div className="penyusutan-kolom">
           <label htmlFor="penyusutan-residu">Nilai residu (Rp)</label>
-          <input id="penyusutan-residu" type="number" inputMode="numeric" min="0" placeholder="0" value={nilai.nilaiResidu} onChange={(e) => ubah({ nilaiResidu: e.target.value })} />
+          <IsianDesimal id="penyusutan-residu" uang min={0} placeholder="0" value={nilai.nilaiResidu} onChange={(v) => ubah({ nilaiResidu: v })} />
         </div>
 
         {pakaiPemakaian && (
@@ -189,11 +188,11 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
             </div>
             <div className="penyusutan-kolom">
               <label htmlFor="penyusutan-awal">{satuanPemakaian.toUpperCase()} saat beli / ganti</label>
-              <input id="penyusutan-awal" type="number" inputMode="numeric" min="0" placeholder="45000" value={nilai.pemakaianAwal} onChange={(e) => ubah({ pemakaianAwal: e.target.value })} />
+              <IsianDesimal id="penyusutan-awal" min={0} placeholder="45000" value={nilai.pemakaianAwal} onChange={(v) => ubah({ pemakaianAwal: v })} />
             </div>
             <div className="penyusutan-kolom">
               <label htmlFor="penyusutan-kini">{satuanPemakaian.toUpperCase()} saat ini</label>
-              <input id="penyusutan-kini" type="number" inputMode="numeric" min="0" placeholder="Sama dengan saat ganti" value={nilai.pemakaianSekarang} onChange={(e) => ubah({ pemakaianSekarang: e.target.value })} />
+              <IsianDesimal id="penyusutan-kini" min={0} placeholder="Sama dengan saat ganti" value={nilai.pemakaianSekarang} onChange={(v) => ubah({ pemakaianSekarang: v })} />
             </div>
           </>
         )}

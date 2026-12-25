@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { bulatkanSen } from "../lib/angkaIndonesia";
 import { IsianTanggal } from "./IsianTanggal";
 import { Transaksi } from "../types";
 import { formatRupiah } from "../lib/constants";
@@ -92,7 +93,7 @@ export const PerdiemSekaligus: React.FC<PerdiemSekaligusProps> = ({
   const dibuat = rentang.satuPerHari ? hitung.hari - dilewati.length : hitung.hari > 0 ? 1 : 0;
   // Hari dan total yang benar-benar dicatat: tanggal yang dilewati tidak dihitung.
   const hariDicatat = rentang.satuPerHari ? dibuat : hitung.hari;
-  const totalDicatat = rentang.satuPerHari ? dibuat * Math.round(tarifPerHari) : hitung.total;
+  const totalDicatat = rentang.satuPerHari ? dibuat * bulatkanSen(tarifPerHari) : hitung.total;
 
   return (
     <div style={kotak}>

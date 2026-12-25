@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from "react";
+import { bulatkanSen } from "../lib/angkaIndonesia";
+import { IsianDesimal } from "./IsianAngka";
 import { IsianTanggal } from "./IsianTanggal";
 import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
@@ -70,7 +72,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
         isTransaksiUntukTarget(t, target, daftarTarget.length)
       );
 
-      const terkumpul = listTrx.reduce((s, t) => s + t.jumlah, 0);
+      const terkumpul = bulatkanSen(listTrx.reduce((s, t) => s + t.jumlah, 0));
       const sisa = Math.max(0, target.targetJumlah - terkumpul);
       const persen =
         target.targetJumlah > 0
@@ -137,7 +139,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const jml = Number(formJumlah.replace(/\D/g, "")) || 0;
+    const jml = Number(formJumlah) || 0;
     if (!formNama.trim() || jml <= 0) return;
 
     if (editItem) {
@@ -349,15 +351,12 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-target-jumlah">Target Nominal (Rp)</label>
-                <input
+                <IsianDesimal
                   id="input-target-jumlah"
-                  type="text"
-                  inputMode="numeric"
+                  uang
+                  min={0.01}
                   value={formJumlah}
-                  onChange={(e) => {
-                    const angka = e.target.value.replace(/\D/g, "");
-                    setFormJumlah(angka ? Number(angka).toLocaleString("id-ID") : "");
-                  }}
+                  onChange={setFormJumlah}
                   placeholder="0"
                   required
                 />

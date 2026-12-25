@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IsianDesimal } from "./IsianAngka";
 import { Transaksi, TransaksiBerulang } from "../types";
 import { formatRupiah, labelKategori } from "../lib/constants";
 import {
@@ -172,14 +173,13 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
                       catatBervariasi(item);
                     }}
                   >
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
+                    <IsianDesimal
+                      uang
+                      min={0.01}
                       placeholder={item.frekuensi === "bulanan" ? "Jumlah bulan ini (Rp)" : "Jumlah kali ini (Rp)"}
                       aria-label={`Jumlah ${item.nama}`}
                       value={isianJumlah[item.id] ?? ""}
-                      onChange={(e) => setIsianJumlah((p) => ({ ...p, [item.id]: e.target.value }))}
+                      onChange={(v) => setIsianJumlah((p) => ({ ...p, [item.id]: v }))}
                     />
                     <button type="submit" className={jatuhTempo ? "btn-primary" : "btn-secondary"}>
                       Catat

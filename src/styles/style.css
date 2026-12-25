@@ -14613,3 +14613,10 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
   font-weight: 700;
   text-align: center;
 }
+
+/* Nominal panjang (dengan sen) mengecil di HP supaya tidak terpotong; lihat NominalMuat di TeksLayar.tsx. */
+@media (max-width: 640px) {
+  .nominal-muat {
+    font-size: var(--nominal-skala);
+  }
+}

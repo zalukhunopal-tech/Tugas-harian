@@ -178,7 +178,7 @@ console.log("Rencana: masukan buruk");
   cek("tarif 0 ditolak", Boolean(rencanakanPerdiemRentang({ rentang: rentang("2026-09-20", "2026-09-22"), tarifPerHari: 0, catatPribadi: true, buat }).galat));
   cek("rentang terbalik ditolak", Boolean(rencanakanPerdiemRentang({ rentang: rentang("2026-09-22", "2026-09-20"), tarifPerHari: 1000, catatPribadi: true, buat }).galat));
   cek("semua hari dikecualikan ditolak", Boolean(rencanakanPerdiemRentang({ rentang: rentang("2026-09-20", "2026-09-21", { kecuali: ["2026-09-20", "2026-09-21"] }), tarifPerHari: 1000, catatPribadi: true, buat }).galat));
-  cek("tarif pecahan dibulatkan", rencanakanPerdiemRentang({ rentang: rentang("2026-09-20", "2026-09-21"), tarifPerHari: 1000.6, catatPribadi: false, buat }).total === 2002);
+  cek("tarif pecahan dihitung sampai sen", rencanakanPerdiemRentang({ rentang: rentang("2026-09-20", "2026-09-21"), tarifPerHari: 1000.6, catatPribadi: false, buat }).total === 2001.2);
 }
 
 console.log("Pasangan dan pesan hapus");

@@ -1,4 +1,5 @@
 import type { ItemHutangPiutang, TargetTabunganItem, Transaksi } from "../types";
+import { bulatkanSen } from "./angkaIndonesia";
 import { formatRupiah, labelKategori } from "./constants";
 
 /**
@@ -37,7 +38,7 @@ function dihitung(t: Transaksi): boolean {
 function jumlahkan(daftar: Transaksi[], jenis: Transaksi["jenis"], dana?: Transaksi["dana"]): number {
   return daftar
     .filter((t) => t.jenis === jenis && dihitung(t) && (!dana || t.dana === dana))
-    .reduce((s, t) => s + (Number(t.jumlah) || 0), 0);
+    .reduce((s, t) => bulatkanSen(s + (Number(t.jumlah) || 0)), 0);
 }
 
 function bulanSebelumnya(bulan: string): string {
@@ -130,7 +131,7 @@ export function susunSaranKeuangan(m: MasukanSaran): SaranKeuangan[] {
       if (t.jenis !== "pengeluaran" || !dihitung(t)) continue;
       perHari.set(t.tanggal, (perHari.get(t.tanggal) ?? 0) + (Number(t.jumlah) || 0));
     }
-    const hariLewat = [...perHari.values()].filter((v) => v > anggaran).length;
+    const hariLewat = [...perHari.values()].filter((v) => bulatkanSen(v) > anggaran).length;
     if (hariLewat >= 3) {
       hasil.push({
         id: `anggaran-lewat:${bulan}:${hariLewat}`,
@@ -144,7 +145,7 @@ export function susunSaranKeuangan(m: MasukanSaran): SaranKeuangan[] {
   // 6. Utang yang lewat jatuh tempo
   const lewatTempo = (m.utangPiutang ?? []).filter((u) => {
     const sudah = (u.cicilan ?? []).reduce((s, c) => s + c.jumlah, 0);
-    return u.jumlah - sudah > 0 && u.jatuhTempo < m.hariIni;
+    return bulatkanSen(u.jumlah - sudah) > 0 && u.jatuhTempo < m.hariIni;
   });
   const utangLewat = lewatTempo.filter((u) => u.jenis === "utang");
   const piutangLewat = lewatTempo.filter((u) => u.jenis === "piutang");
