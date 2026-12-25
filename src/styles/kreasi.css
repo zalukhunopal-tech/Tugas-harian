@@ -624,3 +624,47 @@ html[data-hemat-gerak="ya"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari) * {
     animation: none !important;
   }
 }
+
+/* ---------- Utang Piutang: kartu kredit dan paylater ---------- */
+.utang-pilihan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.utang-pilihan .chip {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+.utang-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.utang-angsuran {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 0.82rem;
+}
+.utang-dari-riwayat {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata {
+  flex: 1 1 100%;
+}
+html[data-tema="neobrutalism"] .utang-item-footer-kiri--rata > button {
+  flex: 1 1 0;
+  min-height: 46px;
+  justify-content: center;
+  text-align: center;
+}

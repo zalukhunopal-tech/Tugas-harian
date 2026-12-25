@@ -56,7 +56,18 @@ export interface ItemHutangPiutang {
   jatuhTempo: string; // YYYY-MM-DD
   catatan?: string;
   dana?: NamaDana;
+  /** Pembayaran yang dicatat langsung di Utang Piutang; pembayaran kartu/paylater dibaca dari transaksi, lihat lib/utangPiutang.ts. */
   cicilan: CicilanItem[];
+  /** Kartu kredit atau paylater: pengeluaran yang uraiannya sama dengan namaOrang dihitung sebagai pembayaran. */
+  kartuPaylater?: boolean;
+  /** "tetap": jumlah = nominalAngsuran x kaliAngsuran dan jatuhTempo = angsuran pertama; "berubah": jumlah = tagihan terakhir. */
+  sifatAngsuran?: "tetap" | "berubah";
+  nominalAngsuran?: number;
+  kaliAngsuran?: number;
+  /** Hanya pembayaran sejak tanggal ini yang dihitung (YYYY-MM-DD). */
+  hitungSejak?: string;
+  /** Nama sebelum diubah, supaya pembayaran lama tetap terhitung. */
+  namaSebelumnya?: string[];
   dibuat: string;
   diubah?: string;
 }

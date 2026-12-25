@@ -17,6 +17,7 @@ import {
 } from "../lib/constants";
 import { BuktiPreviewModal } from "./BuktiPreviewModal";
 import { UtangPiutangView } from "./UtangPiutangView";
+import { hitungUtangPiutang } from "../lib/utangPiutang";
 import { TargetTabunganView } from "./TargetTabunganView";
 import { LembarDetailTransaksi } from "./LembarDetailTransaksi";
 import { PilihanNeo } from "./PilihanNeo";
@@ -44,6 +45,9 @@ interface RiwayatViewProps {
   daftarUtangPiutang?: ItemHutangPiutang[];
   onSimpanUtangPiutang?: (item: ItemHutangPiutang) => void;
   onHapusUtangPiutang?: (id: string) => void;
+  /** Jadwal Rutin, supaya pembayaran kartu/paylater memakai kategori yang sama dan tidak diingatkan lagi. */
+  daftarBerulang?: TransaksiBerulang[];
+  onCatatPembayaranUtang?: (t: Transaksi) => void;
   daftarTargetTabungan?: TargetTabunganItem[];
   onSimpanTargetTabungan?: (item: TargetTabunganItem) => void;
   onHapusTargetTabungan?: (id: string) => void;
@@ -79,6 +83,8 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
   daftarUtangPiutang = [],
   onSimpanUtangPiutang,
   onHapusUtangPiutang,
+  daftarBerulang = [],
+  onCatatPembayaranUtang,
   daftarTargetTabungan = [],
   onSimpanTargetTabungan,
   onHapusTargetTabungan,
@@ -303,19 +309,18 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     let overdue = 0;
     let aktif = 0;
     const kunci: string[] = [];
+    const hitungan = hitungUtangPiutang(daftarUtangPiutang || [], transaksi, today);
     for (const item of daftarUtangPiutang || []) {
-      const totalCicilan = (item.cicilan || []).reduce((s, c) => s + c.jumlah, 0);
-      const sisa = bulatkanSen(Math.max(0, item.jumlah - totalCicilan));
+      const { sisa, lewatTempo: lewat } = hitungan.get(item.id)!;
       if (sisa > 0) {
         aktif++;
-        const lewat = item.jatuhTempo < today;
         if (lewat) overdue++;
         // Catatan yang baru lewat jatuh tempo dihitung sebagai notifikasi baru
         kunci.push(`${item.id}:${lewat ? "lewat" : "aktif"}`);
       }
     }
     return { jumlahOverdueUtang: overdue, jumlahAktifUtang: aktif, kunciUtang: kunci };
-  }, [daftarUtangPiutang]);
+  }, [daftarUtangPiutang, transaksi]);
 
   // Lencana hilang setelah tabnya dibuka; muncul lagi hanya untuk catatan atau target baru (permintaan pemilik, Des 2026).
   // Kartu peringatan depresiasi hanya tampil untuk barang yang belum dilihat di menu Depresiasi.
@@ -411,6 +416,9 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           daftar={daftarUtangPiutang}
           onSimpan={onSimpanUtangPiutang || (() => {})}
           onHapus={onHapusUtangPiutang || (() => {})}
+          transaksi={transaksi}
+          daftarBerulang={daftarBerulang}
+          onCatatPembayaran={onCatatPembayaranUtang}
         />
       ) : subTab === "target_tabungan" ? (
         <TargetTabunganView
