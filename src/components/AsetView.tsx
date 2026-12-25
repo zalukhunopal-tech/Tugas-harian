@@ -726,7 +726,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
                   <li key={x.aset.id} className="expense-item aset-baris">
                     {/* Tahap 24: ikon neo-brutalism; label hanya nama aset dan jumlah yang dimiliki, sejajar ikon */}
                     <span className="aset-baris__ikon">
-                      <IkonAset jenis={jns} />
+                      <IkonAset jenis={jns} koin={x.aset.koin} />
                     </span>
                     <div className="expense-info aset-baris__info">
                       <div className="expense-desc">{x.aset.nama}</div>
