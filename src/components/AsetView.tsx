@@ -33,6 +33,7 @@ import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
 import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { IkonAset } from "./IkonAset";
+import { IsianSaran } from "./IsianSaran";
 
 interface AsetViewProps {
   aset: AsetItem[];
@@ -827,8 +828,8 @@ export const AsetView: React.FC<AsetViewProps> = ({
 
               <div className="field wide">
                 <label htmlFor="aset-nama">Nama</label>
-                <input
-                  type="text"
+                <IsianSaran
+                  kolom="namaAset"
                   id="aset-nama"
                   maxLength={80}
                   placeholder={
@@ -1043,8 +1044,8 @@ export const AsetView: React.FC<AsetViewProps> = ({
 
               <div className="field wide">
                 <label htmlFor="aset-catatan">Catatan (opsional)</label>
-                <input
-                  type="text"
+                <IsianSaran
+                  kolom="catatanAset"
                   id="aset-catatan"
                   maxLength={200}
                   placeholder="Contoh: disimpan di brankas"

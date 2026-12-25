@@ -89,9 +89,23 @@ import {
   tanggalPendek,
   tanggalSudahAdaPerdiem,
 } from "../lib/perdiemOtomatis";
+import { IsianSaran, IsianSaranArea } from "./IsianSaran";
 
 /** Uraian penerimaan dana kegiatan; judul kegiatannya ada di kolom kaitan dan tidak diulang di uraian. */
 const URAIAN_PENERIMAAN_DANA = "Penerimaan Dana Kegiatan";
+
+/** Bagian lipat yang terbuka saat isinya terisi, dan tidak menutup sendiri ketika isian di dalamnya sedang dikosongkan. */
+const OpsiLipat: React.FC<{ buka: boolean; children: React.ReactNode }> = ({ buka, children }) => {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (buka && ref.current) ref.current.open = true;
+  }, [buka]);
+  return (
+    <details ref={ref} className="tf-more">
+      {children}
+    </details>
+  );
+};
 
 interface TambahViewProps {
   editTransaksi: Transaksi | null;
@@ -437,18 +451,6 @@ export const TambahView: React.FC<TambahViewProps> = ({
       : null;
   const daftarKategori = kategoriTersimpanKustom ? [...daftarKategoriBaku, kategoriTersimpanKustom] : daftarKategoriBaku;
   const kaitanMeta = KAITAN[dana] || KAITAN["Dana Pribadi"];
-
-  // Saran otomatis untuk Kaitan Kegiatan / Sumber & Tujuan
-  const saranKaitan = useMemo(() => {
-    if (!daftarTransaksi || daftarTransaksi.length === 0) return [];
-    const set = new Set<string>();
-    for (const t of daftarTransaksi) {
-      if (t.dana === dana && t.kaitan && t.kaitan.trim()) {
-        set.add(t.kaitan.trim());
-      }
-    }
-    return Array.from(set).slice(0, 15);
-  }, [daftarTransaksi, dana]);
 
   const handleProsesFileStruk = async (file: File) => {
     if (!file) return;
@@ -1247,7 +1249,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
           }}
         />
       )}
-      <textarea
+      <IsianSaranArea
+        kolom="kaitan|Dana Kegiatan"
         id="judul-kegiatan"
         rows={3}
         placeholder="Atau ketik judul kegiatan, mis. Kegiatan Pemetaan Krayan Batch 4"
@@ -1271,8 +1274,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
     <>
       <div className="field f-uraian">
         <label htmlFor="deskripsi">Uraian</label>
-        <input
-          type="text"
+        <IsianSaran
+          kolom={`uraian|${dana}`}
           id="deskripsi"
           placeholder={
             modeTransaksi === "pindah_dana"
@@ -1439,44 +1442,14 @@ export const TambahView: React.FC<TambahViewProps> = ({
           <label htmlFor="kaitan" id="label-kaitan">
             {kaitanMeta.label}
           </label>
-          <input
-            type="text"
+          <IsianSaran
+            kolom={`kaitan|${dana}`}
             id="kaitan"
-            list="list-saran-kaitan"
             placeholder={kaitanMeta.placeholder}
             maxLength={500}
             value={kaitan}
             onChange={(e) => setKaitan(e.target.value)}
           />
-          <datalist id="list-saran-kaitan">
-            {saranKaitan.map((s, idx) => (
-              <option key={idx} value={s} />
-            ))}
-          </datalist>
-          {saranKaitan.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "6px" }}>
-              <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>Saran:</span>
-              {saranKaitan.slice(0, 5).map((s, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="btn-small"
-                  style={{
-                    fontSize: "0.74rem",
-                    padding: "2px 8px",
-                    borderRadius: "12px",
-                    border: "1px solid var(--border)",
-                    background: kaitan === s ? "var(--accent)" : "var(--surface)",
-                    color: kaitan === s ? "#fff" : "var(--text)",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => setKaitan(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </>
@@ -1485,8 +1458,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
     <>
       <div className="field wide">
         <label htmlFor="catatan">Catatan (opsional)</label>
-        <input
-          type="text"
+        <IsianSaran
+          kolom={`catatan|${dana}`}
           id="catatan"
           placeholder="Contoh: Struk 0042, bersama tim"
           maxLength={MAKS_CATATAN}
@@ -1561,9 +1534,9 @@ export const TambahView: React.FC<TambahViewProps> = ({
               <label htmlFor="talangan-untuk" className="tf-talangan__label">
                 Keterangan talangan / ditujukan ke
               </label>
-              <input
+              <IsianSaran
+                kolom={`talangan|${dana}`}
                 id="talangan-untuk"
-                type="text"
                 placeholder="Contoh: Transport tim lapangan / Panitia kegiatan"
                 value={talanganUntuk}
                 onChange={(e) => setTalanganUntuk(e.target.value)}
@@ -2272,9 +2245,8 @@ export const TambahView: React.FC<TambahViewProps> = ({
                   {blokPrasyaratKlaim}
                   {blokDanaKegiatanAtauKaitan}
                   {blokBukti}
-                  <details
-                    className="tf-more"
-                    open={Boolean(catatan.trim() || isTalangan || penyusutan.aktif)}
+                  <OpsiLipat
+                    buka={Boolean(catatan.trim() || isTalangan || penyusutan.aktif)}
                   >
                     <summary className="tf-more__summary">
                       <span>Opsi lain</span>
@@ -2293,7 +2265,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                       {blokTalangan}
                       {blokDepresiasi}
                     </div>
-                  </details>
+                  </OpsiLipat>
                 </>
               )}
 
@@ -2302,7 +2274,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                 <>
                   {blokPrasyaratKlaim}
                   {blokBukti}
-                  <details className="tf-more" open={Boolean(catatan.trim())}>
+                  <OpsiLipat buka={Boolean(catatan.trim())}>
                     <summary className="tf-more__summary">
                       <span>Catatan Penerimaan (Opsional)</span>
                       <span className="tf-more__meta">
@@ -2312,15 +2284,14 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     <div className="tf-more__body">
                       {blokCatatan}
                     </div>
-                  </details>
+                  </OpsiLipat>
                 </>
               )}
 
               {/* 3c. Dana Pribadi / Pindah Dana: Super Minimalis, opsi sekunder rapi dalam collapsible */}
               {(dana === "Dana Pribadi" || modeTransaksi === "pindah_dana") && (
-                <details
-                  className="tf-more"
-                  open={Boolean(
+                <OpsiLipat
+                  buka={Boolean(
                     kaitan.trim() || catatan.trim() || isTalangan || penyusutan.aktif || bukti.length > 0
                   )}
                 >
@@ -2345,7 +2316,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
                     {blokDepresiasi}
                     {blokBukti}
                   </div>
-                </details>
+                </OpsiLipat>
               )}
 
               {blokGalat}
