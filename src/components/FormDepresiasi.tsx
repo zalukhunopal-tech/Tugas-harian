@@ -7,6 +7,7 @@ import { FormPenyusutan, LABEL_METODE, hitungPenyusutan, itemDariForm, terapkanP
 import { PratinjauUmur } from "./UmurBarangUI";
 import { Simbol } from "./Simbol";
 import { PilihanNeo } from "./PilihanNeo";
+import { IsianSaran } from "./IsianSaran";
 
 interface FormDepresiasiProps {
   nilai: FormPenyusutan;
@@ -92,9 +93,9 @@ export const FormDepresiasi: React.FC<FormDepresiasiProps> = ({ nilai, onUbah, h
       <div className="penyusutan-kisi">
         <div className="penyusutan-kolom penyusutan-kolom--penuh">
           <label htmlFor="penyusutan-nama">Nama barang</label>
-          <input
+          <IsianSaran
+            kolom="namaBarang"
             id="penyusutan-nama"
-            type="text"
             maxLength={80}
             placeholder={uraian ? `Mis. ${uraian}` : "Mis. Oli mesin motor, Laptop kantor"}
             value={nilai.nama}

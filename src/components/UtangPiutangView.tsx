@@ -15,6 +15,7 @@ import {
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { CuanKosong } from "./Cuan";
+import { IsianSaran, IsianSaranArea } from "./IsianSaran";
 
 interface UtangPiutangViewProps {
   daftar: ItemHutangPiutang[];
@@ -341,7 +342,8 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
       {/* Pencarian & Tambah Cepat (0 Simbol) */}
       {daftar.length > 0 && (
         <div className="card riwayat-aksi-bar">
-          <input
+          <IsianSaran
+            kolom="cariUtang"
             type="search"
             value={cariTeks}
             onChange={(e) => setCariTeks(e.target.value)}
@@ -571,9 +573,9 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-nama-orang">{kartuForm ? "Nama Kartu / Paylater" : "Nama Orang / Lembaga"}</label>
-                <input
+                <IsianSaran
+                  kolom="namaUtang"
                   id="input-nama-orang"
-                  type="text"
                   value={formNamaOrang}
                   onChange={(e) => setFormNamaOrang(e.target.value)}
                   placeholder={kartuForm ? "Contoh: Paylater HP" : "Contoh: Pak Budi / Bank / Teman Kantor"}
@@ -658,7 +660,8 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
 
               <div className="form-group">
                 <label htmlFor="input-catatan-utang">Catatan / Keterangan (Opsional)</label>
-                <textarea
+                <IsianSaranArea
+                  kolom="catatanUtang"
                   id="input-catatan-utang"
                   rows={2}
                   value={formCatatan}
@@ -722,9 +725,9 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
               </div>
               <div className="form-group">
                 <label htmlFor="input-cicilan-catatan">Catatan (Opsional)</label>
-                <input
+                <IsianSaran
+                  kolom="catatanCicilan"
                   id="input-cicilan-catatan"
-                  type="text"
                   value={inputCicilanCatatan}
                   onChange={(e) => setInputCicilanCatatan(e.target.value)}
                   placeholder="Contoh: Transfer tahap 1"

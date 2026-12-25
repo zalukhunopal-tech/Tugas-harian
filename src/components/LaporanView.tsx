@@ -38,6 +38,7 @@ import {
 } from "../lib/gdriveSync";
 import { getAccessToken } from "../lib/googleAuth";
 import { tarikTimesheetSemuaKegiatan } from "../lib/timesheetDrive";
+import { IsianSaran } from "./IsianSaran";
 
 interface LaporanViewProps {
   transaksi: Transaksi[];
@@ -956,9 +957,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                       terapkanAgenda();
                     }}
                   >
-                    <input
+                    <IsianSaran
+                      kolom="kaitan|Dana Kegiatan"
                       id="lap-agenda-input"
-                      type="text"
                       value={draftAgenda}
                       onChange={(e) => setDraftAgenda(e.target.value)}
                       placeholder={agendaOtomatis}

@@ -29,6 +29,7 @@ import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { bacaSuasanaCuan } from "../lib/suasanaCuan";
 import { CuanKosong, PanggungCuan } from "./Cuan";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
+import { IsianSaran } from "./IsianSaran";
 
 interface RiwayatViewProps {
   transaksi: Transaksi[];
@@ -618,7 +619,8 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
           <section className={`card card-cari-saring${saringanAktif ? " is-aktif" : ""}`}>
             <div className="riwayat-cari-baris">
               <div className="riwayat-cari-input-wrap">
-                <input
+                <IsianSaran
+                  kolom={bacaSaja ? undefined : "cariTransaksi"}
                   type="search"
                   placeholder="Cari uraian, catatan, sumber/tujuan, kegiatan..."
                   value={cariTeks}
