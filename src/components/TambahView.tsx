@@ -489,7 +489,7 @@ export const TambahView: React.FC<TambahViewProps> = ({
           console.warn("Gagal mengompres struk sebagai bukti:", errBukti);
         });
 
-      // Jalankan OCR lokal di browser (Web Worker Tesseract.js)
+      // Jalankan OCR lokal di browser (Web Worker)
       const hasil = await prosesStrukLokal(file, {
         dana,
         jenisTransaksi: "pengeluaran",

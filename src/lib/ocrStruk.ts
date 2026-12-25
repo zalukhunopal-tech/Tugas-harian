@@ -1,5 +1,5 @@
 /**
- * Modul OCR Lokal Terpadu (Tesseract.js) untuk Scan Struk Belanja.
+ * Modul OCR Lokal Terpadu untuk Scan Struk Belanja: PaddleOCR (utama) dan Tesseract.js (cadangan).
  * Berjalan sepenuhnya di sisi klien (browser / PWA) tanpa API Key, tanpa token Gemini,
  * dan tanpa mengirimkan gambar ke server.
  */
@@ -12,10 +12,14 @@ import {
   uraikanQrisEMVCo,
   KandidatNominal,
   StatusKeyakinan,
+  type DataOcrTerstruktur,
   RincianTransferBank,
 } from "./ocrParser";
 import { dekodeQRDariPiksel } from "./qr";
 import { perluBacaanKedua, pilihBacaanTerbaik, type BacaanOcr } from "./ocrPilihBacaan";
+import { bacaPaddle, lepasPaddle, siapkanPaddle } from "./ocrPaddleKlien";
+import type { CitraAbu } from "./ocrCitra";
+import { SISI_DETEKSI, SISI_DETEKSI_TELITI } from "./ocrPaddle";
 import type { NamaDana, JenisTransaksi } from "../types";
 
 export interface ProgressOcrInfo {
@@ -56,6 +60,11 @@ let sedangMemproses = false;
  * Menghentikan dan membersihkan worker OCR lokal dari memori jika diperlukan.
  */
 export async function bersihkanWorkerOcr(): Promise<void> {
+  lepasPaddle();
+  await bersihkanTesseract();
+}
+
+async function bersihkanTesseract(): Promise<void> {
   if (workerInstance) {
     try {
       await workerInstance.terminate();
@@ -127,7 +136,9 @@ async function dapatkanWorkerOcr(
   }
 
   // Jika bahasa berbeda atau belum ada worker, buat baru
-  await bersihkanWorkerOcr();
+  const sedang = sedangMemproses;
+  await bersihkanTesseract();
+  sedangMemproses = sedang;
 
   onProgress?.({
     status: "Menyiapkan mesin OCR lokal...",
@@ -225,15 +236,48 @@ let pemanasanBerjalan: Promise<void> | null = null;
 /** Bahasa model OCR (Tahap 13: diukur dengan scripts/uji_ocr_foto_hp.ts). */
 export const BAHASA_OCR = "ind+eng";
 
+const BATAS_QR_MS = 8_000;
+
+/** Mencari kode QR di worker; bila worker tidak bisa dibuat, dikerjakan di utas utama seperti sebelumnya. */
+async function cariQr(piksel: Uint8ClampedArray, lebar: number, tinggi: number): Promise<string | null> {
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL("./qr.worker.ts", import.meta.url), { type: "module" });
+  } catch {
+    return dekodeQRDariPiksel(piksel, lebar, tinggi) || null;
+  }
+  try {
+    return await new Promise<string | null>((selesai) => {
+      const jam = setTimeout(() => selesai(null), BATAS_QR_MS);
+      const tutup = (teks: string | null) => {
+        clearTimeout(jam);
+        selesai(teks);
+      };
+      worker.onmessage = (e: MessageEvent<string | null>) => tutup(e.data);
+      worker.onerror = () => tutup(null);
+      worker.postMessage({ piksel, lebar, tinggi });
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
+/** Menjadi true bila PaddleOCR tidak bisa jalan di perangkat ini; scan berikutnya langsung memakai Tesseract. */
+let paddleGagal = false;
+
 /**
- * Tahap 13: siapkan mesin OCR (worker, inti WebAssembly, model bahasa) di latar belakang sebelum pengguna memotret,
+ * Tahap 13: siapkan mesin OCR (worker, inti WebAssembly, model) di latar belakang sebelum pengguna memotret,
  * supaya scan pertama tidak menunggu pemuatan. Aman dipanggil berkali-kali; galat diabaikan (scan akan mencoba lagi).
  */
 export function siapkanMesinOcr(): Promise<void> {
   if (workerInstance || sedangMemproses) return Promise.resolve();
   if (!pemanasanBerjalan) {
-    pemanasanBerjalan = dapatkanWorkerOcr(BAHASA_OCR)
-      .then(() => undefined)
+    pemanasanBerjalan = (paddleGagal ? Promise.reject(new Error("PaddleOCR tidak tersedia.")) : siapkanPaddle())
+      .catch(async (e) => {
+        paddleGagal = true;
+        console.warn("Mesin OCR utama tidak bisa disiapkan, memakai Tesseract:", e);
+        await dapatkanWorkerOcr(BAHASA_OCR);
+      })
       .catch((e) => console.warn("Pemanasan mesin OCR gagal:", e))
       .finally(() => {
         pemanasanBerjalan = null;
@@ -246,7 +290,7 @@ export function siapkanMesinOcr(): Promise<void> {
  * Memproses berkas foto struk secara lokal di browser:
  * 1. Validasi berkas
  * 2. Pra-pemrosesan Canvas (resize, grayscale, contrast enhancement)
- * 3. Ekstraksi teks via Tesseract.js Web Worker
+ * 3. Ekstraksi teks via PaddleOCR di beberapa Web Worker; Tesseract.js bila mesin itu tidak bisa jalan
  * 4. Parsing deterministik via ocrParser
  */
 export async function prosesStrukLokal(
@@ -280,10 +324,23 @@ export async function prosesStrukLokal(
       maxDimensi: 2200,
       tingkatkanKontras: true,
       ubahGrayscale: true,
+      tanpaPratinjau: true,
     });
     canvasDipakai = pra.canvas;
 
-    // 2. Dekode kode QR jika ada di struk/layar (khususnya bukti QRIS dinamis)
+    // 2. Bacaan pertama dan pencarian kode QR berjalan bersamaan di worker, jadi tidak saling menunggu.
+    const laporkan = (status: string, awal: number, rentang: number) => (porsi: number) =>
+      opsi.onProgress?.({ status, progres: awal + porsi * rentang });
+    if (pemanasanBerjalan) await pemanasanBerjalan;
+    let bacaanPertama: Promise<DataOcrTerstruktur> | null = null;
+    if (pra.abu && !paddleGagal) {
+      const lapor = laporkan("Membaca teks dari struk belanja...", 0.3, 0.5);
+      lapor(0);
+      bacaanPertama = bacaPaddle(pra.abu, { sisi: SISI_DETEKSI, onProgress: lapor });
+      bacaanPertama.catch(() => undefined);
+    }
+
+    // 3. Dekode kode QR jika ada di struk/layar (khususnya bukti QRIS dinamis)
     let nominalQris: number | undefined;
     let merchantQris: string | undefined;
     try {
@@ -291,7 +348,7 @@ export async function prosesStrukLokal(
       const ctx = kanvasQr.getContext("2d", { willReadFrequently: true });
       if (ctx) {
         const imgData = ctx.getImageData(0, 0, kanvasQr.width, kanvasQr.height);
-        const teksQR = dekodeQRDariPiksel(imgData.data, kanvasQr.width, kanvasQr.height);
+        const teksQR = await cariQr(imgData.data, kanvasQr.width, kanvasQr.height);
         if (teksQR) {
           const infoQris = uraikanQrisEMVCo(teksQR);
           if (infoQris?.amount) {
@@ -306,21 +363,6 @@ export async function prosesStrukLokal(
       // Dekode QR bersifat progressive enhancement
     }
 
-    opsi.onProgress?.({
-      status: "Menghubungkan mesin OCR lokal...",
-      progres: 0.3,
-    });
-
-    // 3. Dapatkan worker OCR (lazy load)
-    // Bila mesin OCR sedang disiapkan di latar belakang, tunggu itu selesai daripada membuat mesin kedua.
-    if (pemanasanBerjalan) await pemanasanBerjalan;
-    const worker = await dapatkanWorkerOcr(BAHASA_OCR, opsi.onProgress);
-
-    opsi.onProgress?.({
-      status: "Membaca teks dari struk belanja...",
-      progres: 0.6,
-    });
-
     // 4. Jalankan pengenalan teks pada canvas hasil pra-pemrosesan
     const opsiParser = {
       dana: opsi.dana,
@@ -328,7 +370,22 @@ export async function prosesStrukLokal(
       nominalQrisTerverifikasi: nominalQris,
       merchantQrisTerverifikasi: merchantQris,
     };
-    const baca = async (kanvas: HTMLCanvasElement): Promise<BacaanOcr> => {
+    const denganPaddle = async (abu: CitraAbu, janji: Promise<DataOcrTerstruktur>): Promise<BacaanOcr> => {
+      const urai = (data: DataOcrTerstruktur): BacaanOcr => ({ data, hasil: uraiStrukturOcrTransaksi(data, opsiParser) });
+      const pertama = urai(await janji);
+      if (!perluBacaanKedua(pertama)) return pertama;
+      const lapor = laporkan("Memeriksa ulang angka dengan bacaan kedua...", 0.8, 0.14);
+      lapor(0);
+      try {
+        const kedua = urai(await bacaPaddle(abu, { sisi: SISI_DETEKSI_TELITI, onProgress: lapor }));
+        return pilihBacaanTerbaik([pertama, kedua]);
+      } catch (e) {
+        console.warn("Bacaan kedua OCR gagal, memakai bacaan pertama:", e);
+        return pertama;
+      }
+    };
+
+    const bacaTesseract = async (worker: any, kanvas: HTMLCanvasElement): Promise<BacaanOcr> => {
       const res = await worker.recognize(kanvas, {}, { text: true, blocks: true });
       const teksMentah = res?.data?.text || "";
       const rata = ratakanBlokOcr(res?.data);
@@ -346,24 +403,42 @@ export async function prosesStrukLokal(
       return { data, hasil: uraiStrukturOcrTransaksi(data, opsiParser) };
     };
 
-    let bacaan = await baca(pra.canvas);
-
-    // 5. Tahap 12: bila bacaan pertama meragukan, baca lagi dari citra hitam-putih adaptif dan pilih yang terbaik.
-    if (pra.buatCanvasBiner && perluBacaanKedua(bacaan)) {
+    const denganTesseract = async (): Promise<BacaanOcr> => {
+      const worker = await dapatkanWorkerOcr(BAHASA_OCR, opsi.onProgress);
+      opsi.onProgress?.({
+        status: "Membaca teks dari struk belanja...",
+        progres: 0.6,
+      });
+      const pertama = await bacaTesseract(worker, pra.canvas);
+      // Tahap 12: bila bacaan pertama meragukan, baca lagi dari citra hitam-putih adaptif dan pilih yang terbaik.
+      if (!pra.buatCanvasBiner || !perluBacaanKedua(pertama)) return pertama;
       opsi.onProgress?.({
         status: "Memeriksa ulang angka dengan bacaan kedua...",
         progres: 0.8,
       });
       try {
         const kanvasBiner = pra.buatCanvasBiner();
-        const kedua = await baca(kanvasBiner);
-        bacaan = pilihBacaanTerbaik([bacaan, kedua]);
+        const kedua = await bacaTesseract(worker, kanvasBiner);
         kanvasBiner.width = 1;
         kanvasBiner.height = 1;
+        return pilihBacaanTerbaik([pertama, kedua]);
       } catch (e) {
         console.warn("Bacaan kedua OCR gagal, memakai bacaan pertama:", e);
+        return pertama;
+      }
+    };
+
+    // 5. PaddleOCR lebih dulu; bila perangkat tidak mampu menjalankannya, scan tetap selesai dengan Tesseract.
+    let bacaan: BacaanOcr | null = null;
+    if (pra.abu && bacaanPertama) {
+      try {
+        bacaan = await denganPaddle(pra.abu, bacaanPertama);
+      } catch (e) {
+        paddleGagal = true;
+        console.warn("Mesin OCR utama gagal, memakai Tesseract:", e);
       }
     }
+    bacaan ??= await denganTesseract();
 
     opsi.onProgress?.({
       status: "Menganalisis rincian transaksi...",
