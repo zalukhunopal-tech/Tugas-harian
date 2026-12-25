@@ -11,6 +11,7 @@ import {
 import { STORAGE_KEY, BUDGET_KEY, TEMA_KEY, KARAKTER_KEY, SYNC_URL_KEY, SYNC_KUNCI_KEY, SYNC_QUEUE_KEY, SYNC_TIME_KEY, ASET_KEY, HARGA_KEY, DANA_DEFAULT } from "./constants";
 
 import { ambilAkunAktif, buatIdAkun } from "./multiAkun";
+import { awalanKunciBersama } from "./dataBersama";
 
 const KUNCI_GLOBAL = new Set([
   "keuangan-tema",
@@ -30,6 +31,9 @@ export function kunciPenyimpanan(kunci: string): string {
   if (!akun) {
     return kunci;
   }
+  // Tahap 27: saat memakai data bersama, data keuangan ada di partisi terpisah; PIN dan foto profil tetap milik akun ini.
+  const bersama = awalanKunciBersama(kunci);
+  if (bersama) return bersama + kunci;
   const idAkun = buatIdAkun(akun.email || akun.uid);
   return `keuangan_u_${idAkun}_${kunci}`;
 }
@@ -270,7 +274,8 @@ export function muatAset(): AsetItem[] {
   return [];
 }
 
-export function simpanAset(dataMasuk: AsetItem[]): void {
+/** Menyimpan aset dan mengembalikan daftar yang sudah diberi waktu ubah. */
+export function simpanAset(dataMasuk: AsetItem[]): AsetItem[] {
   const akunAktif = ambilAkunAktif();
   const data = stempelPerubahan(bacaJsonStorage<AsetItem[]>(ASET_KEY, []), dataMasuk);
   const serial = JSON.stringify(data);
@@ -282,7 +287,7 @@ export function simpanAset(dataMasuk: AsetItem[]): void {
   try {
     if (akunAktif) {
       tulisStorage(ASET_AKUN_BACKUP_KEY, serial);
-      return;
+      return data;
     }
     if (Array.isArray(data) && data.length > 0) {
       localStorage.setItem(ASET_BACKUP_KEY, serial);
@@ -292,6 +297,7 @@ export function simpanAset(dataMasuk: AsetItem[]): void {
       void simpanAsetKeIndexedDB([]);
     }
   } catch {}
+  return data;
 }
 
 export function muatHarga(): DataHarga {

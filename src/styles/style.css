@@ -14569,3 +14569,47 @@ html[data-tema="neobrutalism"] .topbar-profil-avatar {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* TAHAP 27 (Des 2026): kelola data bersama di menu Keluarga */
+.kel-cara {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kel-cara__pilihan {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 2px solid #141414;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: clamp(0.76rem, 3.4vw, 0.92rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+.kel-cara__pilihan.aktif {
+  background: #ffd84d;
+  color: #141414;
+  box-shadow: 3px 3px 0 #141414;
+}
+.kel-pilih-data {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kel-hero > .kel-ket {
+  margin: 12px 0;
+}
+.banner-data-bersama {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border: 2px solid #141414;
+  border-radius: 10px;
+  background: #ffd84d;
+  color: #141414;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+}
