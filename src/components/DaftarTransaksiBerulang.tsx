@@ -98,7 +98,7 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
             <span className="rutin-daftar__perlu-isi">{jumlahPerluDiisi} perlu diisi jumlahnya di kartunya</span>
           )}
           {itemJatuhTempo.length > 0 && (
-            <button type="button" className="btn-primary" onClick={terapkanSemua}>
+            <button type="button" className="btn-primary tombol-penuh" onClick={terapkanSemua}>
               Catat semua ({itemJatuhTempo.length})
             </button>
           )}
@@ -108,7 +108,7 @@ export const DaftarTransaksiBerulang: React.FC<Props> = ({
       <div className="rutin-daftar__kepala">
         <strong>Daftar Jadwal ({daftarBerulang.length})</strong>
       </div>
-      <button type="button" className="btn-secondary rutin-daftar__tambah" onClick={onTambah}>
+      <button type="button" className="btn-secondary rutin-daftar__tambah tombol-penuh" onClick={onTambah}>
         <Simbol ikon={Plus} /> Tambah Jadwal Baru
       </button>
 

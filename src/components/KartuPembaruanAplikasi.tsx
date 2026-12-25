@@ -79,21 +79,21 @@ export const KartuPembaruanAplikasi: React.FC = () => {
       )}
       <div className="akun-kartu__tombol">
         {s.tahap === "siap" ? (
-          <button type="button" className="btn-primary akun-tombol" onClick={() => void muatUlangKeVersiBaru()}>
+          <button type="button" className="btn-primary akun-tombol tombol-penuh" onClick={() => void muatUlangKeVersiBaru()}>
             <RefreshCw size={18} aria-hidden="true" /> Muat ulang sekarang
           </button>
         ) : s.tahap === "apk_siap" ? (
-          <button type="button" className="btn-primary akun-tombol" onClick={() => void pasangApkTerunduh()}>
+          <button type="button" className="btn-primary akun-tombol tombol-penuh" onClick={() => void pasangApkTerunduh()}>
             <Download size={18} aria-hidden="true" /> Pasang pembaruan
           </button>
         ) : s.tahap === "web_tersedia" || (s.tahap === "apk_tersedia" && !s.perluCopot) ? (
-          <button type="button" className="btn-primary akun-tombol" onClick={() => void unduhPembaruan()}>
+          <button type="button" className="btn-primary akun-tombol tombol-penuh" onClick={() => void unduhPembaruan()}>
             <Download size={18} aria-hidden="true" /> {s.tahap === "web_tersedia" ? "Perbarui tanpa instal ulang" : "Perbarui APK sekarang"}
           </button>
         ) : (
           <button
             type="button"
-            className="btn-secondary akun-tombol"
+            className="btn-secondary akun-tombol tombol-penuh"
             disabled={sibuk}
             onClick={() => void periksaPembaruanSekarang()}
           >

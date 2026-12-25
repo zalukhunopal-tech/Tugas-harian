@@ -32,10 +32,10 @@ export const KartuCatatanMencurigakan: React.FC<KartuCatatanMencurigakanProps> =
         {daftar.length > contoh.length && <li>dan {daftar.length - contoh.length} lainnya</li>}
       </ul>
       <div className="kartu-mencurigakan__aksi">
-        <button type="button" className="btn-primary" onClick={onHapus}>
+        <button type="button" className="btn-primary tombol-bagi" onClick={onHapus}>
           Hapus {daftar.length} catatan ini
         </button>
-        <button type="button" className="btn-secondary" onClick={onAbaikan}>
+        <button type="button" className="btn-secondary tombol-bagi" onClick={onAbaikan}>
           Biarkan
         </button>
       </div>

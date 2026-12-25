@@ -23,6 +23,8 @@ import { hitungTotalHarian } from "../lib/totalHarian";
 import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { formatUangPreferensi, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { bacaSuasanaJago } from "../lib/suasanaJago";
+import { JagoKosong, PanggungJago } from "./Jago";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
 
 interface RiwayatViewProps {
@@ -278,6 +280,14 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     .filter((t) => t.tanggal === tglHariIni && t.jenis === "pengeluaran" && t.kategori !== "Pindah Dana")
     .reduce((s, t) => s + t.jumlah, 0);
 
+  // Kabar Si Jago selalu tentang bulan berjalan, walaupun pengguna sedang membuka bulan lain.
+  const arusBulanBerjalan = transaksi
+    .filter((t) => t.tanggal.startsWith(tglHariIni.slice(0, 7)) && t.kategori !== "Pindah Dana")
+    .reduce(
+      (s, t) => (t.jenis === "pemasukan" ? { ...s, masuk: s.masuk + t.jumlah } : { ...s, keluar: s.keluar + t.jumlah }),
+      { masuk: 0, keluar: 0 }
+    );
+
   const persenAnggaran = anggaran > 0 ? (keluarHariIni / anggaran) * 100 : 0;
   const lebih = keluarHariIni > anggaran;
 
@@ -324,8 +334,20 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     return formatUangPreferensi(nilai, { preferensi: pref, bertanda: true });
   };
 
+  const kabarJago = bacaSuasanaJago({
+    jam: new Date().getHours(),
+    jumlahCatatanHariIni: transaksi.filter((t) => t.tanggal === tglHariIni).length,
+    keluarHariIni,
+    anggaran,
+    masukBulanIni: arusBulanBerjalan.masuk,
+    keluarBulanIni: arusBulanBerjalan.keluar,
+    formatUang: (n) => formatRupiah(n, { ringkas: pref.formatRingkas }),
+    bahasa: pref.bahasa,
+  });
+
   return (
     <section className="view" id="view-riwayat" data-view="riwayat">
+      {!bacaSaja && subTab === "transaksi" && <PanggungJago suasana={kabarJago.suasana} kalimat={kabarJago.kalimat} />}
       {/* Sub-Tabs Navigasi Riwayat: 0 Simbol + Lencana Notifikasi di Sudut Kanan Atas */}
       <div className="riwayat-subtabs no-print" role="tablist">
         <button
@@ -416,7 +438,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               {rutinBelumDicatat.some((r) => !r.jumlahBervariasi) && (
               <button
                 type="button"
-                className="btn-primary rutin-banner__aksi"
+                className="btn-primary rutin-banner__aksi tombol-penuh"
                 data-aksi="catat-rutin"
                 onClick={() => {
                   mainkanUmpanBalik("simpan");
@@ -949,6 +971,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             })}
           </div>
 
+          {daftarTanggal.length === 0 && <JagoKosong />}
           {daftarTanggal.length === 0 && (
             <p id="kosong" className="empty">
               {saringanAktif
@@ -963,7 +986,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
               <button
                 type="button"
                 id="bulan-lalu"
-                className="btn-secondary btn-pil"
+                className="btn-secondary btn-pil tombol-penuh"
                 onClick={() => {
                   mainkanUmpanBalik("ketuk");
                   onGeserBulan(-1);

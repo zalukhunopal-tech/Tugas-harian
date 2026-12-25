@@ -12,6 +12,7 @@ import "./styles/style.css";
 import "./styles/tema-jujutsu.css";
 import "./styles/tema-neobrutalism.css";
 import "./styles/karakter-animasi.css";
+import "./styles/kreasi.css";
 
 const diApkAndroid = Capacitor.isNativePlatform();
 const modeJembatanApk = !diApkAndroid && apakahModeAuthApk();

@@ -255,7 +255,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
           {perluPerpanjang && onPerbaruiAksesDrive && (
             <button
               type="button"
-              className="btn-primary sinkron-perbarui-akses"
+              className="btn-primary sinkron-perbarui-akses tombol-penuh"
               data-testid="perlu-perbarui-akses"
               disabled={googleLoading}
               onClick={() => void onPerbaruiAksesDrive()}

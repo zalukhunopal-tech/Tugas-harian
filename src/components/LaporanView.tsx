@@ -552,7 +552,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         <div className="dok-spj-hero__aksi laporan-unduh">
           <button
             type="button"
-            className="btn-primary dok-spj-btn-utama laporan-unduh__tombol"
+            className="btn-primary dok-spj-btn-utama laporan-unduh__tombol tombol-penuh"
             disabled={sedangProsesDocx}
             aria-expanded={pilihFormatBuka}
             onClick={() => {

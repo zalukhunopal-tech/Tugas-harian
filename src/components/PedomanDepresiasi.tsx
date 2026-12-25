@@ -101,7 +101,7 @@ export const PedomanDepresiasi: React.FC<PedomanDepresiasiProps> = ({ onPakaiPre
                   </small>
                 </div>
                 {onPakaiPreset && (
-                  <button type="button" className="btn-secondary dep-katalog__pantau" data-pantau={p.id} onClick={() => onPakaiPreset(p)}>
+                  <button type="button" className="btn-secondary dep-katalog__pantau tombol-penuh" data-pantau={p.id} onClick={() => onPakaiPreset(p)}>
                     Pantau
                   </button>
                 )}

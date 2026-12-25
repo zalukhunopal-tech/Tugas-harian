@@ -78,13 +78,13 @@ export const InstalAplikasiView: React.FC = () => {
           <li>Ketuk <b>Instal</b>.</li>
         </ol>
       )}
-      <a className="btn-primary instal-tombol" href={URL_APK_TERBARU} target="_blank" rel="noopener noreferrer">
+      <a className="btn-primary instal-tombol tombol-penuh" href={URL_APK_TERBARU} target="_blank" rel="noopener noreferrer">
         <Download size={18} aria-hidden="true" /> Unduh APK
       </a>
       {!diApk && isInstallable && (
         <button
           type="button"
-          className="btn-secondary instal-tombol"
+          className="btn-secondary instal-tombol tombol-penuh"
           onClick={async () => {
             const ok = await install();
             setPesan(ok ? "Versi web terpasang di layar utama." : null);

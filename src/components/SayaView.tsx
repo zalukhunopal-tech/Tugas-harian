@@ -24,6 +24,7 @@ import { AkunView } from "./AkunView";
 import { PengaturanView } from "./PengaturanView";
 import { muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
+import { HalamanJago } from "./Jago";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
 
@@ -324,7 +325,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
               <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                 Isi sekali; tersimpan di perangkat ini dan di Drive Anda.
               </span>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <div className="profil-pelapor-simpan">
                 {statusSimpanProfil && (
                   <span style={{ fontSize: "0.82rem", color: "var(--masuk)", fontWeight: 700 }}>
                     <Simbol e="✓" /> {statusSimpanProfil}
@@ -332,8 +333,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
                 )}
                 <button
                   type="submit"
-                  className="btn-primary"
-                  style={{ padding: "8px 20px", fontSize: "0.88rem", whiteSpace: "nowrap" }}
+                  className="btn-primary tombol-penuh"
                 >
                   Simpan Profil Pelapor
                 </button>
@@ -388,12 +388,11 @@ export const SayaView: React.FC<SayaViewProps> = ({
 
             <button
               type="button"
-              className={appLockConfig.enabled ? "btn-secondary" : "btn-primary"}
+              className={`${appLockConfig.enabled ? "btn-secondary" : "btn-primary"} tombol-penuh`}
               onClick={() => {
                 mainkanUmpanBalik("ketuk");
                 setModalAppLockBuka(true);
               }}
-              style={{ fontSize: "0.85rem", padding: "8px 16px", fontWeight: 700 }}
             >
               {appLockConfig.enabled ? "Kelola Kunci / PIN" : "Aktifkan Kunci Aplikasi"}
             </button>
@@ -417,13 +416,12 @@ export const SayaView: React.FC<SayaViewProps> = ({
             <button
               type="button"
               id="btn-totp"
-              className={totp ? "btn-secondary" : "btn-primary"}
+              className={`${totp ? "btn-secondary" : "btn-primary"} tombol-penuh`}
               disabled={!appLockConfig.enabled && !totp}
               onClick={() => {
                 mainkanUmpanBalik("ketuk");
                 setModalTotpBuka(true);
               }}
-              style={{ fontSize: "0.85rem", padding: "8px 16px", fontWeight: 700 }}
             >
               {totp ? "Kelola" : "Aktifkan"}
             </button>
@@ -581,6 +579,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
               })}
             </nav>
           </div>
+          <HalamanJago />
 
         </div>
       ) : (

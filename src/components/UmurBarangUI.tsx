@@ -215,7 +215,7 @@ export const KartuUmur: React.FC<KartuUmurProps> = ({ item, onSimpan, onHapus, o
           </form>
         )}
         <div className="umur-kartu__tombol">
-          <button type="button" className="btn-secondary" data-aksi="ganti" onClick={() => onSimpan(mulaiSiklusBaru(item, hariIni()))} title="Mulai hitungan baru dari hari ini (catat pembeliannya lewat Tambah transaksi)">
+          <button type="button" className="btn-secondary tombol-penuh" data-aksi="ganti" onClick={() => onSimpan(mulaiSiklusBaru(item, hariIni()))} title="Mulai hitungan baru dari hari ini (catat pembeliannya lewat Tambah transaksi)">
             Sudah diganti / diservis
           </button>
           {onUbah && (
