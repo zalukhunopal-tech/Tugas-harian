@@ -805,8 +805,8 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
     </div>
 
     {/* Quick Satuan Chips */}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "6px", alignItems: "center" }}>
-      <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Pilih satuan:</span>
+    <span style={{ display: "block", margin: "10px 0", fontSize: "0.72rem", color: "var(--muted)" }}>Pilih satuan:</span>
+    <div className="kotak-pilihan">
       {["kg", "hari", "liter", "porsi", "orang", "unit", "lembar", "malam", "paket"].map((sat) => (
         <button
           key={sat}
@@ -2286,7 +2286,7 @@ export const DanaKegiatanFormFields: React.FC<DanaKegiatanFormFieldsProps> = ({
                 </p>
               )}
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "8px" }}>
+              <div className="kotak-pilihan" style={{ marginTop: "8px" }}>
                 <button
                   type="button"
                   className="btn-secondary"
