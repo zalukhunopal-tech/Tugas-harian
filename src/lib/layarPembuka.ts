@@ -21,7 +21,11 @@ export function tutupLayarPembuka(langsung = false): void {
   layar.addEventListener("click", tutup);
   window.setTimeout(tutup, BATAS_MS);
   const gambar = layar.querySelector("img");
-  const mulai = () => window.setTimeout(tutup, LAMA_MS);
+  // Bilah loading di index.html berjalan selama LAMA_MS, jadi penuh tepat saat aplikasi terbuka.
+  const mulai = () => {
+    layar.classList.add("is-mulai");
+    window.setTimeout(tutup, LAMA_MS);
+  };
   if (!gambar || (gambar.complete && gambar.naturalWidth === 0)) tutup();
   else if (gambar.complete) mulai();
   else {

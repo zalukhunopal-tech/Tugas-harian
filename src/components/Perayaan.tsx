@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { PERISTIWA_PERAYAAN, type JenisPerayaan } from "../lib/perayaan";
 import { muatPreferensiAplikasi } from "../lib/preferensiAplikasi";
-import { Cuan, Koin } from "./Cuan";
+import { CuanBergerak, Koin, type PoseCuan } from "./Cuan";
 
 const TEKS: Record<JenisPerayaan, { id: string; en: string }> = {
   masuk: { id: "Cuan masuk!", en: "Money in!" },
@@ -9,6 +9,8 @@ const TEKS: Record<JenisPerayaan, { id: string; en: string }> = {
   aset: { id: "Aset bertambah!", en: "Asset added!" },
   target: { id: "Target dipasang!", en: "Goal set!" },
 };
+
+const POSE: Record<JenisPerayaan, PoseCuan> = { masuk: "tangkap", keluar: "jempol", aset: "nabung", target: "tepuk" };
 
 const LAMA_MS = 1900;
 
@@ -40,7 +42,7 @@ export const Perayaan: React.FC = () => {
           </span>
         ))}
         <span className="perayaan__cuan">
-          <Cuan pose="lompat" />
+          <CuanBergerak daftar={[POSE[tampil.jenis]]} />
         </span>
         <strong className="perayaan__teks">{TEKS[tampil.jenis][muatPreferensiAplikasi().bahasa]}</strong>
       </div>

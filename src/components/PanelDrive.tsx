@@ -6,6 +6,7 @@ import { Transaksi } from "../types";
 import { labelKategori } from "../lib/constants";
 import { KeuanganDriveContents } from "../lib/gdriveSync";
 import { AkunGoogleTersimpan, aksesDriveUntuk, cekStatusSesiGoogle, cekStatusTokenAkun, mintaAksesDrivePenuh, setAksesDrive } from "../lib/googleAuth";
+import { BilahCuan } from "./Cuan";
 import { TombolSinkron } from "./TombolSinkron";
 
 interface PanelDriveProps {
@@ -191,6 +192,7 @@ export const PanelDrive: React.FC<PanelDriveProps> = ({
       </header>
 
       <TombolSinkron tersambung={Boolean(googleUser)} sibuk={memuatDrive || googleLoading} onSelesaiTahan={sinkronkan} />
+      {memuatDrive && <BilahCuan label="Menyinkronkan data" />}
 
       {!googleUser ? (
         <div className="sinkron-masuk">

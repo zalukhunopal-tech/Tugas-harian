@@ -1,5 +1,6 @@
 import React from "react";
 import { Download, RefreshCw } from "lucide-react";
+import { BilahCuan } from "./Cuan";
 import {
   JEDA_CEK_MS,
   pasangApkTerunduh,
@@ -75,7 +76,7 @@ export const KartuPembaruanAplikasi: React.FC = () => {
       </p>
       {(s.tahap === "apk_tersedia" || s.tahap === "apk_siap") && !s.perluCopot && s.pesan && <p className="akun-kartu__isi">{s.pesan}</p>}
       {(s.tahap === "mengunduh" || s.tahap === "apk_mengunduh") && s.total > 0 && (
-        <progress className="akun-kartu__progres" max={100} value={persen} aria-label="Kemajuan unduhan" />
+        <BilahCuan persen={persen} label="Kemajuan unduhan" />
       )}
       <div className="akun-kartu__tombol">
         {s.tahap === "siap" ? (

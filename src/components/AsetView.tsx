@@ -26,7 +26,7 @@ import {
 } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { gerakDikurangi } from "../lib/perayaan";
-import { KebunAset } from "./Cuan";
+import { BilahCuan, KebunAset } from "./Cuan";
 import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
 import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";
@@ -450,6 +450,7 @@ export const AsetView: React.FC<AsetViewProps> = ({
           </button>
         </div>
 
+        {memuatHarga && <BilahCuan label="Memuat harga aset" />}
         {galatHarga && !memuatHarga && (
           <p className="aset-pasar-galat" role="status">
             {galatHarga} Nilai tetap memakai harga terakhir yang berhasil dimuat.

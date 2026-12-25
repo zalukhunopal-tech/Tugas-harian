@@ -45,6 +45,11 @@ export function bacaSuasanaCuan(k: KeadaanKeuangan): { suasana: SuasanaCuan; kal
     const sisa = k.formatUang(k.masukBulanIni - k.keluarBulanIni);
     kalimat.push(en ? `This month still has ${sisa} left.` : `Bulan ini masih tersisa ${sisa}.`);
   }
+  if (lebih || tekor) {
+    kalimat.push(en ? "It's okay. Let's save more tomorrow!" : "Tidak apa-apa. Yuk, besok kita lebih hemat!");
+  } else if (!malam && k.masukBulanIni > 0) {
+    kalimat.push(en ? "Your money looks healthy. Keep it up!" : "Keuanganmu sehat. Pertahankan, ya!");
+  }
   kalimat.push(en ? "Small savings grow. Keep going!" : "Sedikit demi sedikit, lama-lama jadi bukit!");
 
   return { suasana: lebih || tekor ? "cemas" : malam ? "tidur" : "senang", kalimat };
