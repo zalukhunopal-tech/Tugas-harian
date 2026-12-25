@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Jarak label dan kotak pilihan (Des 2026).
+   1. Label isian berjarak dari kotak di bawahnya, supaya garis biru saat kotak diketuk tidak menyentuh label.
+   2. Kotak pilihan paling banyak dua per baris dan sama besar; pilihan yang sendirian mengisi baris penuh.
+   Kelompok tombol baru cukup diberi kelas .kotak-pilihan. Berkas ini dimuat paling akhir.
+   ========================================================================== */
+:root {
+  --jarak-label: 10px;
+  --jarak-isian: 16px;
+}
+
+/* ---------- 1. Label dan kotak di bawahnya ---------- */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jarak-label);
+  min-width: 0;
+}
+.field:not(.inline),
+.penyusutan-kolom,
+html[data-tema] .pengaturan-field,
+.tf-pindah-card__col,
+.kartu-timesheet__field,
+.kotak-tempel-pilih,
+.tf-talangan__status-blok,
+.tf-talangan__ket,
+.profil-pelapor-form .input-field {
+  gap: var(--jarak-label);
+}
+/* Label yang wadahnya tidak mengatur jarak sendiri. */
+:is(div, section):not(.form-group, .field, .tf-pindah-card__col, .tf-talangan__ket, .input-field, .pengaturan-subblok)
+  > label:has(+ :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .pilihan-neo)) {
+  display: block;
+  margin-bottom: var(--jarak-label) !important;
+}
+/* Label dengan isian berpasangan (angka dan satuannya) di dalam satu pembungkus. */
+.penyusutan-kolom > label:has(+ .penyusutan-gabung) {
+  display: block;
+  margin-bottom: var(--jarak-label);
+}
+fieldset.field legend,
+html[data-tema] .aset-interval-label,
+html[data-tema] .riwayat-filter-label,
+.penyusutan-subjudul {
+  margin-bottom: var(--jarak-label);
+}
+/* Antarisian lebih renggang daripada label ke kotaknya, supaya jelas label milik kotak yang mana. */
+html[data-tema] .neo-modal-form {
+  gap: var(--jarak-isian);
+}
+#form-aset,
+.tf-essentials,
+.tf-more__body,
+html[data-tema] .riwayat-filter-grid {
+  row-gap: var(--jarak-isian);
+}
+
+/* ---------- 2. Kotak pilihan ---------- */
+html[data-tema] :is(
+  .kotak-pilihan,
+  .filter-chips,
+  .riwayat-subtabs,
+  .segmented-options,
+  .pengaturan-seg-3,
+  .pengaturan-uji-grid,
+  .dep-saringan,
+  .bertahap-pilihan,
+  .konsumsi-jenis,
+  .penyusutan-chips,
+  .penyusutan-segmen,
+  .kotak-tempel-pilih__opsi,
+  .neo-modal-actions,
+  .dep-dialog__aksi,
+  .form-actions,
+  .expense-buttons,
+  .utang-item-footer-kiri,
+  .utang-item-footer-kanan
+),
+html[data-tema] .tf-segmented .segmented-options.tf-pill-group {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  overflow: visible;
+}
+html[data-tema] :is(
+  .kotak-pilihan,
+  .filter-chips,
+  .riwayat-subtabs,
+  .segmented-options,
+  .pengaturan-seg-3,
+  .pengaturan-uji-grid,
+  .dep-saringan,
+  .bertahap-pilihan,
+  .konsumsi-jenis,
+  .penyusutan-chips,
+  .penyusutan-segmen,
+  .kotak-tempel-pilih__opsi,
+  .neo-modal-actions,
+  .dep-dialog__aksi,
+  .form-actions,
+  .expense-buttons,
+  .utang-item-footer-kiri,
+  .utang-item-footer-kanan
+) > :is(button, label) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Jumlah ganjil: pilihan terakhir (atau satu-satunya) selebar baris. */
+html[data-tema] :is(
+  .kotak-pilihan,
+  .filter-chips,
+  .riwayat-subtabs,
+  .segmented-options,
+  .pengaturan-seg-3,
+  .pengaturan-uji-grid,
+  .dep-saringan,
+  .bertahap-pilihan,
+  .konsumsi-jenis,
+  .penyusutan-chips,
+  .penyusutan-segmen,
+  .kotak-tempel-pilih__opsi,
+  .neo-modal-actions,
+  .dep-dialog__aksi,
+  .form-actions,
+  .expense-buttons,
+  .utang-item-footer-kiri,
+  .utang-item-footer-kanan
+) > :is(button, label):last-child:nth-child(odd),
+html[data-tema] .riwayat-filter-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.kotak-pilihan > button,
+.filter-chips > .chip {
+  gap: 6px;
+}
+/* Pilihan bertanda bulat (Jenis aset, Jenis transaksi): tiap pilihan punya kotaknya sendiri. */
+html[data-tema="neobrutalism"] .segmented-options:not(.tf-pill-group) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-tema="neobrutalism"] .segmented-options:not(.tf-pill-group) > label {
+  border: 2px solid var(--nb-ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--nb-shadow-color);
+  background: var(--surface);
+}
+html[data-tema="neobrutalism"] .segmented-options:not(.tf-pill-group) > label > span {
+  border-radius: 0;
+  font-weight: 800;
+}
+.bertahap-pilihan--bukti button {
+  align-items: center;
+}
+.bertahap-pilihan--bukti em {
+  align-self: center;
+}
+.bertahap-kegiatan__baru {
+  align-self: stretch;
+}
+
+/* Baris tombol di kartu utang dan target: tiap pasangan selebar kartu. */
+html[data-tema] .utang-item-footer-kiri,
+html[data-tema] .utang-item-footer-kanan {
+  flex: 1 1 100%;
+}
+html[data-tema] .utang-item-footer-kiri:empty {
+  display: none !important;
+}
+
+/* Jual | Buyback: dua bagian sama besar, selebar kartu. */
+html[data-tema] .aset-valuasi-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 100%;
+}
+html[data-tema] .aset-valuasi-btn {
+  min-height: 40px;
+  text-align: center;
+}
+
+/* Ubah | Hapus di baris transaksi dan aset: sama besar dan tidak menempel ke angka di atasnya. */
+html[data-tema] .expense-buttons {
+  margin-top: 8px;
+}
+html[data-tema] .trx-aksi-teks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+html[data-tema] .trx-aksi-teks > button {
+  justify-content: center;
+  text-align: center;
+}
+
+html[data-tema] .riwayat-dana-chips {
+  margin-bottom: 14px !important;
+}
+
+/* Pilihan cara mencatat: satu kotak per baris, tulisannya di tengah. */
+.btn-pilihan-tambah .pilihan-teks {
+  align-items: center;
+  text-align: center;
+}
+.bertahap-semua {
+  margin-top: 6px;
+}

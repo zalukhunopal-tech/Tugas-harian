@@ -620,14 +620,11 @@ export const PengaturanGeminiModal: React.FC<PengaturanGeminiModalProps> = ({
 
         {/* Footer Tombol Aksi - Sticky Selalu Terlihat di Bawah */}
         <div
+          className="kotak-pilihan"
           style={{
             padding: "14px 20px",
             borderTop: "1px solid var(--border)",
             background: "color-mix(in srgb, var(--surface) 90%, var(--track))",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: "10px",
             flexShrink: 0,
             boxSizing: "border-box",
           }}

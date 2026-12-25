@@ -163,7 +163,7 @@ export const KeluarDriveModal: React.FC<KeluarDriveModalProps> = ({
           </label>
         )}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" }}>
+        <div className="kotak-pilihan" style={{ marginTop: "14px" }}>
           <button
             type="button"
             className="btn-primary"

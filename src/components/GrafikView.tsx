@@ -387,7 +387,7 @@ export const GrafikView: React.FC<GrafikViewProps> = ({
       {/* Anggaran Bulanan per Kategori untuk Tiap Dana (Requirement 3) */}
       <div className="card card-anggaran-kategori" style={{ marginTop: "16px" }}>
         <BagianLipat ikon={Target} judul="Anggaran bulanan per kategori">
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
+        <div style={{ marginBottom: "12px" }}>
           <div className="filter-chips" style={{ margin: 0 }} role="radiogroup" aria-label="Pilih dana anggaran">
             <button
               type="button"

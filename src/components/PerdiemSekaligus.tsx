@@ -178,7 +178,7 @@ export const PerdiemSekaligus: React.FC<PerdiemSekaligusProps> = ({
               <summary style={{ fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}>
                 Kecualikan tanggal tertentu{rentang.kecuali.length > 0 ? ` (${hitung.semua.filter((t) => kecuali.has(t)).length} dikecualikan)` : ""}
               </summary>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: "8px 0" }}>
+              <div className="kotak-pilihan" style={{ margin: "8px 0" }}>
                 <button type="button" className="btn-small" id="perdiem-lewati-akhir-pekan" onClick={lewatiAkhirPekan}
                   style={{ fontSize: "0.74rem", padding: "3px 10px" }}>
                   Lewati Sabtu &amp; Minggu
@@ -188,7 +188,7 @@ export const PerdiemSekaligus: React.FC<PerdiemSekaligusProps> = ({
                   Pakai semua hari
                 </button>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              <div className="kotak-pilihan">
                 {hitung.semua.map((t) => {
                   const dikecualikan = kecuali.has(t);
                   return (

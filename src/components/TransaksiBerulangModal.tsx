@@ -266,10 +266,10 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             {/* Template Cepat (Hanya saat tambah baru) */}
             {modeForm === "tambah" && (
               <div style={{ marginBottom: "14px" }}>
-                <span className="help" style={{ display: "block", marginBottom: "6px" }}>
+                <span className="help" style={{ display: "block", marginBottom: "10px" }}>
                   <Simbol e="💡" /> Contoh Cepat:
                 </span>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <div className="kotak-pilihan">
                   <button
                     type="button"
                     className="chip"
@@ -460,7 +460,7 @@ export const TransaksiBerulangModal: React.FC<TransaksiBerulangModalProps> = ({
             </div>
 
             {/* Tombol Simpan */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+            <div className="kotak-pilihan">
               <button
                 type="button"
                 className="btn-secondary"
