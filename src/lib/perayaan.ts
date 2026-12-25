@@ -1,6 +1,6 @@
 import { muatPreferensiAplikasi } from "./preferensiAplikasi";
 
-/** Kejadian yang dirayakan sebentar oleh Si Jago (components/Perayaan.tsx). */
+/** Kejadian yang dirayakan sebentar oleh Cuan (components/Perayaan.tsx). */
 export type JenisPerayaan = "masuk" | "keluar" | "aset" | "target";
 
 export const PERISTIWA_PERAYAAN = "keuangan-perayaan";

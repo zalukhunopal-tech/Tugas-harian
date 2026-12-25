@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { JagoKosong } from "./Jago";
+import { CuanKosong } from "./Cuan";
 import { ItemPenyusutan, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { PresetBarang } from "../lib/basisDataUmur";
@@ -117,7 +117,7 @@ export const DepresiasiAsetView: React.FC<DepresiasiAsetViewProps> = ({ daftar, 
 
       {tampil.length === 0 ? (
         <div className="dep-kosong card" data-testid="dep-kosong">
-          <JagoKosong />
+          <CuanKosong />
           {daftar.length === 0 ? (
             <>
               <strong>Belum ada barang yang dipantau</strong>

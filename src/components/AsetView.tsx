@@ -26,7 +26,7 @@ import {
 } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 import { gerakDikurangi } from "../lib/perayaan";
-import { KebunAset } from "./Jago";
+import { KebunAset } from "./Cuan";
 import { PilihanNeo } from "./PilihanNeo";
 import { Simbol } from "./Simbol";
 import { Cloud, RefreshCw, SlidersHorizontal, RotateCcw } from "lucide-react";

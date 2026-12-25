@@ -4,7 +4,7 @@ import { ItemHutangPiutang, CicilanItem, JenisHutang } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
-import { JagoKosong } from "./Jago";
+import { CuanKosong } from "./Cuan";
 
 interface UtangPiutangViewProps {
   daftar: ItemHutangPiutang[];
@@ -241,7 +241,7 @@ export const UtangPiutangView: React.FC<UtangPiutangViewProps> = ({
       {/* Daftar Item Utang & Piutang */}
       {daftarTersaring.length === 0 ? (
         <div className="card riwayat-kosong-card">
-          <JagoKosong />
+          <CuanKosong />
           <h3>{daftar.length === 0 ? "Belum Ada Catatan Utang / Piutang" : "Catatan Tidak Ditemukan"}</h3>
           <p className="help">
             {daftar.length === 0

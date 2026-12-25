@@ -4,7 +4,7 @@ import { TargetTabunganItem, Transaksi } from "../types";
 import { formatRupiah, hariIni } from "../lib/constants";
 import { buatId } from "../lib/storage";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
-import { JagoKosong, PelariTarget } from "./Jago";
+import { CuanKosong, PelariTarget } from "./Cuan";
 
 interface TargetTabunganViewProps {
   daftarTarget: TargetTabunganItem[];
@@ -211,7 +211,7 @@ export const TargetTabunganView: React.FC<TargetTabunganViewProps> = ({
       {/* Daftar Kartu Target Tabungan */}
       {daftarDenganProgres.length === 0 ? (
         <div className="card riwayat-kosong-card">
-          <JagoKosong />
+          <CuanKosong />
           <h3>Belum ada target tabungan</h3>
           <div className="riwayat-kosong-aksi">
             <button type="button" className="btn-primary tombol-penuh" onClick={handleBukaTambah}>

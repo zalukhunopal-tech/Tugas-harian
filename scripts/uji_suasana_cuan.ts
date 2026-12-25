@@ -1,6 +1,6 @@
-/** Raut dan kalimat Si Jago di Riwayat. Jalankan: npx tsx scripts/uji_suasana_jago.ts */
+/** Raut dan kalimat Cuan di Riwayat. Jalankan: npx tsx scripts/uji_suasana_cuan.ts */
 import assert from "node:assert/strict";
-import { bacaSuasanaJago, type KeadaanKeuangan } from "../src/lib/suasanaJago";
+import { bacaSuasanaCuan, type KeadaanKeuangan } from "../src/lib/suasanaCuan";
 
 const dasar: KeadaanKeuangan = {
   jam: 10,
@@ -12,7 +12,7 @@ const dasar: KeadaanKeuangan = {
   formatUang: (n) => `Rp ${n}`,
   bahasa: "id",
 };
-const baca = (ubah: Partial<KeadaanKeuangan>) => bacaSuasanaJago({ ...dasar, ...ubah });
+const baca = (ubah: Partial<KeadaanKeuangan>) => bacaSuasanaCuan({ ...dasar, ...ubah });
 
 assert.equal(baca({}).suasana, "senang");
 assert.match(baca({}).kalimat[0], /terpakai 48%/);
@@ -40,4 +40,4 @@ assert.ok(!/NaN|Infinity|%/.test(tanpa.kalimat.join(" ")));
 // Data benar-benar kosong tetap punya kalimat.
 assert.ok(baca({ jumlahCatatanHariIni: 0, keluarHariIni: 0, anggaran: 0, masukBulanIni: 0, keluarBulanIni: 0 }).kalimat.length >= 2);
 assert.match(baca({ bahasa: "en" }).kalimat[0], /budget used/);
-console.log("Lulus: suasana dan kalimat Si Jago.");
+console.log("Lulus: suasana dan kalimat Cuan.");

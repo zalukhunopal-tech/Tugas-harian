@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { PERISTIWA_PERAYAAN, type JenisPerayaan } from "../lib/perayaan";
 import { muatPreferensiAplikasi } from "../lib/preferensiAplikasi";
-import { Jago, Koin } from "./Jago";
+import { Cuan, Koin } from "./Cuan";
 
 const TEKS: Record<JenisPerayaan, { id: string; en: string }> = {
   masuk: { id: "Cuan masuk!", en: "Money in!" },
@@ -12,7 +12,7 @@ const TEKS: Record<JenisPerayaan, { id: string; en: string }> = {
 
 const LAMA_MS = 1900;
 
-/** Si Jago muncul sebentar setelah data tersimpan. Tidak menghalangi sentuhan dan hilang sendiri. */
+/** Cuan muncul sebentar setelah data tersimpan. Tidak menghalangi sentuhan dan hilang sendiri. */
 export const Perayaan: React.FC = () => {
   const [tampil, setTampil] = useState<{ jenis: JenisPerayaan; ke: number } | null>(null);
 
@@ -39,8 +39,8 @@ export const Perayaan: React.FC = () => {
             <Koin ukuran={i % 2 ? 26 : 34} />
           </span>
         ))}
-        <span className="perayaan__jago">
-          <Jago ukuran={132} />
+        <span className="perayaan__cuan">
+          <Cuan pose="lompat" />
         </span>
         <strong className="perayaan__teks">{TEKS[tampil.jenis][muatPreferensiAplikasi().bahasa]}</strong>
       </div>

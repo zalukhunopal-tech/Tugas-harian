@@ -1,7 +1,7 @@
-/** Suasana hati dan kalimat Si Jago di Riwayat, dihitung dari catatan pengguna sendiri. */
+/** Suasana hati dan kalimat Cuan di Riwayat, dihitung dari catatan pengguna sendiri. */
 import type { BahasaId } from "./preferensiAplikasi";
 
-export type SuasanaJago = "senang" | "cemas" | "tidur";
+export type SuasanaCuan = "senang" | "cemas" | "tidur";
 
 export interface KeadaanKeuangan {
   jam: number;
@@ -15,7 +15,7 @@ export interface KeadaanKeuangan {
   bahasa: BahasaId;
 }
 
-export function bacaSuasanaJago(k: KeadaanKeuangan): { suasana: SuasanaJago; kalimat: string[] } {
+export function bacaSuasanaCuan(k: KeadaanKeuangan): { suasana: SuasanaCuan; kalimat: string[] } {
   const en = k.bahasa === "en";
   const lebih = k.anggaran > 0 && k.keluarHariIni > k.anggaran;
   const tekor = k.keluarBulanIni > k.masukBulanIni && k.keluarBulanIni > 0;
@@ -26,7 +26,7 @@ export function bacaSuasanaJago(k: KeadaanKeuangan): { suasana: SuasanaJago; kal
     const selisih = k.formatUang(k.keluarHariIni - k.anggaran);
     kalimat.push(en ? `Oops, today is ${selisih} over budget.` : `Waduh, hari ini lewat anggaran ${selisih}.`);
   }
-  // Kabar yang membuat Si Jago cemas disebut dulu, supaya raut dan kalimatnya cocok.
+  // Kabar yang membuat Cuan cemas disebut dulu, supaya raut dan kalimatnya cocok.
   if (tekor) {
     kalimat.push(en ? "This month's spending is above income." : "Bulan ini uang keluar lebih besar dari uang masuk.");
   }
@@ -45,7 +45,7 @@ export function bacaSuasanaJago(k: KeadaanKeuangan): { suasana: SuasanaJago; kal
     const sisa = k.formatUang(k.masukBulanIni - k.keluarBulanIni);
     kalimat.push(en ? `This month still has ${sisa} left.` : `Bulan ini masih tersisa ${sisa}.`);
   }
-  kalimat.push(en ? "Small savings grow. Feed me a coin!" : "Sedikit demi sedikit, lama-lama jadi bukit!");
+  kalimat.push(en ? "Small savings grow. Keep going!" : "Sedikit demi sedikit, lama-lama jadi bukit!");
 
   return { suasana: lebih || tekor ? "cemas" : malam ? "tidur" : "senang", kalimat };
 }

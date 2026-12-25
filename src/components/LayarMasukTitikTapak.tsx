@@ -54,7 +54,13 @@ export const LayarMasukTitikTapak: React.FC<Props> = ({ onMasuk }) => {
   return (
     <div className="layar-masuk-tt" role="dialog" aria-modal="true" aria-labelledby="judul-masuk-tt">
       <form className="layar-masuk-tt__kartu" onSubmit={kirim} noValidate>
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={72} height={72} className="layar-masuk-tt__logo" />
+        <img
+          src={`${import.meta.env.BASE_URL}cuan/banner.webp`}
+          alt="Mulai cuan hari ini! Menabung &amp; Investasi Tanpa Ribet"
+          width={1280}
+          height={720}
+          className="layar-masuk-tt__banner"
+        />
         <h1 id="judul-masuk-tt">Catatan Keuangan</h1>
         <p className="layar-masuk-tt__sub">Masuk dengan akun Titik Tapak</p>
 

@@ -23,8 +23,8 @@ import { hitungTotalHarian } from "../lib/totalHarian";
 import { ringkasStatusKlaimKegiatan } from "../lib/ketentuanKegiatan";
 import { formatUangPreferensi, muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
-import { bacaSuasanaJago } from "../lib/suasanaJago";
-import { JagoKosong, PanggungJago } from "./Jago";
+import { bacaSuasanaCuan } from "../lib/suasanaCuan";
+import { CuanKosong, PanggungCuan } from "./Cuan";
 import { useLencanaBaru } from "../lib/lencanaDilihat";
 
 interface RiwayatViewProps {
@@ -280,7 +280,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     .filter((t) => t.tanggal === tglHariIni && t.jenis === "pengeluaran" && t.kategori !== "Pindah Dana")
     .reduce((s, t) => s + t.jumlah, 0);
 
-  // Kabar Si Jago selalu tentang bulan berjalan, walaupun pengguna sedang membuka bulan lain.
+  // Kabar Cuan selalu tentang bulan berjalan, walaupun pengguna sedang membuka bulan lain.
   const arusBulanBerjalan = transaksi
     .filter((t) => t.tanggal.startsWith(tglHariIni.slice(0, 7)) && t.kategori !== "Pindah Dana")
     .reduce(
@@ -334,7 +334,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
     return formatUangPreferensi(nilai, { preferensi: pref, bertanda: true });
   };
 
-  const kabarJago = bacaSuasanaJago({
+  const kabarCuan = bacaSuasanaCuan({
     jam: new Date().getHours(),
     jumlahCatatanHariIni: transaksi.filter((t) => t.tanggal === tglHariIni).length,
     keluarHariIni,
@@ -347,7 +347,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
 
   return (
     <section className="view" id="view-riwayat" data-view="riwayat">
-      {!bacaSaja && subTab === "transaksi" && <PanggungJago suasana={kabarJago.suasana} kalimat={kabarJago.kalimat} />}
+      {!bacaSaja && subTab === "transaksi" && <PanggungCuan suasana={kabarCuan.suasana} kalimat={kabarCuan.kalimat} />}
       {/* Sub-Tabs Navigasi Riwayat: 0 Simbol + Lencana Notifikasi di Sudut Kanan Atas */}
       <div className="riwayat-subtabs no-print" role="tablist">
         <button
@@ -971,7 +971,7 @@ export const RiwayatView: React.FC<RiwayatViewProps> = ({
             })}
           </div>
 
-          {daftarTanggal.length === 0 && <JagoKosong />}
+          {daftarTanggal.length === 0 && <CuanKosong />}
           {daftarTanggal.length === 0 && (
             <p id="kosong" className="empty">
               {saringanAktif

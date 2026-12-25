@@ -39,12 +39,26 @@
   </script>
 </head>
 <body>
-  <div id="root">
-    <!-- Layar pembuka solid tanpa transparansi sampai React terpasang -->
-    <div class="layar-pembuka" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#FAF5E8;z-index:9999">
-      <img src="/icon.svg" alt="Catatan Keuangan" width="112" height="112" style="width:112px;height:112px">
-    </div>
+  <!-- Layar pembuka: menutup penuh sampai aplikasi siap, lalu dilepas oleh src/lib/layarPembuka.ts -->
+  <style>
+    .layar-pembuka{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px;background:linear-gradient(#DDD8C9 1.5px,transparent 1.5px) 0 0/40px 40px,linear-gradient(90deg,#DDD8C9 1.5px,transparent 1.5px) 0 0/40px 40px,#FAF5E8;transition:opacity .25s,transform .25s}
+    .layar-pembuka__banner{display:block;width:100%;max-width:min(720px,calc((100vh - 110px)*16/9));height:auto;aspect-ratio:16/9;box-sizing:border-box;border:3px solid #141414;border-radius:14px;box-shadow:6px 6px 0 #141414;background:#FAF5E8;animation:lp-masuk .5s cubic-bezier(.34,1.4,.64,1) backwards}
+    .layar-pembuka__titik{display:flex;gap:10px}
+    .layar-pembuka__titik i{width:16px;height:16px;border:3px solid #141414;border-radius:50%;background:#FFD43B;animation:lp-titik .8s ease-in-out infinite}
+    .layar-pembuka__titik i:nth-child(2){animation-delay:.13s;background:#00F064}
+    .layar-pembuka__titik i:nth-child(3){animation-delay:.26s;background:#2443F5}
+    .layar-pembuka.is-selesai{opacity:0;transform:translateY(-14px);pointer-events:none}
+    @keyframes lp-masuk{from{opacity:0;transform:scale(.86) rotate(-2deg)}}
+    @keyframes lp-titik{50%{transform:translateY(-9px)}}
+    html[data-hemat-gerak="ya"] .layar-pembuka,html[data-hemat-gerak="ya"] .layar-pembuka *{animation:none;transition:none}
+    @media (prefers-reduced-motion:reduce){.layar-pembuka,.layar-pembuka *{animation:none!important;transition:none!important}}
+    @media print{.layar-pembuka{display:none}}
+  </style>
+  <div class="layar-pembuka" id="layar-pembuka">
+    <img class="layar-pembuka__banner" src="/cuan/banner.webp" width="1280" height="720" alt="Mulai cuan hari ini! Menabung &amp; Investasi Tanpa Ribet" fetchpriority="high">
+    <span class="layar-pembuka__titik" aria-hidden="true"><i></i><i></i><i></i></span>
   </div>
+  <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

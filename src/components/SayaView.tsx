@@ -24,7 +24,7 @@ import { AkunView } from "./AkunView";
 import { PengaturanView } from "./PengaturanView";
 import { muatPreferensiAplikasi, teks, type PreferensiAplikasi } from "../lib/preferensiAplikasi";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
-import { HalamanJago } from "./Jago";
+import { HalamanCuan } from "./Cuan";
 import type { AkunTitikTapak } from "../lib/akunTitikTapak";
 import type { SalinanBerbagi } from "../lib/berbagiSalinan";
 
@@ -579,7 +579,7 @@ export const SayaView: React.FC<SayaViewProps> = ({
               })}
             </nav>
           </div>
-          <HalamanJago />
+          <HalamanCuan />
 
         </div>
       ) : (
