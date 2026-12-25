@@ -1,33 +1,32 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import gambarDuduk from "../assets/cuan/duduk.webp";
-import gambarLompat from "../assets/cuan/lompat.webp";
 import gambarCelengan from "../assets/cuan/celengan.webp";
+import gambarPohon from "../assets/cuan/gerak/pohon.webp";
 import gerakTepuk from "../assets/cuan/gerak/tepuk.webp";
 import gerakJempol from "../assets/cuan/gerak/jempol.webp";
+import gerakLompat from "../assets/cuan/gerak/lompat.webp";
 import gerakNabung from "../assets/cuan/gerak/nabung.webp";
+import gerakJoget from "../assets/cuan/gerak/joget.webp";
 import gerakKoin from "../assets/cuan/gerak/koin.webp";
 import gerakTangkap from "../assets/cuan/gerak/tangkap.webp";
+import gerakSyok from "../assets/cuan/gerak/syok.webp";
 import gerakKaget from "../assets/cuan/gerak/kaget.webp";
 import gerakDompet from "../assets/cuan/gerak/dompet.webp";
-import gerakLemas from "../assets/cuan/gerak/lemas.webp";
-import gerakBangkit from "../assets/cuan/gerak/bangkit.webp";
-import gerakSiram from "../assets/cuan/gerak/siram.webp";
-import gerakPohon from "../assets/cuan/gerak/pohon.webp";
-import gerakJoget from "../assets/cuan/gerak/joget.webp";
-import gerakKepal from "../assets/cuan/gerak/kepal.webp";
 import gerakGaruk from "../assets/cuan/gerak/garuk.webp";
 import gerakCari from "../assets/cuan/gerak/cari.webp";
-import gerakPeluk from "../assets/cuan/gerak/peluk.webp";
+import gerakLemas from "../assets/cuan/gerak/lemas.webp";
 import gerakTulis from "../assets/cuan/gerak/tulis.webp";
-import { PelukisCuan, RUANG_GERAK, type GerakGambar } from "../lib/gerakCuan";
+import gerakBangkit from "../assets/cuan/gerak/bangkit.webp";
+import gerakSiram from "../assets/cuan/gerak/siram.webp";
+import gerakIntip from "../assets/cuan/gerak/intip.webp";
+import { lamaLangkah, lukisBingkai, muatLembar, putarBingkai, urut, type Langkah, type LembarBingkai } from "../lib/bingkaiCuan";
 import { gerakDikurangi } from "../lib/perayaan";
 import { muatPreferensiAplikasi } from "../lib/preferensiAplikasi";
 import type { SuasanaCuan } from "../lib/suasanaCuan";
 import { mainkanUmpanBalik } from "../lib/umpanBalik";
 
 /**
- * Cuan, karakter aplikasi pilihan pemilik (gambar WebP tembus pandang di assets/cuan). Gerak tubuhnya dilukis oleh
- * lib/gerakCuan.ts, gerak lainnya ada di styles/kreasi.css. Semuanya berhenti bila Hemat Gerak menyala.
+ * Cuan, karakter aplikasi pilihan pemilik (lembar bingkai tembus pandang di assets/cuan/gerak). Gerak tubuhnya diputar
+ * oleh lib/bingkaiCuan.ts, gerak lainnya ada di styles/kreasi.css. Semuanya berhenti bila Hemat Gerak menyala.
  */
 const TINTA = "#141414";
 
@@ -41,281 +40,160 @@ export const Koin: React.FC<{ ukuran?: number; className?: string }> = ({ ukuran
   </svg>
 );
 
-/** Ketukan: Cuan melompat gembira sebentar. */
-function useLompat(): [boolean, () => void] {
-  const [lompat, setLompat] = useState(false);
-  const pewaktu = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(pewaktu.current), []);
-  const mulai = () => {
-    mainkanUmpanBalik("ketuk");
-    if (gerakDikurangi()) return;
-    window.clearTimeout(pewaktu.current);
-    setLompat(true);
-    pewaktu.current = window.setTimeout(() => setLompat(false), 950);
-  };
-  return [lompat, mulai];
+interface Gerak extends LembarBingkai {
+  /** Satu putaran gerak. */
+  langkah: Langkah[];
+  /** Banyaknya putaran sebelum berganti pose (bawaan 1). */
+  putaran?: number;
+  /** Bingkai yang mewakili pose ini saat Hemat Gerak menyala (bawaan 0). */
+  diam?: number;
+  /** Gambar acuannya terpotong di sisi kanan, jadi Cuan berdiri rapat ke tepi kanan panggung. */
+  rapat?: boolean;
 }
-
-interface Gerak extends GerakGambar {
-  src: string;
-  /** Tinggi dalam persen kotak pembungkusnya. */
-  tinggi: number;
-}
-/** Letak sendi diukur dari gambar masing-masing pose (piksel). */
 const GERAK = {
-  tepuk: { src: gerakTepuk, l: 338, t: 525, n: 6, msBingkai: 42, tinggi: 92, napas: 0.012, lama: 0.84, sendi: [{ di: [160, 150], ke: [160, 30], r: 90, putar: 2.5, t: 0.84 }] },
-  semangat: {
-    src: gambarLompat, l: 457, t: 560, tinggi: 82, lompat: 26, lama: 1.5,
-    sendi: [
-      { di: [130, 220], ke: [80, 50], r: 85, putar: 8, t: 0.75 },
-      { di: [290, 240], ke: [410, 120], r: 80, putar: -9, t: 0.75 },
-      { di: [160, 390], ke: [80, 440], r: 65, putar: 10, t: 0.75 },
-      { di: [260, 430], ke: [265, 520], r: 60, putar: -9, t: 0.75 },
-    ],
-  },
-  nabung: {
-    src: gerakNabung, l: 328, t: 534, tinggi: 93, napas: 0.012,
-    sendi: [
-      { di: [140, 150], ke: [145, 30], r: 85, putar: 3, t: 1.6 },
-      { di: [88, 168], r: 34, dy: 11, t: 0.8 },
-      { di: [110, 245], r: 70, dy: 3, t: 0.8, f: 0.7 },
-      { di: [205, 230], ke: [285, 140], r: 70, putar: 5, t: 1.2 },
-    ],
-  },
+  tepuk: { src: gerakTepuk, l: 302, t: 467, kolom: 11, langkah: urut(0, 10, 45), putaran: 7, diam: 6 },
   jempol: {
-    src: gerakJempol, l: 294, t: 526, tinggi: 92, napas: 0.014, lama: 1.2,
-    sendi: [
-      { di: [175, 150], ke: [185, 30], r: 88, putar: 4, t: 1.2 },
-      { di: [108, 190], r: 62, dy: 8, t: 0.6 },
-      { di: [212, 205], r: 62, dy: 8, t: 0.6, f: 0.5 },
-    ],
+    src: gerakJempol, l: 292, t: 464, kolom: 7, diam: 6,
+    langkah: [...urut(0, 1, 90), ...urut(1, 0, 90), ...urut(0, 5, 65), [6, 420], [5, 90], [4, 110], [5, 90], [6, 420], [5, 90], [4, 110], [5, 90], [6, 620]],
   },
-  tangkap: {
-    src: gerakTangkap, l: 366, t: 370, tinggi: 78, lompat: 14, lama: 1.2,
-    sendi: [
-      { di: [215, 135], ke: [310, 40], r: 70, putar: 7, t: 0.6 },
-      { di: [115, 120], ke: [65, 200], r: 50, putar: -9, t: 0.6 },
-      { di: [130, 235], ke: [30, 285], r: 60, putar: 9, t: 0.6 },
-    ],
-  },
-  koin: {
-    src: gerakKoin, l: 332, t: 532, tinggi: 93, napas: 0.012,
-    sendi: [
-      { di: [140, 150], ke: [145, 30], r: 85, putar: 3.5, t: 1.6 },
-      { di: [205, 230], ke: [285, 140], r: 70, putar: 6, t: 1.1 },
-      { di: [105, 255], r: 80, putar: 5, dy: 3, t: 1.1 },
-    ],
-  },
-  duduk: {
-    src: gambarDuduk, l: 488, t: 640, tinggi: 90,
-    sendi: [
-      { di: [230, 170], ke: [250, 30], r: 95, putar: 3.5, t: 1.8 },
-      { di: [275, 220], r: 48, dx: 7, dy: -4, t: 0.5 },
-      { di: [370, 370], ke: [430, 455], r: 75, putar: 8, t: 0.9 },
-    ],
-  },
-  joget: {
-    src: gerakJoget, l: 462, t: 604, tinggi: 90, ayun: 16, lompat: 14, lama: 1.1,
-    sendi: [
-      { di: [150, 210], ke: [40, 145], r: 60, putar: 14, t: 0.55 },
-      { di: [250, 235], ke: [420, 200], r: 75, putar: 12, t: 0.55 },
-      { di: [200, 190], ke: [225, 40], r: 100, putar: 6, t: 1.1 },
-      { di: [190, 350], ke: [140, 470], r: 80, putar: 9, t: 0.55 },
-    ],
-  },
-  kepal: {
-    src: gerakKepal, l: 368, t: 626, tinggi: 95, napas: 0.02, lama: 0.8,
-    sendi: [
-      { di: [110, 280], ke: [95, 45], r: 65, putar: 5, dy: 14, t: 0.8 },
-      { di: [205, 240], ke: [225, 90], r: 95, putar: 4, t: 1.6 },
-      { di: [305, 310], r: 60, dy: -9, t: 0.8 },
-    ],
-  },
-  kaget: {
-    src: gerakKaget, l: 348, t: 544, tinggi: 95, gemetar: 1.3, napas: 0.012, lama: 1.2,
-    sendi: [
-      { di: [150, 150], ke: [150, 30], r: 90, putar: 3, t: 0.6 },
-      { di: [230, 250], ke: [305, 140], r: 70, putar: 6, t: 0.5 },
-      { di: [185, 220], ke: [170, 380], r: 55, putar: 5, t: 1.3 },
-    ],
-  },
-  dompet: {
-    src: gerakDompet, l: 330, t: 546, tinggi: 95, napas: 0.014,
-    sendi: [
-      { di: [155, 150], ke: [155, 30], r: 88, putar: 5, t: 1.5 },
-      { di: [240, 235], r: 75, dy: 5, putar: 3, t: 1 },
-      { di: [278, 155], r: 48, dx: 9, dy: -8, t: 0.7 },
-      { di: [240, 380], ke: [255, 480], r: 50, putar: -3, t: 1.8 },
-    ],
-  },
+  lompat: { src: gerakLompat, l: 275, t: 513, kolom: 10, langkah: [[0, 110], ...urut(1, 6, 48), [6, 60], ...urut(7, 9, 48), ...urut(3, 1, 45)], putaran: 4, diam: 6 },
+  nabung: { src: gerakNabung, l: 302, t: 471, kolom: 6, langkah: [...urut(0, 2, 85), [3, 130], [4, 160], [5, 280], [4, 150], [3, 150]], putaran: 3, diam: 5 },
+  joget: { src: gerakJoget, l: 344, t: 512, kolom: 11, langkah: [...urut(0, 11, 55), ...urut(10, 1, 55)], putaran: 3, diam: 5 },
+  koin: { src: gerakKoin, l: 372, t: 483, kolom: 10, langkah: [...urut(0, 11, 60), ...urut(12, 15, 90), [15, 500], [14, 110], [13, 110], [14, 110], [15, 900]], diam: 15 },
+  tangkap: { src: gerakTangkap, l: 337, t: 374, kolom: 11, langkah: [...urut(0, 9, 52), ...urut(10, 14, 85), ...urut(13, 10, 85), ...urut(11, 14, 85), [14, 260]], diam: 12 },
+  syok: { src: gerakSyok, l: 302, t: 471, kolom: 11, langkah: [...urut(0, 10, 75), ...urut(9, 7, 85), ...urut(8, 10, 85), ...urut(9, 7, 85), ...urut(8, 10, 85)], putaran: 2, diam: 10 },
+  kaget: { src: gerakKaget, l: 306, t: 478, kolom: 5, langkah: [[0, 260], ...urut(1, 4, 85), [4, 240], [3, 90], [4, 90], [3, 90], [4, 420], ...urut(3, 1, 70)], putaran: 2, diam: 4 },
+  dompet: { src: gerakDompet, l: 353, t: 428, kolom: 11, rapat: true, langkah: [...urut(0, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80), ...urut(10, 6, 80), ...urut(7, 11, 80)], diam: 8 },
   garuk: {
-    src: gerakGaruk, l: 356, t: 620, tinggi: 95, napas: 0.012,
-    sendi: [
-      { di: [190, 200], ke: [190, 40], r: 95, putar: 4, t: 2.2 },
-      { di: [98, 85], r: 58, dx: 5, dy: 8, t: 0.32 },
-    ],
+    src: gerakGaruk, l: 212, t: 438, kolom: 7, rapat: true, diam: 6,
+    langkah: [[0, 160], ...urut(1, 6, 80), ...urut(5, 3, 75), ...urut(4, 6, 75), ...urut(5, 3, 75), ...urut(4, 6, 75), [6, 380], ...urut(5, 3, 75), ...urut(4, 6, 75), [6, 420]],
   },
-  cari: {
-    src: gerakCari, l: 402, t: 614, tinggi: 93, ayun: 9, lama: 2.8,
-    sendi: [
-      { di: [185, 230], ke: [215, 40], r: 100, putar: 3, t: 2.8 },
-      { di: [150, 300], ke: [300, 180], r: 62, putar: 5, dx: 5, t: 1.4 },
-      { di: [265, 290], ke: [340, 310], r: 85, putar: -5, t: 1.4 },
-    ],
-  },
-  lemas: {
-    src: gerakLemas, l: 354, t: 420, tinggi: 73, napas: 0.025,
-    sendi: [{ di: [160, 150], ke: [135, 20], r: 105, putar: 4.5, t: 2.4 }],
-  },
-  peluk: {
-    src: gerakPeluk, l: 362, t: 510, tinggi: 79, napas: 0.03, ayun: 8, lama: 3,
-    sendi: [{ di: [180, 220], ke: [185, 40], r: 115, putar: 3.5, t: 3 }],
-  },
-  tulis: {
-    src: gerakTulis, l: 294, t: 620, tinggi: 95, napas: 0.012,
-    sendi: [
-      { di: [145, 190], ke: [150, 40], r: 92, putar: 3, t: 2 },
-      { di: [145, 255], r: 50, dx: 6, dy: 4, t: 0.38 },
-    ],
-  },
-  bangkit: {
-    src: gerakBangkit, l: 388, t: 598, tinggi: 98, api: [195, 360, 105, 190],
-    sendi: [
-      { di: [165, 240], ke: [150, 110], r: 80, putar: 3, t: 1.2 },
-      { di: [175, 510], r: 190, dy: 5, putar: 2, t: 0.6 },
-      { di: [285, 65], r: 65, putar: 9, t: 0.6 },
-    ],
-  },
+  cari: { src: gerakCari, l: 282, t: 399, kolom: 11, rapat: true, langkah: [...urut(0, 10, 95), [10, 260], ...urut(9, 4, 95), ...urut(5, 10, 95), [10, 260]], diam: 8 },
+  lemas: { src: gerakLemas, l: 311, t: 483, kolom: 7, langkah: [[0, 320], ...urut(1, 5, 95), [6, 1300]], diam: 6 },
+  tulis: { src: gerakTulis, l: 270, t: 358, kolom: 4, langkah: [...urut(0, 3, 105), ...urut(2, 1, 105)], putaran: 5 },
+  bangkit: { src: gerakBangkit, l: 354, t: 515, kolom: 10, langkah: [...urut(0, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80), ...urut(8, 6, 80), ...urut(7, 9, 80)], putaran: 2, diam: 9 },
   siram: {
-    src: gerakSiram, l: 372, t: 606, tinggi: 100, napas: 0.012,
-    sendi: [
-      { di: [215, 290], ke: [30, 265], r: 130, dasar: -17, putar: 2.5, t: 1.6 },
-      { di: [245, 190], ke: [255, 40], r: 95, putar: 3.5, t: 1.6 },
-    ],
-  },
-  pohon: {
-    src: gerakPohon, l: 476, t: 584, tinggi: 100, napas: 0.01, ayun: 9, lama: 3,
-    sendi: [
-      { di: [235, 215], r: 85, putar: 6, t: 2 },
-      { di: [135, 130], r: 60, putar: 8, t: 1.7, f: 0.3 },
-      { di: [365, 168], r: 60, putar: 8, t: 1.9, f: 0.6 },
-      { di: [375, 305], r: 60, putar: 8, t: 1.6, f: 0.1 },
-      { di: [88, 260], r: 60, putar: 8, t: 1.8, f: 0.8 },
-    ],
+    src: gerakSiram, l: 263, t: 432, kolom: 12, diam: 8,
+    langkah: [[0, 180], ...urut(1, 6, 75), ...[1, 2, 3, 4].flatMap(() => [...urut(7, 11, 105), ...urut(10, 8, 105)]), ...urut(6, 1, 80)],
   },
 } satisfies Record<string, Gerak>;
 export type PoseCuan = keyof typeof GERAK;
 
 /** Tepuk tangan dan semangat dulu, lalu kegiatan lain. */
-const POSE_BAGUS: PoseCuan[] = ["tepuk", "kepal", "nabung", "joget", "jempol", "semangat", "koin", "tangkap", "duduk"];
+const POSE_BAGUS: PoseCuan[] = ["tepuk", "lompat", "nabung", "joget", "jempol", "koin", "tangkap"];
 /** Diakhiri dengan mencatat dan BANGKIT, supaya kabar buruk pun ditutup dengan semangat. */
-const POSE_BURUK: PoseCuan[] = ["kaget", "dompet", "garuk", "cari", "lemas", "peluk", "tulis", "bangkit"];
+const POSE_BURUK: PoseCuan[] = ["kaget", "syok", "dompet", "garuk", "cari", "lemas", "tulis", "bangkit"];
 
-const LAMA_POSE_MS = 3600;
+/** Tinggi bingkai (piksel) yang memenuhi kotak pembungkus; semua pose memakai skala yang sama supaya besar Cuan tetap. */
+const TINGGI_PENUH = 513;
+/** Pose yang geraknya singkat diulang sampai sekurang-kurangnya selama ini sebelum berganti. */
+const LAMA_POSE_MIN_MS = 2600;
 
-const gambarPose = new Map<string, HTMLImageElement>();
-function muatGambar(src: string): HTMLImageElement {
-  let gambar = gambarPose.get(src);
-  if (!gambar) {
-    gambar = new Image();
-    gambar.src = src;
-    gambarPose.set(src, gambar);
-  }
-  return gambar;
-}
-
-/** Cuan bergerak dan berganti pose sendiri. Dengan Hemat Gerak, atau tanpa WebGL, pose pertama tampil sebagai gambar diam. */
+/** Cuan bergerak dan berganti pose sendiri. Dengan Hemat Gerak, pose pertama tampil sebagai gambar diam. */
 export const CuanBergerak: React.FC<{ daftar: PoseCuan[]; loncati?: number }> = ({ daftar, loncati = 0 }) => {
   const [ke, setKe] = useState(0);
-  const [hidup, setHidup] = useState(false);
+  const [siap, setSiap] = useState<PoseCuan | null>(null);
   const kotak = useRef<HTMLSpanElement>(null);
   const kanvas = useRef<HTMLCanvasElement>(null);
-  const pelukis = useRef<PelukisCuan | null>(null);
   const kunci = daftar.join();
   const kini = daftar[ke % daftar.length];
-  const lanjut = daftar[(ke + 1) % daftar.length];
-  const g: Gerak = GERAK[kini];
+  // Pose lama tetap tampil sampai gambar pose baru siap, jadi tidak pernah ada kotak kosong.
+  const tampil = siap ?? kini;
+  const g: Gerak = GERAK[tampil];
 
   useEffect(() => setKe(0), [kunci]);
   useEffect(() => {
     if (loncati > 0) setKe((n) => n + 1);
   }, [loncati]);
 
-  useLayoutEffect(() => {
-    if (gerakDikurangi() || !kanvas.current) return;
-    const p = new PelukisCuan(kanvas.current, () => setHidup(false));
-    pelukis.current = p;
-    return () => {
-      pelukis.current = null;
-      p.hapus();
-    };
-  }, []);
-  // Sebelum layar digambar, supaya pose lama tidak sempat tampil dalam kotak pose baru.
-  useLayoutEffect(() => {
-    if (!pelukis.current) return;
-    let batal = false;
-    const gambar = muatGambar(g.src);
-    const pasang = () => {
-      if (!batal) setHidup(pelukis.current?.pasang(gambar, g) ?? false);
-    };
-    if (gambar.complete && gambar.naturalWidth > 0) pasang();
-    else {
-      setHidup(false);
-      gambar.decode().then(pasang, () => undefined);
-    }
-    if (ke > 0)
-      kotak.current?.animate?.([{ opacity: 0, transform: "translateY(5px) scale(0.93)" }, { opacity: 1, transform: "none" }], {
-        duration: 260,
-        easing: "cubic-bezier(0.22, 1.3, 0.36, 1)",
-      });
-    return () => {
-      batal = true;
-    };
-  }, [kini, ke]);
-
   useEffect(() => {
-    if (daftar.length < 2 || gerakDikurangi()) return;
     let batal = false;
     let pewaktu: number | undefined;
-    // Gambar pose berikutnya ditunggu dulu, jadi pergantiannya tidak pernah menampilkan kotak kosong.
-    const siap = muatGambar(GERAK[lanjut].src).decode().catch(() => undefined);
-    const ganti = () => {
-      if (document.hidden) {
-        pewaktu = window.setTimeout(ganti, LAMA_POSE_MS);
-        return;
+    muatLembar(GERAK[kini].src).then(
+      () => !batal && setSiap(kini),
+      () => {
+        // Gambarnya gagal dimuat: lewati, supaya Cuan tidak berhenti di pose sebelumnya.
+        if (!batal && daftar.length > 1) pewaktu = window.setTimeout(() => setKe((n) => n + 1), 1500);
       }
-      void siap.then(() => {
-        if (!batal) setKe((n) => n + 1);
-      });
-    };
-    pewaktu = window.setTimeout(ganti, LAMA_POSE_MS);
+    );
     return () => {
       batal = true;
       window.clearTimeout(pewaktu);
     };
-  }, [ke, kunci]);
+  }, [kini, kunci]);
 
-  const n = g.n ?? 1;
+  useLayoutEffect(() => {
+    const k = kanvas.current;
+    if (!k || siap === null) return;
+    const pose: Gerak = GERAK[siap];
+    if (gerakDikurangi()) {
+      let batal = false;
+      void muatLembar(pose.src).then((gambar) => !batal && lukisBingkai(k, gambar, pose, pose.diam ?? 0));
+      return () => {
+        batal = true;
+      };
+    }
+    if (daftar.length < 2) return putarBingkai(k, pose, pose.langkah);
+    void muatLembar(GERAK[daftar[(ke + 1) % daftar.length]].src).catch(() => undefined);
+    const putaran = Math.max(pose.putaran ?? 1, Math.ceil(LAMA_POSE_MIN_MS / lamaLangkah(pose.langkah)));
+    const semua = Array.from({ length: putaran }, () => pose.langkah).flat();
+    return putarBingkai(k, pose, semua, () => setKe((n) => n + 1));
+  }, [siap, kunci]);
+
+  useLayoutEffect(() => {
+    if (siap === null || gerakDikurangi()) return;
+    kotak.current?.animate?.([{ opacity: 0, transform: "translateY(6px) scale(0.94)" }, { opacity: 1, transform: "none" }], {
+      duration: 240,
+      easing: "cubic-bezier(0.22, 1.3, 0.36, 1)",
+    });
+  }, [siap]);
+
   return (
     <span className="cb" aria-hidden="true">
-      <span
-        ref={kotak}
-        className={`cb-pose${hidup ? " is-hidup" : ""}`}
-        data-pose={kini}
-        style={{ height: `${g.tinggi}%`, aspectRatio: `${g.l} / ${g.t}` }}
-      >
-        <span className="cb-diam">
-          <img src={g.src} width={g.l * n} height={g.t} alt="" draggable={false} style={{ width: `${n * 100}%` }} />
-        </span>
-        <canvas
-          ref={kanvas}
-          className="cb-kanvas"
-          style={{ inset: `${-RUANG_GERAK * 100}% ${(-RUANG_GERAK * 100 * g.t) / g.l}%`, width: `${100 + (RUANG_GERAK * 200 * g.t) / g.l}%`, height: `${100 + RUANG_GERAK * 200}%` }}
-        />
+      <span ref={kotak} className={`cb-pose${g.rapat ? " cb-pose--rapat" : ""}`} data-pose={tampil} style={{ height: `${(g.t / TINGGI_PENUH) * 100}%`, aspectRatio: `${g.l} / ${g.t}` }}>
+        <canvas ref={kanvas} className="cb-kanvas" width={g.l} height={g.t} />
       </span>
     </span>
   );
 };
+
+/** Cuan mengintip dari tepi kiri layar: masuk, melambai, memberi tanda oke, lalu kembali bersembunyi. */
+const INTIP: LembarBingkai = { src: gerakIntip, l: 205, t: 387, kolom: 19 };
+const MASUK_INTIP = urut(0, 6, 55);
+const LAMBAI = [...urut(7, 16, 60), ...urut(15, 8, 60)];
+const OKE: Langkah[] = [[17, 80], [18, 80], [19, 200], [20, 150], [19, 650], [20, 150], [19, 700], [18, 80], [17, 80]];
+const PERGI_INTIP = urut(6, 0, 50);
+const ADEGAN_INTIP = {
+  sapa: [...MASUK_INTIP, ...LAMBAI, ...LAMBAI, ...PERGI_INTIP],
+  oke: [...MASUK_INTIP, ...urut(7, 13, 45), ...OKE, ...PERGI_INTIP],
+} satisfies Record<string, Langkah[]>;
+export type AdeganIntip = keyof typeof ADEGAN_INTIP;
+
+export const CuanMengintip: React.FC<{ adegan: AdeganIntip; onSelesai: () => void }> = ({ adegan, onSelesai }) => {
+  const kanvas = useRef<HTMLCanvasElement>(null);
+  const selesai = useRef(onSelesai);
+  selesai.current = onSelesai;
+  useEffect(() => (kanvas.current ? putarBingkai(kanvas.current, INTIP, ADEGAN_INTIP[adegan], () => selesai.current()) : undefined), [adegan]);
+  return <canvas ref={kanvas} className="cb-kanvas" width={INTIP.l} height={INTIP.t} />;
+};
+
+/** Ketukan: Cuan melompat gembira sekali. */
+function useLompat(): [boolean, () => void] {
+  const [lompat, setLompat] = useState(false);
+  const pewaktu = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!gerakDikurangi()) void muatLembar(GERAK.lompat.src).catch(() => undefined);
+    return () => window.clearTimeout(pewaktu.current);
+  }, []);
+  const mulai = () => {
+    mainkanUmpanBalik("ketuk");
+    if (gerakDikurangi()) return;
+    window.clearTimeout(pewaktu.current);
+    setLompat(true);
+    pewaktu.current = window.setTimeout(() => setLompat(false), lamaLangkah(GERAK.lompat.langkah) * 2);
+  };
+  return [lompat, mulai];
+}
 
 /** Cuan berlari mengejar koin; lima belas bingkai dalam satu lembar gambar (public/cuan/lari.webp, dipakai juga oleh layar pembuka). */
 export const CuanLari: React.FC = () => (
@@ -380,7 +258,7 @@ export const PanggungCuan: React.FC<{ suasana: SuasanaCuan; kalimat: string[] }>
       <span className="pg-tokoh" aria-hidden="true">
         {suasana === "tidur" ? (
           <>
-            <CuanBergerak daftar={["duduk"]} />
+            <CuanBergerak daftar={["tulis"]} />
             <span className="pg-stiker pg-stiker--zzz">
               <span>z</span>
               <span>Z</span>
@@ -404,8 +282,7 @@ export const HalamanCuan: React.FC = () => {
           <span className="pg-arah">
             <img className="pg-celengan" src={gambarCelengan} width={215} height={200} alt="" />
             <span className="pg-pelari">
-              <CuanLari />
-              <img className="cn" src={gambarLompat} width={457} height={560} alt="" />
+              {lompat ? <CuanBergerak daftar={["lompat"]} /> : <CuanLari />}
             </span>
           </span>
         </span>
@@ -429,7 +306,7 @@ export const KebunAset: React.FC<{ jumlahAset: number }> = ({ jumlahAset }) => {
       <span className="kb" aria-hidden="true">
         <span className="kb-genangan" />
         <span className="kb-pohon">
-          <CuanBergerak daftar={["pohon"]} />
+          <img src={gambarPohon} width={476} height={584} alt="" draggable={false} />
         </span>
         <span className="kb-cuan">
           <CuanBergerak daftar={["siram"]} />
@@ -467,6 +344,6 @@ export const PelariTarget: React.FC<{ persen: number; tercapai: boolean }> = ({ 
 /** Gambar kecil untuk daftar yang masih kosong. */
 export const CuanKosong: React.FC = () => (
   <div className="cuan-kosong" aria-hidden="true">
-    <CuanBergerak daftar={["duduk", "koin", "jempol"]} />
+    <CuanBergerak daftar={["joget", "koin", "jempol"]} />
   </div>
 );

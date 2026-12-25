@@ -84,6 +84,9 @@ html[data-tema="neobrutalism"] .riwayat-talangan-head {
   text-align: left;
   -webkit-tap-highlight-color: transparent;
 }
+.panggung--kabar {
+  overflow: visible;
+}
 button.panggung {
   cursor: pointer;
 }
@@ -102,14 +105,6 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
 }
 
 /* ---------- Cuan ---------- */
-.cn {
-  display: block;
-  width: auto;
-  height: 100%;
-  max-width: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
 .cuan-kosong {
   display: flex;
   justify-content: center;
@@ -117,7 +112,7 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   padding: 16px 0 6px;
 }
 
-/* Cuan yang bergerak: kanvas menimpa gambar diamnya, dan lebih lebar supaya ayunan tangan tidak terpotong. */
+/* Cuan yang bergerak: satu kanvas yang memutar bingkai demi bingkai. Lompatan dan koin boleh keluar dari kotaknya. */
 .cb {
   position: relative;
   display: flex;
@@ -131,24 +126,11 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   display: block;
   transform-origin: 50% 100%;
 }
-.cb-diam {
-  display: block;
-  height: 100%;
-  overflow: hidden;
-}
-.cb-diam img {
-  display: block;
-  height: 100%;
-  max-width: none;
-}
 .cb-kanvas {
-  position: absolute;
-  max-width: none;
-  visibility: hidden;
-  pointer-events: none;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.cb-pose.is-hidup .cb-kanvas { visibility: visible; }
-.cb-pose.is-hidup .cb-diam { visibility: hidden; }
 
 .cl {
   display: block;
@@ -205,6 +187,10 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   display: block;
   width: 124px;
   height: 172px;
+}
+.pg-tokoh .cb-pose--rapat {
+  margin-left: auto;
+  margin-right: -8px;
 }
 .pg-stiker {
   position: absolute;
@@ -303,26 +289,16 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   display: block;
   height: 100%;
 }
-.pg-pelari .cn {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  opacity: 0;
-}
-.is-lompat .pg-pelari .cl {
-  opacity: 0;
-}
 .pg-celengan {
   width: 66px;
   height: auto;
   animation: cn-pantul 0.9s 0.25s ease-in-out infinite;
 }
-.panggung--halaman.is-lompat .pg-pelari .cn {
-  opacity: 1;
-  animation: cn-lompat 0.95s cubic-bezier(0.3, 0, 0.3, 1);
+.panggung--halaman.is-lompat :is(.pg-pejalan, .pg-arah) {
+  animation-play-state: paused;
 }
 
-/* Kebun aset: balon di atas, lalu pohon dan Cuan utuh berdampingan. */
+/* Kebun aset: balon di atas, pohon di tengah, Cuan menyiram dari tepi kanan kotak. */
 .panggung--kebun {
   height: 246px;
   margin: 10px 0 12px;
@@ -345,12 +321,11 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
 }
 .kb {
   position: absolute;
-  left: 50%;
+  right: 0;
   bottom: 8px;
   display: block;
-  width: 266px;
+  width: min(276px, 100%);
   height: 172px;
-  margin-left: -133px;
 }
 .kb-pohon {
   position: absolute;
@@ -361,6 +336,13 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   transform-origin: 50% 97%;
   animation: kb-tumbuh 3.2s 0.3s linear backwards;
 }
+.kb-pohon img {
+  display: block;
+  width: auto;
+  height: 100%;
+  transform-origin: 50% 97%;
+  animation: kb-angin 2.6s ease-in-out infinite alternate;
+}
 .is-bibit .kb-pohon {
   transform: scale(0.56);
   animation: none;
@@ -370,7 +352,7 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   right: 0;
   bottom: 0;
   display: block;
-  height: 158px;
+  height: 192px;
 }
 .kb-genangan {
   position: absolute;
@@ -386,7 +368,7 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
 /* Tetes air: pembungkus bergerak mendatar tetap, isinya jatuh makin cepat, jadi lintasannya melengkung. */
 .kb-tetes {
   position: absolute;
-  left: 171px;
+  right: 96px;
   bottom: 60px;
   animation: kb-tetes-x 0.9s linear infinite;
 }
@@ -474,9 +456,6 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   display: block;
   height: 164px;
 }
-.perayaan__cuan .cb {
-  animation: cn-lompat 0.5s 0.62s ease-out 2;
-}
 .perayaan__teks {
   position: absolute;
   left: 50%;
@@ -516,6 +495,46 @@ html[data-mode="malam"] .panggung[data-suasana="cemas"] {
   animation-timing-function: ease-out;
 }
 
+/* ---------- Cuan di luar kotaknya: mengintip dari tepi layar atau berlari di atas menu bawah ---------- */
+.tamu {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tinggi-nav) + env(safe-area-inset-bottom, 0px));
+  height: 168px;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Di PC formulir transaksi berupa dialog di atas segalanya; Cuan tetap tampil di depannya. */
+@media (min-width: 640px) {
+  .tamu--sapa, .tamu--oke { z-index: 10001; }
+}
+.tamu__intip {
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  display: block;
+  height: 100%;
+  aspect-ratio: 205 / 387;
+}
+.tamu--sapa-kanan .tamu__intip {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.tamu--lari {
+  height: 92px;
+}
+.tamu__lintas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  height: 100%;
+  animation: tamu-lintas 3.6s linear both;
+}
+
 /* ---------- Gerak halus antarmuka ---------- */
 html[data-tema="neobrutalism"] .container .view > *,
 html[data-tema="neobrutalism"] .container .daftar-hari > .hari,
@@ -553,7 +572,8 @@ html[data-tema="neobrutalism"] :is(.tab-badge-corner, .nav-lencana, .topbar-sara
 @keyframes bc-lintas { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @keyframes bc-isi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes cn-pantul { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
-@keyframes cn-lompat { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(3px) scale(1.04, 0.94); } 50% { transform: translateY(-12px) rotate(-5deg); } 85% { transform: translateY(2px) scale(1.03, 0.96); } }
+@keyframes kb-angin { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+@keyframes tamu-lintas { from { transform: translateX(-90px); } to { transform: translateX(calc(100vw + 10px)); } }
 @keyframes kb-tumbuh { 0% { transform: scale(0.56); animation-timing-function: ease-in-out; } 28% { transform: scale(0.74, 0.72); animation-timing-function: ease-in-out; } 40% { transform: scale(0.7); animation-timing-function: ease-in-out; } 66% { transform: scale(0.9, 0.87); animation-timing-function: ease-in-out; } 76% { transform: scale(0.86); animation-timing-function: ease-in-out; } 92% { transform: scale(1.03, 1.02); animation-timing-function: ease-in-out; } 100% { transform: scale(1); } }
 @keyframes kb-genangan { 0%, 100% { transform: scale(0.94, 0.9); } 50% { transform: scale(1.04, 1.06); } }
 @keyframes kb-tetes-x { to { transform: translateX(-58px); } }
@@ -580,13 +600,13 @@ html[data-tema="neobrutalism"] :is(.tab-badge-corner, .nav-lencana, .topbar-sara
 @keyframes kr-isi { from { transform: scaleX(0); } }
 
 /* ---------- Hemat gerak ---------- */
-html[data-hemat-gerak="ya"] :is(.panggung, .cn, .cb, .cl, .bilah-cuan, .pelari),
-html[data-hemat-gerak="ya"] :is(.panggung, .cn, .cb, .cl, .bilah-cuan, .pelari) * {
+html[data-hemat-gerak="ya"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari),
+html[data-hemat-gerak="ya"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari) * {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-tema="neobrutalism"] :is(.panggung, .cn, .cb, .cl, .bilah-cuan, .pelari, .nav-item, .saya-app, .bar-track, .meter, .aset-alokasi-bar, .container .view > *, .daftar-hari > .hari, .daftar-aset > .hari),
-  html[data-tema="neobrutalism"] :is(.panggung, .cn, .cb, .cl, .bilah-cuan, .pelari, .nav-item, .saya-app, .bar-track, .meter, .aset-alokasi-bar) * {
+  html[data-tema="neobrutalism"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari, .nav-item, .saya-app, .bar-track, .meter, .aset-alokasi-bar, .container .view > *, .daftar-hari > .hari, .daftar-aset > .hari),
+  html[data-tema="neobrutalism"] :is(.panggung, .cb, .cl, .bilah-cuan, .pelari, .nav-item, .saya-app, .bar-track, .meter, .aset-alokasi-bar) * {
     animation: none !important;
   }
 }
