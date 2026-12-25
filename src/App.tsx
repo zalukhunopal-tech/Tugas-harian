@@ -74,6 +74,7 @@ import {
 } from "./lib/preferensiAplikasi";
 import { rayakan } from "./lib/perayaan";
 import { Perayaan } from "./components/Perayaan";
+import { PengintipCuan } from "./components/PengintipCuan";
 import { mainkanUmpanBalik } from "./lib/umpanBalik";
 import {
   initAuth,
@@ -2964,6 +2965,7 @@ export default function App() {
 
       <PemberitahuanPembaruan />
       <Perayaan />
+      <PengintipCuan halaman={currentView} />
 
       <Navbar
         currentView={currentView}

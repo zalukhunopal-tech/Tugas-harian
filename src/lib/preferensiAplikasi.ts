@@ -14,6 +14,8 @@ export type GayaFont = "jakarta" | "grotesk" | "struk";
 export type UkuranTeks = "kecil" | "normal" | "besar";
 export type IntensitasGetar = "ringan" | "sedang" | "tegas";
 export type ProfilSuara = "kasir" | "minimal" | "arcade";
+/** Karakter yang menemani di aplikasi. */
+export type TokohCuan = "cowok" | "cewek";
 export type IntervalHargaMenit = 0 | 15 | 30 | 60;
 export type ModeValuasiEmas = "jual" | "buyback";
 
@@ -31,6 +33,7 @@ export interface PreferensiAplikasi {
   suaraAktif: boolean;
   volumeSuara: number;
   profilSuara: ProfilSuara;
+  tokohCuan: TokohCuan;
   formatRingkas: boolean;
   hematGerak: boolean;
   intervalHargaMenit: IntervalHargaMenit;
@@ -77,6 +80,7 @@ export const PREFERENSI_DEFAULT: PreferensiAplikasi = {
   suaraAktif: true,
   volumeSuara: 0.7,
   profilSuara: "kasir",
+  tokohCuan: "cowok",
   formatRingkas: false,
   hematGerak: false,
   intervalHargaMenit: 30,
@@ -123,6 +127,7 @@ export function normalisasiPreferensi(raw: Partial<PreferensiAplikasi> | null | 
     suaraAktif: typeof src.suaraAktif === "boolean" ? src.suaraAktif : PREFERENSI_DEFAULT.suaraAktif,
     volumeSuara: Number.isFinite(vol) ? Math.max(0.1, Math.min(1, vol)) : PREFERENSI_DEFAULT.volumeSuara,
     profilSuara: suaraValid.includes(src.profilSuara as ProfilSuara) ? (src.profilSuara as ProfilSuara) : PREFERENSI_DEFAULT.profilSuara,
+    tokohCuan: src.tokohCuan === "cewek" ? "cewek" : PREFERENSI_DEFAULT.tokohCuan,
     formatRingkas: typeof src.formatRingkas === "boolean" ? src.formatRingkas : PREFERENSI_DEFAULT.formatRingkas,
     hematGerak: typeof src.hematGerak === "boolean" ? src.hematGerak : PREFERENSI_DEFAULT.hematGerak,
     intervalHargaMenit: intervalValid.includes(src.intervalHargaMenit as IntervalHargaMenit) ? (src.intervalHargaMenit as IntervalHargaMenit) : PREFERENSI_DEFAULT.intervalHargaMenit,
