@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { IsianTanggal } from "./IsianTanggal";
 import { BilahCuan } from "./Cuan";
+import { panggilCuan } from "../lib/kunjunganCuan";
 import { Simbol } from "./Simbol";
 import { ArrowDown, ArrowLeftRight, Camera, CheckCircle2, Clock, Folder, Handshake, Image as ImageIcon, Store, Wallet } from "lucide-react";
 import {
@@ -639,6 +640,22 @@ export const TambahView: React.FC<TambahViewProps> = ({
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Cuan mengintip dari tepi layar saat formulir baru dibuka, lalu memberi tanda oke begitu isian pokoknya lengkap.
+  useEffect(() => {
+    if (editTransaksi) return;
+    const t = window.setTimeout(() => panggilCuan("sapa"), 900);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const isianPokokLengkap =
+    !editTransaksi && Number(jumlah) > 0 && (modeTransaksi === "pindah_dana" ? danaAsal !== danaTujuan : deskripsi.trim() !== "" && kategori !== "");
+  useEffect(() => {
+    if (!isianPokokLengkap) return;
+    // Menunggu ketikan berhenti dulu, supaya angka pertama saja belum dianggap selesai.
+    const t = window.setTimeout(() => panggilCuan("oke"), 1100);
+    return () => window.clearTimeout(t);
+  }, [isianPokokLengkap, jumlah, deskripsi]);
 
   // Otomatis jalankan jika ada initialScanFile dari kamera bawaan HP / galeri lewat menu Tambah
   useEffect(() => {

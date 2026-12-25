@@ -67,7 +67,7 @@ function jalankanGetar(jenis: JenisUmpanBalik, intensitas: IntensitasGetar): voi
   }
 }
 
-function ambilAudioContext(): AudioContext | null {
+export function ambilAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctor =
     window.AudioContext ||
